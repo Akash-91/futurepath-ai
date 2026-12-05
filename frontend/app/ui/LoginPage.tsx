@@ -85,7 +85,7 @@ export default function LoginPage() {
             {error && <p className="error-message" role="alert">{error}</p>}
             <button className="submit-button" type="submit" disabled={busy}><span>{busy ? "Signing in…" : "Sign in with password"}</span>{!busy && <span className="submit-arrow">→</span>}</button>
           </form>
-          <p className="signup-prompt">New to FuturePath? <a href="mailto:support@futurepath.ai?subject=Create%20an%20account">Create an account <span>↗</span></a></p>
+          <p className="signup-prompt">New to FuturePath? <a href="/register">Create an account <span>↗</span></a></p>
         </div>
         <footer className="form-footer"><span>© 2026 FUTUREPATH AI</span><div><a href="#privacy">PRIVACY</a><span className="footer-dot">·</span><a href="#terms">TERMS</a></div></footer>
       </section>
