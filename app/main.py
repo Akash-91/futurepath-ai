@@ -9,6 +9,7 @@ from fastapi.responses import RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from authlib.integrations.starlette_client import OAuth
 
@@ -57,13 +58,50 @@ def health():
 
 
 @app.post("/auth/register", response_model=UserResponse, status_code=201)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
-    username, email = payload.username.strip(), payload.email.lower().strip()
-    if db.scalar(select(User).where(or_(User.username == username, User.email == email))):
-        raise HTTPException(status_code=409, detail="Username or email is already registered.")
-    user = User(username=username, email=email, password_hash=hash_password(payload.password), auth_provider="password", auth_subject=username)
+def register(
+    response: Response,
+    payload: RegisterRequest,
+    db: Session = Depends(get_db),
+):
+    # Preserve the existing case-sensitive username policy. Email addresses are
+    # normalized because email identity is treated case-insensitively here.
+    username = payload.username.strip()
+    email = str(payload.email).lower().strip()
+
+    if not username:
+        raise HTTPException(status_code=422, detail="Username must not be blank.")
+
+    if db.scalar(
+        select(User).where(or_(User.username == username, User.email == email))
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Username or email is already registered.",
+        )
+
+    user = User(
+        username=username,
+        email=email,
+        password_hash=hash_password(payload.password),
+        auth_provider="password",
+        auth_subject=username,
+    )
     db.add(user)
-    db.commit(); db.refresh(user)
+
+    try:
+        # The database unique constraints are the final concurrency guard.
+        # The pre-check above provides a friendlier common-case response only.
+        db.commit()
+        db.refresh(user)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Username or email is already registered.",
+        ) from exc
+
+    # Issue the session only after account creation has committed successfully.
+    set_session_cookie(response, user.id)
     return user
 
 
