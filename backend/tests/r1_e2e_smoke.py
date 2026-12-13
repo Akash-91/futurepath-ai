@@ -55,7 +55,7 @@ def resume_lines(name: str, role: str, company: str, skill: str) -> list[str]:
         "TECHNICAL SKILLS",
         f"Tools: {skill}, Python, SQL",
         "PROFESSIONAL EXPERIENCE",
-        f"{role} — {company} | Remote Jan 2020 - Present",
+        f"{role} - {company} | Remote Jan 2020 - Present",
         "Delivered measurable improvements and collaborated with cross-functional teams.",
         "EDUCATION",
         "BTech | Example Institute 2015-2019",
