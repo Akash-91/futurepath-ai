@@ -63,13 +63,18 @@ RELATED = {
 }
 
 
-def _canonical(text: str) -> str | None:
+def _canonical_skills(text: str) -> list[str]:
     normalized = " ".join(text.lower().split())
+    found = []
     for canonical, aliases in ALIASES.items():
-        for alias in aliases:
-            if re.search(r"(?<![a-z0-9+#])" + re.escape(alias) + r"(?![a-z0-9+#])", normalized):
-                return canonical
-    return None
+        if any(re.search(r"(?<![a-z0-9+#])" + re.escape(alias) + r"(?![a-z0-9+#])", normalized) for alias in aliases):
+            found.append(canonical)
+    return found
+
+
+def _canonical(text: str) -> str | None:
+    found = _canonical_skills(text)
+    return found[0] if found else None
 
 
 def _requirements(source_text: str):
