@@ -79,9 +79,17 @@ def _canonical(text: str) -> str | None:
 
 
 def _requirements(source_text: str):
-    lines = re.findall(r"(?m)^\s*(?:[-*•]|\d+[.)])\s+(.+?)\s*$", source_text)
-    if not lines:
-        lines = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", source_text) if x.strip()]
+    raw_lines = [line.strip() for line in source_text.splitlines() if line.strip()]
+    bullet_lines = []
+    for raw_line in raw_lines:
+        match = re.match(r"^(?:[-*•]|\d+[.)])\s+(.+)$", raw_line)
+        if match:
+            bullet_lines.append(match.group(1).strip())
+    lines = bullet_lines or [
+        value.strip()
+        for value in re.split(r"(?<=[.!?])\s+|\n+", source_text)
+        if value.strip()
+    ]
     result = []
     seen = set()
     for position, line in enumerate(lines[:100]):
