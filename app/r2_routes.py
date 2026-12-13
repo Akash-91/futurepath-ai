@@ -87,13 +87,14 @@ def _requirements(source_text: str):
         line = re.sub(r"\s+", " ", line).strip(" -•\t")
         if len(line) < 3:
             continue
-        normalized = _canonical(line)
-        key = (line.casefold(), normalized)
-        if key in seen:
-            continue
-        seen.add(key)
+        normalized_skills = _canonical_skills(line) or [None]
         preferred = bool(re.search(r"\b(preferred|desirable|nice.to.have|bonus|optional)\b", line, re.I))
-        result.append((line[:2000], normalized, "preferred" if preferred else "required", position))
+        for normalized in normalized_skills:
+            key = (line.casefold(), normalized)
+            if key in seen:
+                continue
+            seen.add(key)
+            result.append((line[:2000], normalized, "preferred" if preferred else "required", position))
     return result
 
 
