@@ -168,18 +168,20 @@ def main() -> None:
                     "Requirements\\n"
                     "- Python and SQL are required\\n"
                     "- AWS knowledge is preferred\\n"
+                    "- Playwright experience is preferred\\n"
                     "- Familiarity with proprietary internal platform Zeta"
                 ),
             },
         )
         assert source_response.status_code == 201, source_response.text
-        assert source_response.json()["requirement_count"] == 4
+        assert source_response.json()["requirement_count"] == 5
         assessment_response = client.post(f"/r2/target-roles/{role_id}/assessments")
         assert assessment_response.status_code == 201, assessment_response.text
         assessment = assessment_response.json()
         classifications = [item["classification"] for item in assessment["matches"]]
         assert classifications.count("strong") >= 2, assessment
         assert "missing" in classifications, assessment
+        assert "adjacent" in classifications, assessment
         assert "unknown" in classifications, assessment
         assert assessment["source_content_hash"] == source_response.json()["content_hash"]
         retrieved_assessment = client.get(f"/r2/assessments/{assessment['id']}")
