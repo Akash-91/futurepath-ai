@@ -10,12 +10,10 @@ def test_requirement_parser_extracts_known_skills_and_importance():
         - Experience collaborating with cross-functional teams
         """
     )
-    assert len(parsed) == 3
-    assert parsed[0][1] == "python"
+    assert len(parsed) == 4
+    assert [row[1] for row in parsed] == ["python", "sql", "aws", None]
     assert parsed[0][2] == "required"
-    assert parsed[1][1] == "aws"
-    assert parsed[1][2] == "preferred"
-    assert parsed[2][1] is None
+    assert parsed[2][2] == "preferred"
 
 
 def test_skill_aliases_normalize_to_canonical_names():
