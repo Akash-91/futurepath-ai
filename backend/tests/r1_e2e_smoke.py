@@ -6,7 +6,7 @@ import httpx
 
 BASE_URL = "http://127.0.0.1:8000"
 USERNAME = "ci_r1_acceptance"
-EMAIL = "ci-r1-acceptance@example.invalid"
+EMAIL = "ci-r1-acceptance@example.com"
 PASSWORD = "Strong-CI-Password-2026"
 
 
