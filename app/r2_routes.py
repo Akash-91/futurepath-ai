@@ -315,8 +315,8 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
                 matched, matched_skill, classification = best
                 rationale = {
                     "strong": f"Confirmed profile skill '{matched_skill.name}' directly matches '{required_skill}'.",
-                    "partial": f"Confirmed profile skill '{matched[1].name}' partially overlaps '{required_skill}'.",
-                    "adjacent": f"Confirmed profile skill '{matched[1].name}' is an explicitly related skill to '{required_skill}'.",
+                    "partial": f"Confirmed profile skill '{matched_skill.name}' partially overlaps '{required_skill}'.",
+                    "adjacent": f"Confirmed profile skill '{matched_skill.name}' is an explicitly related skill to '{required_skill}'.",
                 }[classification]
             else:
                 classification = "missing"
