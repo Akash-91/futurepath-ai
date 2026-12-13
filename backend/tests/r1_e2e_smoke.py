@@ -200,10 +200,10 @@ def main() -> None:
             json={
                 "source_label": "CI acceptance job description",
                 "source_text": (
-                    "Requirements\\n"
-                    "- Python and SQL are required\\n"
-                    "- AWS knowledge is preferred\\n"
-                    "- Playwright experience is preferred\\n"
+                    "Requirements\n"
+                    "- Python and SQL are required\n"
+                    "- AWS knowledge is preferred\n"
+                    "- Playwright experience is preferred\n"
                     "- Familiarity with proprietary internal platform Zeta"
                 ),
             },
