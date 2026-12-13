@@ -183,7 +183,7 @@ def main() -> None:
         after_second_upload.raise_for_status()
         final_profile = after_second_upload.json()
         assert final_profile["confirmed"] is True
-        assert final_profile["profile"]["headline"] == corrected_headline
+        assert final_profile["profile"]["headline"] == revised_headline
         assert first_resume != second_resume
 
         print(
