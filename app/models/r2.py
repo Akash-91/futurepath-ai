@@ -52,6 +52,7 @@ class GapAssessment(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     target_role_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("target_roles.id", ondelete="CASCADE"), nullable=False)
     source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("role_sources.id", ondelete="CASCADE"), nullable=False)
+    source_content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     profile_snapshot_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     scoring_version: Mapped[str] = mapped_column(String(40), nullable=False)
     overall_score: Mapped[float | None] = mapped_column(Numeric(5, 2))
