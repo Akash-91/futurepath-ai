@@ -56,6 +56,7 @@ def upgrade():
         sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
         sa.Column("target_role_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("target_roles.id", ondelete="CASCADE"), nullable=False),
         sa.Column("source_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("role_sources.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("source_content_hash", sa.String(64), nullable=False),
         sa.Column("profile_snapshot_hash", sa.String(64), nullable=False),
         sa.Column("scoring_version", sa.String(40), nullable=False),
         sa.Column("overall_score", sa.Numeric(5, 2)),
