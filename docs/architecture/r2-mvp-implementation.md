@@ -34,3 +34,15 @@ The starter skill taxonomy is deliberately small and deterministic. It is not a 
 - R1 acceptance CI must pass before R2 is merged to main.
 - R2 needs a clean-database migration test, API integration tests for authentication and ownership, and assessment persistence tests.
 - Add a UI workflow before describing R2 as end-user complete.
+
+## User-facing workflow
+
+The authenticated `/target-roles` workspace is linked from the R1 career workspace. It supports:
+1. Create a target role and choose seniority.
+2. Select an existing target role.
+3. Paste a job description (maximum 20,000 characters) and optionally label its source.
+4. Review extracted skill requirements and unmapped requirements.
+5. Run an assessment against the explicitly confirmed R1 profile.
+6. Review the overall known-requirement score, per-requirement classification, and rationale.
+
+The UI does not fetch a URL or claim to provide a hiring probability. It displays the scoring-rule version and makes the unknown-requirement exclusion explicit.
