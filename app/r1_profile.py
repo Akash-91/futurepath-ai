@@ -58,6 +58,9 @@ def save_user_corrections(db: Session, user_id: UUID, payload: dict[str, Any]) -
         db.add(profile)
         db.flush()
     _set_model(profile, payload.get("profile") or {}, ("headline", "professional_summary", "current_location", "preferred_locations", "preferred_work_modes", "target_roles", "years_experience", "is_open_to_opportunities"))
+    # Any user edit invalidates the previous confirmation until explicitly reviewed again.
+    profile.is_user_confirmed = False
+    profile.confirmed_at = None
 
     specs = {
         "experiences": (Experience, ("company_name", "job_title", "employment_type", "location", "start_date", "end_date", "is_current", "description", "achievements")),
