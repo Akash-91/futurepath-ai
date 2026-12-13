@@ -10,7 +10,7 @@
 - Classifications: `strong`, `partial`, `adjacent`, `missing`, `unknown`.
 - Required requirements have twice the weight of preferred requirements.
 - Unknown requirements are excluded from the known-skill fit denominator and counted separately; if no known requirements exist, overall score is null.
-- Assessments persist source/profile hashes, scoring version, requirement matches and explanations. Later assessments are new immutable records.
+- Assessments persist the exact source-content hash, full confirmed-profile snapshot hash, scoring version, requirement matches and explanations. Later assessments are new immutable records.
 - Every R2 resource query is scoped by the authenticated user; cross-user lookups return 404.
 
 ## API
