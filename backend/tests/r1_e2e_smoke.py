@@ -195,6 +195,12 @@ def main() -> None:
         )
         assert role_response.status_code == 201, role_response.text
         role_id = role_response.json()["id"]
+        role_list = client.get("/r2/target-roles")
+        assert role_list.status_code == 200 and any(item["id"] == role_id for item in role_list.json())
+        role_read = client.get(f"/r2/target-roles/{role_id}")
+        assert role_read.status_code == 200 and role_read.json()["title"] == "Senior QA Automation Engineer"
+        role_patch = client.patch(f"/r2/target-roles/{role_id}", json={"location": "Remote"})
+        assert role_patch.status_code == 200 and role_patch.json()["location"] == "Remote"
         source_response = client.post(
             f"/r2/target-roles/{role_id}/sources",
             json={
