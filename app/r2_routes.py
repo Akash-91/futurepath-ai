@@ -233,8 +233,8 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
     ).all()
     canonical_skills = []
     for user_skill, skill in user_skills:
-        canonical_skills.append((user_skill, _canonical(skill.name) or " ".join(skill.name.lower().split())))
-    profile_material = "|".join(sorted(name for _, name in canonical_skills)) + "|" + (profile.headline or "") + "|" + (profile.professional_summary or "")
+        canonical_skills.append((user_skill, skill, _canonical(skill.name) or " ".join(skill.name.lower().split())))
+    profile_material = "|".join(sorted(name for _, _, name in canonical_skills)) + "|" + (profile.headline or "") + "|" + (profile.professional_summary or "")
     profile_hash = hashlib.sha256(profile_material.encode("utf-8")).hexdigest()
 
     assessment = GapAssessment(
@@ -261,22 +261,22 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
         if required_skill:
             known_count += 1
             best = None
-            for user_skill, user_skill_name in canonical_skills:
+            for user_skill, user_skill_record, user_skill_name in canonical_skills:
                 if user_skill_name == required_skill:
-                    best = (user_skill, "strong")
+                    best = (user_skill, user_skill_record, "strong")
                     break
                 related = any(required_skill in pair and user_skill_name in pair for pair in RELATED)
                 if related and best is None:
-                    best = (user_skill, "adjacent")
+                    best = (user_skill, user_skill_record, "adjacent")
                 elif best is None:
                     left, right = set(required_skill.split()), set(user_skill_name.split())
                     overlap = len(left & right) / max(len(left), 1)
                     if overlap >= 0.5:
-                        best = (user_skill, "partial")
+                        best = (user_skill, user_skill_record, "partial")
             if best:
-                matched, classification = best
+                matched, matched_skill, classification = best
                 rationale = {
-                    "strong": f"Confirmed profile skill '{matched[1].name}' directly matches '{required_skill}'.",
+                    "strong": f"Confirmed profile skill '{matched_skill.name}' directly matches '{required_skill}'.",
                     "partial": f"Confirmed profile skill '{matched[1].name}' partially overlaps '{required_skill}'.",
                     "adjacent": f"Confirmed profile skill '{matched[1].name}' is an explicitly related skill to '{required_skill}'.",
                 }[classification]
@@ -295,7 +295,7 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
             requirement_id=requirement.id,
             classification=classification,
             score=score_by_class[classification],
-            matched_user_skill_id=matched[0].id if matched else None,
+            matched_user_skill_id=matched.id if matched else None,
             rationale=rationale,
         ))
     assessment.known_requirement_count = known_count
