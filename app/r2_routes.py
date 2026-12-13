@@ -1,4 +1,5 @@
 import hashlib
+import json
 import re
 from uuid import UUID
 
@@ -7,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .db import get_db
-from .models.career import CareerProfile, Skill, UserSkill
+from .models.career import CareerProfile, Skill, UserSkill, Experience, Education, Project, Certification
 from .models.r2 import GapAssessment, RequirementMatch, RoleRequirement, RoleSource, TargetRole
 from .models.core import User
 from .r1_routes import current_user
@@ -116,6 +117,7 @@ def _assessment_payload(db: Session, assessment: GapAssessment):
         "id": str(assessment.id),
         "target_role_id": str(assessment.target_role_id),
         "source_id": str(assessment.source_id),
+        "source_content_hash": assessment.source_content_hash,
         "overall_score": float(assessment.overall_score) if assessment.overall_score is not None else None,
         "known_requirement_count": assessment.known_requirement_count,
         "unknown_requirement_count": assessment.unknown_requirement_count,
@@ -240,13 +242,43 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
     canonical_skills = []
     for user_skill, skill in user_skills:
         canonical_skills.append((user_skill, skill, _canonical(skill.name) or " ".join(skill.name.lower().split())))
-    profile_material = "|".join(sorted(name for _, _, name in canonical_skills)) + "|" + (profile.headline or "") + "|" + (profile.professional_summary or "")
+    confirmed_sections = {}
+    for model_cls in (Experience, Education, Project, Certification):
+        rows = db.scalars(
+            select(model_cls).where(
+                model_cls.user_id == user.id,
+                model_cls.is_user_confirmed.is_(True),
+            )
+        ).all()
+        confirmed_sections[model_cls.__tablename__] = [
+            {column.name: str(getattr(row, column.name)) if getattr(row, column.name) is not None else None
+             for column in model_cls.__table__.columns}
+            for row in rows
+        ]
+    profile_snapshot = {
+        "profile": {
+            column.name: str(getattr(profile, column.name)) if getattr(profile, column.name) is not None else None
+            for column in profile.__table__.columns
+        },
+        "skills": [
+            {
+                "name": skill.name,
+                "proficiency_level": user_skill.proficiency_level,
+                "years_experience": str(user_skill.years_experience) if user_skill.years_experience is not None else None,
+                "evidence_notes": user_skill.evidence_notes,
+            }
+            for user_skill, skill, _ in canonical_skills
+        ],
+        **confirmed_sections,
+    }
+    profile_material = json.dumps(profile_snapshot, sort_keys=True, separators=(",", ":"))
     profile_hash = hashlib.sha256(profile_material.encode("utf-8")).hexdigest()
 
     assessment = GapAssessment(
         user_id=user.id,
         target_role_id=role_id,
         source_id=source.id,
+        source_content_hash=source.content_hash,
         profile_snapshot_hash=profile_hash,
         scoring_version=SCORING_VERSION,
         overall_score=None,
