@@ -38,7 +38,7 @@ async function main() {
       "Requirements\n- Python experience required\n- Familiarity with internal platform Zeta"
     );
     await page.getByRole("button", { name: /Extract requirements/ }).click();
-    await page.getByText("Python", { exact: true }).waitFor();
+    await page.getByText("python", { exact: true }).waitFor();
     await page.getByRole("button", { name: /Compare with my confirmed profile/ }).click();
     await page.getByRole("heading", { name: "Your evidence-backed match" }).waitFor();
     await page.getByText("missing", { exact: true }).waitFor();
