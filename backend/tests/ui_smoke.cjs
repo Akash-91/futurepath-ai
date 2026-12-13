@@ -13,7 +13,7 @@ async function main() {
   const password = "Browser-Smoke-Password-2026";
 
   try {
-    await page.goto("http://localhost:3000/register", { waitUntil: "networkidle" });
+    await page.goto("http://localhost:3000/register", { waitUntil: "domcontentloaded" });
     await page.getByLabel("Username").fill(username);
     await page.getByLabel("Email address").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
