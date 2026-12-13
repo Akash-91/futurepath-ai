@@ -125,6 +125,20 @@ def main() -> None:
         assert first_profile["education"], first_profile
         assert first_profile["skills"], first_profile
 
+        # The workspace's profile form sends only the profile section; other extracted
+        # sections must remain intact when the user edits a headline or summary.
+        partial_save = client.put(
+            "/r1/career-profile",
+            json={"profile": {"headline": "Partial UI Edit"}},
+        )
+        assert partial_save.status_code == 200, partial_save.text
+        after_partial_save = client.get("/r1/career-profile")
+        after_partial_save.raise_for_status()
+        first_profile = after_partial_save.json()
+        assert first_profile["experiences"], first_profile
+        assert first_profile["education"], first_profile
+        assert first_profile["skills"], first_profile
+
         # Persist a user correction, then explicitly confirm it.
         corrected_headline = "User Confirmed Headline"
         update = client.put(
