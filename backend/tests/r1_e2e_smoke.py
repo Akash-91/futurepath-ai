@@ -96,6 +96,12 @@ def main() -> None:
         health = client.get("/health")
         health.raise_for_status()
 
+        anonymous = httpx.Client(base_url=BASE_URL, timeout=20)
+        try:
+            assert anonymous.get("/r2/target-roles").status_code in {401, 403}
+        finally:
+            anonymous.close()
+
         registered = client.post(
             "/auth/register",
             json={"username": USERNAME, "email": EMAIL, "password": PASSWORD},
