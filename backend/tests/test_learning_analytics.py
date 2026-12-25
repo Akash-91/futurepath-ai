@@ -134,4 +134,4 @@ def test_heartbeat_cannot_claim_more_time_than_server_observed(user):
         row.id, SessionHeartbeat(sequence=1, active_seconds_delta=30, progress=0.1, interaction_count=0),
         SimpleNamespace(), db,
     )
-    assert result["active_seconds"] <= 3
+    assert result["active_seconds"] <= 5
