@@ -109,7 +109,7 @@ export default function WelcomePage() {
   async function logout() { try { await apiJson("/auth/logout", { method: "POST" }); } finally { window.location.href = "/"; } }
 
   if (loading) return <main className={`workspace-shell${architectureOpen ? " architecture-open" : ""}`}>
-    <div className="workspace-layout"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Preparing your career workspace</h1><p>Loading your profile and resume intelligence…</p></div></main>;
+    <div className="workspace-layout"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Preparing your career workspace</h1><p>Loading your profile and resume intelligence…</p></div></div></main>;
 
   return <main className="workspace-shell">
     <div className="workspace-container">
