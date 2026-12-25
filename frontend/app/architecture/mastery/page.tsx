@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import "./mastery.css";
 import BookReader from "./book-reader";
+import ReadingCoach from "../tools/reading-coach";
 import { domains as nestedDomains } from "./catalog";
 import { advancedTracks } from "./advanced-tracks";
 
@@ -108,7 +109,7 @@ export default function TechnicalMasteryPage() {
       <div className="mastery-reading-column">
         <div className="mastery-breadcrumb">{track.title} <span>/</span> {chapter.title}</div>
         <div className="mastery-reading-heading"><div><span className="depth-tag">{lesson.depth}</span><h2>{lesson.title}</h2><p>{lesson.summary}</p></div><a href="#live-research">Verify live ↗</a></div>
-        <BookReader title={lesson.title} chapter={chapter.title} pages={[
+        <ReadingCoach id={`mastery-${track.id}-${chapter.id}-${lesson.id}`} title={lesson.title} conceptQuestion={lesson.interview[0]?.q ?? `Explain the key mechanism behind ${lesson.title}.`} expectedAnswer={lesson.interview[0]?.a ?? lesson.seniorDecisions.join(" ")} mode="book"><BookReader title={lesson.title} chapter={chapter.title} pages={[
           <div className="fp-reading-page" key="mental-model"><span className="fp-page-eyebrow">01 · THE MENTAL MODEL</span><h2>{lesson.title}</h2><p className="fp-page-lead">{lesson.summary}</p><h3>Why this exists</h3><p>{lesson.why}</p><div className="fp-page-note">Architect lens: explain the constraint this mechanism solves before describing its feature set.</div></div>,
           <div className="fp-reading-page" key="internals"><span className="fp-page-eyebrow">02 · UNDER THE HOOD</span><h2>Internal mechanics</h2><ul>{lesson.internals.map(x=><li key={x}>{x}</li>)}</ul></div>,
           <div className="fp-reading-page" key="product"><span className="fp-page-eyebrow">03 · PRODUCT CONNECTION</span><h2>How it maps to FuturePath</h2><ul>{lesson.inProduct.map(x=><li key={x}>{x}</li>)}</ul></div>,
@@ -116,7 +117,7 @@ export default function TechnicalMasteryPage() {
           <div className="fp-reading-page" key="failure"><span className="fp-page-eyebrow">05 · PRODUCTION REALITY</span><h2>Failure modes & traps</h2><ul>{lesson.failureModes.map(x=><li key={x}>{x}</li>)}</ul><div className="fp-page-note coral">Production rule: identify detection, containment, recovery and data-correctness impact for every failure.</div></div>,
           <div className="fp-reading-page" key="interview"><span className="fp-page-eyebrow">06 · INTERVIEW DEFENCE</span><h2>Senior-level questions</h2>{lesson.interview.map((item,i)=><details key={item.q}><summary><b>Q{i+1}</b>{item.q}</summary><p>{item.a}</p></details>)}</div>,
           <div className="fp-reading-page" key="practice"><span className="fp-page-eyebrow">07 · PRACTICE & REFERENCES</span><h2>Mastery drills</h2><ol>{lesson.drill.map(x=><li key={x}>{x}</li>)}</ol><h3>Official references</h3><div className="fp-page-sources">{lesson.sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label} ↗</a>)}</div></div>
-        ]}/>
+        ]}/></ReadingCoach>
         <nav className="lesson-next"><button onClick={()=>{const i=chapter.lessons.findIndex(x=>x.id===lesson.id);if(i>0)setLessonId(chapter.lessons[i-1].id);}}>← Previous lesson</button><button onClick={()=>{const i=chapter.lessons.findIndex(x=>x.id===lesson.id);if(i<chapter.lessons.length-1)setLessonId(chapter.lessons[i+1].id);}}>Next lesson →</button></nav>
       </div>
     </div>}
