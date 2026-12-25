@@ -96,3 +96,25 @@ button,input,textarea,select{font:inherit}
 .input-wrap{border-color:#d5e2dc;border-radius:10px}
 .sso-button{border-color:#dce7e1;border-radius:10px}
 .sso-button:hover{border-color:#8dbbab;background:#f4faf7}
+
+/* Immersive engineering field guide — full-screen book overlay */
+.architecture-book{position:fixed;inset:0;z-index:1000;pointer-events:none;visibility:hidden}
+.architecture-book.is-open{pointer-events:auto;visibility:visible}
+.architecture-book-backdrop{position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(13,25,43,.48);backdrop-filter:blur(7px);opacity:0;transition:opacity .32s ease;cursor:pointer}
+.architecture-book.is-open .architecture-book-backdrop{opacity:1}
+.architecture-book-page{position:absolute;left:5vw;top:5vh;width:90vw;height:90vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #d6c6a9;border-radius:17px 22px 22px 17px;background:#f4ead7;box-shadow:0 30px 100px rgba(8,20,37,.34),inset 8px 0 14px rgba(83,62,34,.08);transform-origin:left center;transform:perspective(1800px) rotateY(-12deg) translateX(-3vw) scale(.96);opacity:0;transition:transform .58s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+.architecture-book.is-open .architecture-book-page{transform:perspective(1800px) rotateY(0) translateX(0) scale(1);opacity:1}
+.architecture-book-spine{position:absolute;z-index:3;left:0;top:0;bottom:0;width:13px;background:linear-gradient(90deg,#8b7152,#c7ad83 45%,rgba(255,255,255,.55));box-shadow:3px 0 8px rgba(57,42,22,.12);pointer-events:none}
+.architecture-book-toolbar{height:66px;flex:0 0 66px;display:flex;align-items:center;justify-content:space-between;padding:0 23px 0 32px;background:linear-gradient(100deg,#f3e7d0,#fbf5e9);border-bottom:1px solid #dfd1b8;color:#182b45}
+.architecture-book-toolbar>div{display:flex;align-items:center;gap:12px}
+.architecture-book-toolbar>div>span:last-child{display:grid;gap:2px}
+.architecture-book-toolbar small{font-size:8px;letter-spacing:1.6px;color:#8b7659;font-weight:800}
+.architecture-book-toolbar strong{font:800 15px Manrope,sans-serif;letter-spacing:-.3px}
+.book-mark{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:#183c67;color:#f8ecd8;font:800 16px Manrope,sans-serif}
+.architecture-book .architecture-panel-close{display:flex;align-items:center;gap:7px;padding:0 12px;width:auto;height:34px;border:1px solid #d7c6a8;border-radius:9px;background:#fff9ef;color:#183c67;font-size:17px}
+.architecture-book .architecture-panel-close span{font-size:10px;font-weight:700}
+.architecture-book .architecture-panel-frame{flex:1;min-height:0;width:100%;height:calc(100% - 66px);border:0;background:#f6f0e5}
+.architecture-toggle.active{background:#183c67;border-color:#183c67;color:#fff}
+.architecture-toggle.active:hover{background:#244f82;border-color:#244f82;color:#fff}
+@media(max-width:700px){.architecture-book-page{left:2vw;top:2vh;width:96vw;height:96vh;border-radius:13px}.architecture-book-toolbar{height:58px;flex-basis:58px;padding:0 12px 0 22px}.architecture-book-toolbar small{font-size:7px}.architecture-book-toolbar strong{font-size:13px}.architecture-book .architecture-panel-close span{display:none}}
+@media(prefers-reduced-motion:reduce){.architecture-book-backdrop,.architecture-book-page{transition:none}}
