@@ -114,3 +114,28 @@
 .arch-button{background:#1d4e7e;color:#fff;border-radius:9px}
 .arch-button:hover{background:#2b659e}
 @media(max-width:850px){.arch-interview-heading{display:block}.arch-interview-badge{display:inline-flex;margin-top:10px}.arch-answer{padding-left:15px}}
+
+/* Product journey chapter */
+.arch-journey-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 24px}
+.arch-journey-stats>div{padding:16px 18px;border:1px solid #e5d8c5;border-radius:12px;background:#fffaf2;display:grid;gap:4px}
+.arch-journey-stats strong{font:800 21px Manrope,sans-serif;color:#214d78}
+.arch-journey-stats span{font-size:10px;color:#77736b}
+.arch-journey-list{position:relative;display:grid;gap:17px;padding-left:28px}
+.arch-journey-list:before{content:"";position:absolute;left:11px;top:15px;bottom:15px;width:2px;background:linear-gradient(#5f8eb9,#d7c6a9 65%,#df7664)}
+.arch-journey-item{position:relative;min-width:0}
+.arch-journey-marker{position:absolute;left:-28px;top:18px;width:24px;height:24px;border:3px solid #f3ecdf;border-radius:50%;display:grid;place-items:center;font-size:8px;font-weight:900;color:#fff;z-index:1}
+.arch-journey-marker.built{background:#315f8d}.arch-journey-marker.decision{background:#b56b4d}.arch-journey-marker.next{background:#d36b5b}
+.arch-journey-card{padding:21px;border:1px solid #e4d7c4;border-radius:15px;background:#fffaf2;box-shadow:0 7px 22px rgba(49,54,63,.04)}
+.arch-journey-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.arch-journey-meta>span{font-size:8px;font-weight:900;letter-spacing:1.3px;color:#52789c}
+.arch-journey-card h2{margin:11px 0 6px;font:800 19px Manrope,sans-serif;letter-spacing:-.4px;color:#17385d}
+.arch-journey-lead{font-size:12px;line-height:1.7;color:#77736b;margin:0 0 16px}
+.arch-journey-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.arch-journey-columns section{padding:14px;border:1px solid #ebe1d3;border-radius:10px;background:#fffdf8}
+.arch-journey-columns h3{margin:0 0 9px;color:#24476e;font-size:11px;font-weight:900}
+.arch-journey-columns ul{margin:0;padding-left:17px;display:grid;gap:7px}
+.arch-journey-columns li{font-size:10px;line-height:1.65;color:#626970}
+.arch-journey-learning{margin:13px 0 0;padding:11px 13px;border-left:3px solid #d86d5c;border-radius:0 8px 8px 0;background:#f9eee8;color:#625b56;font-size:10px;line-height:1.7}
+.arch-journey-learning b{color:#a64f43}
+.arch-journey-card .arch-source-list{margin-top:13px}
+@media(max-width:700px){.arch-journey-stats{grid-template-columns:1fr}.arch-journey-columns{grid-template-columns:1fr}.arch-journey-card{padding:15px}.arch-journey-card h2{font-size:16px}}
