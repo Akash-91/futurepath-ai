@@ -94,7 +94,7 @@ export default function TargetRolesPage() {
     <div className="workspace-container">
       <header className="workspace-nav">
         <a className="workspace-brand" href="/welcome"><span className="brand-mark"><span /></span><span>futurepath<span className="brand-ai">.ai</span></span></a>
-        <div className="nav-actions"><a className="ghost-button" href="/welcome">Career workspace</a></div>
+        <div className="nav-actions"><a className="ghost-button" href="/welcome">Career workspace</a><a className="ghost-button" href="/architecture">Behind the Scenes</a></div>
       </header>
       <section className="workspace-hero">
         <div><p className="workspace-kicker">R2 · TARGET ROLE INTELLIGENCE</p><h1>Understand your role gap.</h1><p>Compare a job description with skills you have explicitly confirmed in your career profile. Every match includes its reasoning.</p></div>
