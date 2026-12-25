@@ -48,7 +48,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
   useEffect(()=>{
     const el=root.current;if(!el)return;
     let visible=false,focused=true;
-    const observer=new IntersectionObserver(entries=>{visible=Boolean(entries[0]?.isIntersecting&&entries[0].intersectionRatio>=.2);},{threshold:[0,.2,.5]});
+    const observer=new IntersectionObserver(entries=>{visible=Boolean(entries[0]?.isIntersecting);},{threshold:[0,.01]});
     observer.observe(el);
     const onFocus=()=>{focused=true;};const onBlur=()=>{focused=false;};
     const tick=()=>{if(visible&&focused&&document.visibilityState==="visible")setActiveSeconds(s=>Math.min(s+1,7200));};
