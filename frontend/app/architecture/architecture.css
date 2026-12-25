@@ -43,3 +43,74 @@
 .arch-test-icon{background:#e8f4ef;color:#167b60}
 @media(max-width:900px){.arch-sidebar{background:#142f2a}}
 @media(prefers-reduced-motion:reduce){.arch-map-connector{animation:none}}
+
+/* Field-guide visual language: ink blue, warm paper, cobalt and vermilion actions */
+.arch-shell{background:#f3ecdf;color:#1b2c45}
+.arch-sidebar{background:linear-gradient(180deg,#142f52,#102641);color:#f7f0e3}
+.arch-brand>span:last-child>span{color:#8eb8e8}
+.arch-brand-mark{background:#dce8f4;color:#16385f}
+.arch-sidebar-label,.arch-nav-group{color:#9eafc3}
+.arch-nav button{color:#d1dbe6}
+.arch-nav button span{color:#9eb8d4}
+.arch-nav button:hover,.arch-nav button.active{background:#23476e;color:#fff}
+.arch-nav button.active{box-shadow:inset 3px 0 #e36a58}
+.arch-nav button.active span{color:#ffb1a3}
+.arch-sidebar-bottom{border-color:#35516f;color:#d6e0e9}
+.arch-sidebar-bottom small{color:#9eafc3}
+.arch-sidebar-bottom a{color:#a9c9ee}
+.arch-topbar{background:#fbf7ef;border-color:#e4d8c5;color:#1a3555}
+.arch-breadcrumb,.arch-eyebrow{color:#376b9f}
+.arch-content{color:#1b2c45}
+.arch-page-heading h1{color:#17385d}
+.arch-page-heading p:not(.arch-eyebrow),.arch-section-head p,.arch-note{color:#7d796f}
+.arch-status{background:#e5edf6;color:#285987}
+.arch-status.partial{background:#fff0df;color:#a7652b}
+.arch-status.planned{background:#ece8e1;color:#746e65}
+.arch-status.unverified{background:#f8e9e5;color:#a54d40}
+.arch-metrics>div,.arch-db-summary>div,.arch-system-map,.arch-callout,.arch-flow-step,.arch-detail,.arch-table-list article,.arch-api-list article,.arch-component-list>button{background:#fffaf2;border-color:#e6dac7;box-shadow:0 5px 18px rgba(49,54,63,.035)}
+.arch-metrics strong,.arch-db-summary strong,.arch-detail-head h2{color:#17385d}
+.arch-metrics span,.arch-db-summary span{color:#817a6e}
+.arch-map-node{background:#fffaf2;border-color:#d9d2c5;color:#1c3554}
+.arch-map-node:hover{border-color:#6f9bc9;box-shadow:0 9px 24px rgba(35,74,116,.12)}
+.arch-map-node small{color:#527ba4}
+.arch-map-node.client,.arch-map-node.app,.arch-map-node.security,.arch-map-node.data,.arch-map-node.queue,.arch-map-node.worker,.arch-map-node.ai,.arch-map-node.domain{background:#f2f6fb;border-color:#d8e3ef}
+.arch-map-node.app{background:#eaf1fa;border-color:#c9d9ed}
+.arch-map-node.queue{background:#fff1e9;border-color:#f0d2c4}
+.arch-map-node.ai{background:#f5eff8;border-color:#e3d5eb}
+.arch-map-connector{color:#547da7}
+.arch-legend{color:#79766f}
+.arch-callout{border-left-color:#3e78b5;background:#f7f3e9}
+.arch-callout.warning{border-left-color:#df715d;background:#fff6ee}
+.arch-flow-step:hover,.arch-component-list>button:hover{border-color:#8eafd0}
+.arch-flow-number{background:#e5eef8;color:#285987}
+.arch-component-list>button.selected{border-color:#5d8dbb;background:#eaf1f8;box-shadow:inset 3px 0 #df6a57}
+.arch-detail{background:#fffaf2;border-radius:15px}
+.arch-detail-head{border-color:#e9dfd0}
+.arch-detail-section{border-color:#eee5d8}
+.arch-detail-section h3{color:#24476e}
+.arch-detail-section p,.arch-detail-section li{color:#686c70}
+.arch-source{background:#eef3f8;border-color:#dce5ee;color:#285987}
+.arch-chip-list span{background:#edf1f5;color:#425d79}
+.arch-filter button{background:#fffaf2;border-color:#e3d8c8;color:#6d6d68}
+.arch-filter button.active{background:#193e67;border-color:#193e67;color:#fff}
+.arch-table-list strong,.arch-api-list code{color:#24476e}
+.arch-table-list code{color:#376d9f}
+.arch-interview-studio{margin-top:24px;padding:22px;border:1px solid #e4d3bb;border-radius:15px;background:linear-gradient(135deg,#f8efdf,#fffaf2 65%);box-shadow:0 10px 28px rgba(68,56,39,.06)}
+.arch-interview-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:15px}
+.arch-interview-heading .arch-eyebrow{margin-bottom:7px}
+.arch-interview-heading h3{font:800 18px Manrope,sans-serif;color:#17385d;margin:0 0 6px}
+.arch-interview-heading p:not(.arch-eyebrow){font-size:11px;color:#77736b;line-height:1.6;margin:0}
+.arch-interview-badge{white-space:nowrap;border-radius:999px;padding:7px 10px;background:#e5edf6;color:#285987;font-size:8px;font-weight:900;letter-spacing:1px}
+.arch-interview-question{margin-top:9px;border:1px solid #e5d9c8;border-radius:10px;background:#fffdf8;overflow:hidden}
+.arch-interview-question summary{display:flex;align-items:center;gap:11px;padding:13px 14px;cursor:pointer;list-style:none;color:#203d60;font-size:11px;font-weight:800}
+.arch-interview-question summary::-webkit-details-marker{display:none}
+.arch-interview-question summary:after{content:"＋";margin-left:auto;color:#d45e4d;font-size:16px}
+.arch-interview-question[open] summary:after{content:"−"}
+.arch-interview-question summary span{flex:0 0 25px;height:25px;border-radius:7px;display:grid;place-items:center;background:#f8e6e1;color:#b64e40;font-size:9px}
+.arch-answer{padding:0 16px 15px 50px}
+.arch-answer strong{font-size:10px;color:#b34d40;text-transform:uppercase;letter-spacing:.8px}
+.arch-answer p{font-size:11px;line-height:1.8;color:#505d6b;margin:6px 0 8px}
+.arch-answer small{display:block;padding:9px 11px;border-left:3px solid #4f83b6;background:#edf3f9;color:#47627d;font-size:10px;line-height:1.6}
+.arch-button{background:#1d4e7e;color:#fff;border-radius:9px}
+.arch-button:hover{background:#2b659e}
+@media(max-width:850px){.arch-interview-heading{display:block}.arch-interview-badge{display:inline-flex;margin-top:10px}.arch-answer{padding-left:15px}}
