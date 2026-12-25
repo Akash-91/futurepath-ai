@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -77,7 +77,7 @@ def test_heartbeat_is_idempotent_and_caps_reported_time(user):
     row = SimpleNamespace(
         id=uuid4(), user_id=user.id, active_seconds=0, progress=0.0,
         interaction_count=0, last_heartbeat_seq=0, completed=False,
-        last_seen_at=datetime.now(timezone.utc) - __import__("datetime").timedelta(seconds=40),
+        last_seen_at=datetime.now(timezone.utc) - timedelta(seconds=40),
     )
     db = FakeSession(row)
     payload = SessionHeartbeat(sequence=1, active_seconds_delta=30, progress=0.45, interaction_count=3)
