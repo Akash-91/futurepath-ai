@@ -80,7 +80,7 @@ export default function BookReader({ title, chapter, pages }: BookReaderProps) {
           </button>
           <button className="fp-book-page fp-book-right" onClick={() => turn("next")} aria-label="Turn to next page" disabled={pageIndex >= lastIndex || !!turning}>
             <span className="fp-page-edge" />
-            <div className="fp-page-content">{currentPages[1] ?? (mobile ? currentPages[0] : <div className="fp-page-blank" />)}</div>
+            <div className="fp-page-content">{mobile ? currentPages[0] : currentPages[1] ?? <div className="fp-page-blank" />}</div>
             <span className="fp-page-corner right">›</span>
           </button>
           {turning && <div className={`fp-turn-leaf ${turning}`} aria-hidden="true"><div className="fp-turn-front">{turning === "next" ? currentPages[1] : currentPages[0]}</div><div className="fp-turn-back">{turning === "next" ? pages[Math.min(pages.length - 1, pageIndex + pageSize)] : pages[Math.max(0, pageIndex - 1)]}</div></div>}
