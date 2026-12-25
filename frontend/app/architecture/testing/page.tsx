@@ -1,0 +1,47 @@
+import "./testing.css";
+
+const evidence = [
+  { title: "Pytest unit tests", status: "Implemented in repository", detail: "The backend requirements pin pytest 8.3.4. Tests use pytest fixtures, parametrization, assertions and monkeypatching. Examples cover registration/session-cookie behavior, uniqueness races and rollback, R2 requirement parsing/skill canonicalization, and R1 profile helper normalization.", files: ["backend/tests/test_auth_registration.py", "backend/tests/test_r2_requirement_extraction.py", "backend/tests/test_r1_profile_helpers.py"] },
+  { title: "FastAPI TestClient", status: "Implemented in repository", detail: "The authentication tests exercise real FastAPI routes through Starlette's TestClient while overriding the database dependency with a FakeSession. This validates HTTP contracts and route behavior, but it is not a real PostgreSQL integration test.", files: ["backend/tests/test_auth_registration.py"] },
+  { title: "HTTPX end-to-end acceptance", status: "Implemented in repository", detail: "The R1 acceptance script talks to a running API over HTTP, registers and authenticates a user, uploads a generated PDF, waits for asynchronous processing, edits and confirms a profile, and continues into R2 flows. It requires the Compose stack and is not a pure unit test.", files: ["backend/tests/r1_e2e_smoke.py"] },
+  { title: "Playwright browser acceptance", status: "Implemented in repository", detail: "A Node.js browser smoke script drives registration, profile save/confirmation, target-role creation, requirement extraction and assessment. The workflow installs Playwright and Chromium at CI runtime; Playwright is not currently pinned as a normal frontend dependency.", files: ["backend/tests/ui_smoke.cjs", ".github/workflows/r1-validation.yml"] },
+  { title: "GitHub Actions pipeline", status: "Configured in repository · run not verified here", detail: "The R1 workflow installs Python dependencies, builds the API image, runs pytest, starts Compose, applies migrations, checks API/frontend health, runs browser acceptance, waits for the Celery worker and executes the R1 acceptance flow. Its current triggers target push and pull requests to main, so do not assume every feature-branch commit runs it.", files: [".github/workflows/r1-validation.yml"] },
+];
+
+const roadmap = [
+  ["P0 · Make test execution deterministic", "Pin test tooling; standardize one documented command; publish JUnit and coverage artifacts; make CI trigger on the development branch and protect merges with required checks."],
+  ["P0 · Expand backend unit coverage", "Cover validators, normalization, ownership predicates, state transitions, retry decisions, idempotency keys and error mapping. Keep tests isolated and deterministic."],
+  ["P1 · Real PostgreSQL integration tests", "Run against a disposable PostgreSQL service, apply Alembic migrations, verify constraints, transaction rollback, concurrent uniqueness, query behavior and migration upgrade paths. SQLite is not a faithful substitute for PostgreSQL semantics."],
+  ["P1 · Celery/Redis workflow tests", "Test task dispatch, broker unavailable behavior, retries, max-retry exhaustion, duplicate delivery, idempotency, worker crash/restart and persisted job-state transitions. Separate eager/unit tests from real broker integration tests."],
+  ["P1 · R2 acceptance coverage", "Exercise target-role creation, source ingestion, requirement extraction, unknown-skill handling, assessment versioning, ownership isolation and repeatable results through HTTP."],
+  ["P1 · Frontend component and journey tests", "Add component-level tests for loading/error/empty states and Playwright journeys for login, resume upload, profile review, target role assessment and access denial."],
+  ["P2 · Security and abuse tests", "Test cross-user IDOR, expired/invalid cookies, CSRF assumptions, upload size/type limits, malicious PDFs, prompt injection in resume/JD content, secret leakage and rate limits."],
+  ["P2 · Performance and resilience", "Set baseline latency and throughput; load-test upload/status polling and R2 APIs; inject PostgreSQL/Redis/provider delays; measure queue age, worker memory, connection-pool saturation and recovery."],
+];
+
+const commands = [
+  ["Backend unit suite", "docker compose run --rm api python -m pytest -q /app/tests", "Run the pytest suite in the API image. This is the command currently used by the GitHub Actions workflow."],
+  ["R1 HTTP acceptance", "docker compose exec -T api python /app/tests/r1_e2e_smoke.py", "Run only after the API, PostgreSQL, Redis and worker stack is healthy. It creates test user/data; use a disposable local environment."],
+  ["Browser acceptance", "node backend/tests/ui_smoke.cjs", "Requires Playwright installed under frontend/node_modules and a running frontend/API stack. CI currently installs Playwright and Chromium before this command."],
+  ["Inspect test inventory", "Get-ChildItem .\\backend\\tests -File", "PowerShell: list the actual tests in your local checkout before assuming this page is exhaustive."],
+];
+
+export default function TestingPage() {
+  return <main className="quality-shell">
+    <header className="quality-top"><a href="/architecture">← Behind the Scenes</a><span>FUTUREPATH AI · QUALITY ENGINEERING</span><a href="/architecture/tools">Libraries & tools →</a></header>
+    <section className="quality-hero"><div><p>ENGINEERING WORKSPACE / QUALITY GATES</p><h1>Testing & Quality Engineering</h1><p>What the repository already tests, how the checks execute, what evidence exists, and the automation we should add before calling FuturePath production-ready.</p></div><div className="quality-score"><strong>4</strong><span>test layers evidenced<br/>in repository assets</span></div></section>
+    <div className="quality-warning"><b>Evidence boundary</b><span>Repository test code and workflow configuration are not proof that the latest tests passed. No current branch CI result or local execution result is asserted on this page. Statuses below describe code/configuration presence only.</span></div>
+    <section className="quality-section"><div className="quality-heading"><div><small>01 / CURRENT STATE</small><h2>What is already in place</h2></div><p>Open each evidence card to see what the test actually verifies and its limitations.</p></div>
+      <div className="quality-evidence">{evidence.map((item,i)=><details key={item.title} className="quality-card"><summary><span className="quality-number">0{i+1}</span><span><b>{item.title}</b><small>{item.status}</small></span><i>+</i></summary><p>{item.detail}</p><div className="quality-files">{item.files.map(file=><a key={file} href={`https://github.com/Akash-91/futurepath-ai/blob/feature/architecture-explorer/${file}`} target="_blank" rel="noreferrer">{file} ↗</a>)}</div></details>)}</div>
+    </section>
+    <section className="quality-section"><div className="quality-heading"><div><small>02 / EXECUTION</small><h2>How to run the existing checks</h2></div><p>Use a disposable local environment for end-to-end tests that create records.</p></div>
+      <div className="quality-commands">{commands.map(([title,cmd,desc])=><article key={title}><b>{title}</b><code>{cmd}</code><p>{desc}</p></article>)}</div>
+    </section>
+    <section className="quality-section"><div className="quality-heading"><div><small>03 / AUTOMATION BACKLOG</small><h2>What we should automate next</h2></div><p>Prioritized by risk reduction, not by the number of test frameworks we can install.</p></div>
+      <div className="quality-roadmap">{roadmap.map(([title,desc])=><article key={title}><span>{title}</span><p>{desc}</p></article>)}</div>
+    </section>
+    <section className="quality-section"><div className="quality-heading"><div><small>04 / TEST PYRAMID</small><h2>Target quality architecture</h2></div></div><div className="quality-pyramid"><article><b>Unit · many, fast</b><span>pytest · pure functions · domain rules · React component logic</span></article><article><b>Integration · focused</b><span>FastAPI TestClient / HTTPX · real PostgreSQL · Redis/Celery boundaries</span></article><article><b>End-to-end · critical journeys</b><span>Playwright · browser + API + database + worker</span></article><article><b>Non-functional · risk-based</b><span>Security · load · resilience · migration/restore drills</span></article></div></section>
+    <section className="quality-section"><div className="quality-heading"><div><small>05 / TECHNOLOGY DEEP DIVE</small><h2>Understand the testing stack</h2></div><a href="/architecture/tools?focus=pytest">Open the nested library →</a></div><div className="quality-tech-links"><a href="/architecture/tools?focus=pytest"><b>Pytest</b><span>Fixtures, parametrization, monkeypatch, discovery and plugins</span></a><a href="/architecture/tools?focus=httpx"><b>HTTPX</b><span>In-process ASGI tests and real HTTP acceptance</span></a><a href="/architecture/tools?focus=playwright"><b>Playwright</b><span>Browser automation, locators, waits and traces</span></a><a href="/architecture/tools?focus=github-actions"><b>GitHub Actions</b><span>CI workflow, gates, artifacts and branch protection</span></a></div></section>
+    <footer className="quality-footer">Next quality milestone: make test outcomes observable and merge-blocking, then close the highest-risk gaps in PostgreSQL transactions, worker retries, authorization and full R2 journeys.</footer>
+  </main>;
+}
