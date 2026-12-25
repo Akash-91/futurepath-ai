@@ -37,7 +37,7 @@ class SessionCompletion(BaseModel):
 def _owned_session(db: Session, user: User, session_id: UUID) -> LearningSession:
     row = db.scalar(select(LearningSession).where(
         LearningSession.id == session_id, LearningSession.user_id == user.id
-    ))
+    ).with_for_update())
     if not row:
         raise HTTPException(status_code=404, detail="Learning session not found.")
     return row
