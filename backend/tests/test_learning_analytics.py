@@ -76,7 +76,7 @@ def test_start_rejects_session_id_owned_by_another_user(user):
 def test_heartbeat_is_idempotent_and_caps_reported_time(user):
     row = SimpleNamespace(
         id=uuid4(), user_id=user.id, active_seconds=0, progress=0.0,
-        interaction_count=0, last_heartbeat_seq=0, completed=False,
+        interaction_count=0, last_heartbeat_seq=0, completed=False,\n        last_seen_at=datetime.now(timezone.utc) - __import__("datetime").timedelta(seconds=40),
     )
     db = FakeSession(row)
     payload = SessionHeartbeat(sequence=1, active_seconds_delta=30, progress=0.45, interaction_count=3)
@@ -119,3 +119,18 @@ def test_learning_session_cannot_be_read_or_updated_by_another_user(user):
     with pytest.raises(HTTPException) as error:
         learning_routes._owned_session(db, user, uuid4())
     assert error.value.status_code == 404
+
+
+
+def test_heartbeat_cannot_claim_more_time_than_server_observed(user):
+    row = SimpleNamespace(
+        id=uuid4(), user_id=user.id, active_seconds=0, progress=0.0,
+        interaction_count=0, last_heartbeat_seq=0, completed=False,
+        last_seen_at=datetime.now(timezone.utc),
+    )
+    db = FakeSession(row)
+    result = learning_routes.heartbeat(
+        row.id, SessionHeartbeat(sequence=1, active_seconds_delta=30, progress=0.1, interaction_count=0),
+        SimpleNamespace(), db,
+    )
+    assert result["active_seconds"] <= 3
