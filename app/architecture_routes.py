@@ -11,11 +11,9 @@ from .security import decode_access_token
 router = APIRouter(prefix="/architecture", tags=["architecture"])
 
 
-def is_architecture_explorer_allowed(user_id: UUID | str | None, allowed_user_ids: str) -> bool:
-    if not user_id:
-        return False
-    allowlist = {value.strip().casefold() for value in allowed_user_ids.split(",") if value.strip()}
-    return str(user_id).strip().casefold() in allowlist
+def is_active_architecture_user(user: User | None) -> bool:
+    """Architecture Explorer is available to every authenticated active account."""
+    return bool(user and user.is_active)
 
 
 @router.get("/access")
@@ -36,10 +34,8 @@ def check_architecture_access(request: Request):
     db: Session = SessionLocal()
     try:
         user = db.get(User, user_id)
-        if not user or not user.is_active:
+        if not is_active_architecture_user(user):
             raise HTTPException(status_code=401, detail="User account is unavailable.")
-        if not is_architecture_explorer_allowed(user.id, settings.architecture_explorer_allowed_user_ids):
-            raise HTTPException(status_code=403, detail="Architecture Explorer access is restricted to approved developers.")
-        return {"allowed": True, "access": "developer"}
+        return {"allowed": True, "access": "authenticated"}
     finally:
         db.close()
