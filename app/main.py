@@ -25,7 +25,8 @@ from .architecture_routes import router as architecture_router
 
 app = FastAPI(title="FuturePath AI API", version="0.4.0")
 app.add_middleware(SessionMiddleware, secret_key=settings.jwt_secret, same_site="lax", https_only=settings.cookie_secure)
-app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_url], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
+allowed_origins = [settings.frontend_url, *[origin.strip() for origin in settings.frontend_origins.split(",") if origin.strip()]]
+app.add_middleware(CORSMiddleware, allow_origins=list(dict.fromkeys(allowed_origins)), allow_credentials=True, allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 
 oauth = OAuth()
 if settings.google_client_id and settings.google_client_secret:
