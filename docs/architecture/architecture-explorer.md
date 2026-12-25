@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The `/architecture` workspace is the authenticated, developer-only Behind the Scenes area for FuturePath AI. It provides source-backed navigation through the current Next.js, FastAPI, PostgreSQL, Redis/Celery, R1 and R2 implementation.
+The `/architecture` workspace is the authenticated Behind the Scenes area for FuturePath AI. It provides source-backed navigation through the current Next.js, FastAPI, PostgreSQL, Redis/Celery, R1 and R2 implementation.
 
 ## Baseline
 
@@ -25,13 +25,17 @@ The catalog describes the repository baseline, not a live runtime topology or he
 
 ## Access control
 
-The backend endpoint `GET /architecture/access` requires:
-1. A valid active-user JWT session cookie.
-2. The user's immutable UUID to be present in `ARCHITECTURE_EXPLORER_ALLOWED_USER_IDS`.
+The Architecture Explorer is currently available to every authenticated, active FuturePath account.
 
-Use comma-separated UUIDs in the backend `.env`. Retrieve the intended developer account UUID from the authenticated `GET /auth/me` response. Do not use email addresses for this allowlist: password registration currently does not establish email ownership.
+- `GET /architecture/access` validates the existing JWT session cookie.
+- The backend verifies that the account exists and is active.
+- No UUID allowlist or developer role is required at this stage.
+- Unauthenticated, expired-session and inactive-account requests are rejected.
+- This is not a public anonymous endpoint.
 
-An empty allowlist denies access to everyone. Restart/rebuild the API after changing the environment.
+### Future role-based authorization
+
+When role management is introduced, add an explicit account role (for example, `USER`, `DEVELOPER`, `ADMIN`) and enforce the desired policy on the backend. The frontend may hide navigation for presentation, but backend authorization must remain authoritative. Do not treat a client-side role flag as security.
 
 ## Current implementation boundaries
 
@@ -50,7 +54,8 @@ An empty allowlist denies access to everyone. Restart/rebuild the API after chan
 4. Enrich API pages with request/response schemas, auth requirements, error contracts, caller and test links.
 5. Add live CI run status and test-to-feature traceability.
 6. Expand ADRs with explicit status, date, owners and supersession relationships.
+7. Introduce backend-enforced role-based authorization when user roles are implemented.
 
 ## Verification
 
-The source changes are committed to `feature/architecture-explorer`. The repository's current R1 workflow is configured for pushes to `main` and pull requests targeting `main`; it does not automatically run for a feature-branch push. Run the frontend build/lint and backend pytest suite locally, or open a pull request targeting `main`, before treating the feature as CI-verified.
+The source changes are committed to `feature/architecture-explorer`. Run the frontend build/lint and backend pytest suite locally before treating this change as verified.
