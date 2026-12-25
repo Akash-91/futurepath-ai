@@ -90,7 +90,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
     if(!ready)return;
     let disposed=false;
     let cleanup=()=>{};
-    const sessionId=crypto.randomUUID();
+    const sessionId=sessionIdRef.current??crypto.randomUUID();
     sessionIdRef.current=sessionId;
     const start=async()=>{
       try{
