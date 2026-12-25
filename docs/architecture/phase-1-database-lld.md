@@ -740,3 +740,12 @@ Planned companion documents, to be created one at a time:
 - `phase-1-implementation-and-test-plan.md`
 
 The exact order should be agreed before creating the next file; this document intentionally does not pretend the processing-job lifecycle has already been finalized.
+
+
+## Addendum — Learning analytics visit persistence (migration 0005)
+
+The implementation adds learning_sessions as an additive table; it does not alter or rewrite R1/R2 career data. Each row represents one user-owned visit to one tutorial/lesson. Fields include session UUID, user FK, stable content ID/title, reader mode, server timestamps, accepted active seconds, maximum progress, interaction count, last accepted heartbeat sequence, completion marker/timestamp and reflection character count. Raw learner explanation text and notebook notes are intentionally excluded.
+
+Indexes support (user_id, last_seen_at) account history and (user_id, content_id, last_seen_at) topic analytics. A user FK with ON DELETE CASCADE preserves ownership lifecycle. Check constraints bound non-negative counters and progress in the 0..1 range. Migration 0005_learning_analytics follows 0004_r2_target_role_gap and is additive. Downgrade drops only the new learning analytics table/indexes; it does not modify existing profile, resume or R2 rows.
+
+The ORM model is app/models/learning.py; migration is backend/alembic/versions/0005_learning_analytics.py; authenticated endpoints are in app/learning_routes.py. The detailed design and metric definitions are in docs/architecture/learning-analytics-reading-intelligence.md. The migration has not yet been verified against the user's existing local database in this development turn.
