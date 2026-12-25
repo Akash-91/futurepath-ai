@@ -163,7 +163,7 @@ const nav: {id:Section; label:string; icon:string; group:string}[] = [
   {id:"components",label:"Components",icon:"▦",group:"Explore"},
   {id:"database",label:"Database explorer",icon:"▤",group:"Explore"},
   {id:"apis",label:"API explorer",icon:"⌘",group:"Explore"},
-  {id:"testing",label:"Testing & CI",icon:"✓",group:"Engineering"},
+  {id:"testing",label:"Testing & CI · summary",icon:"✓",group:"Engineering"},
   {id:"decisions",label:"Architecture decisions",icon:"◇",group:"Engineering"},
   {id:"traces",label:"Execution traces",icon:"◷",group:"Operations"}
 ];
@@ -206,7 +206,7 @@ export default function ArchitectureExplorerPage() {
     <aside className="arch-sidebar">
       <a href="/welcome" className="arch-brand"><span className="arch-brand-mark">F</span><span>futurepath<span>.ai</span></span></a>
       <div className="arch-sidebar-label">ENGINEERING WORKSPACE</div>
-      <div className="arch-nav">{(["Understand","Explore","Engineering","Operations"] as const).map(group=><div key={group}><div className="arch-nav-group">{group}</div>{nav.filter(item=>item.group===group).map(item=><button key={item.id} className={section===item.id?"active":""} onClick={()=>setSection(item.id)}><span>{item.icon}</span>{item.label}</button>)}</div>)}</div><a className="arch-nav-mastery" href="/architecture/mastery"><span>✧</span> Technical mastery library <b>NEW</b></a>
+      <div className="arch-nav">{(["Understand","Explore","Engineering","Operations"] as const).map(group=><div key={group}><div className="arch-nav-group">{group}</div>{nav.filter(item=>item.group===group).map(item=><button key={item.id} className={section===item.id?"active":""} onClick={()=>setSection(item.id)}><span>{item.icon}</span>{item.label}</button>)}</div>)}</div><a className="arch-nav-mastery" href="/architecture/mastery"><span>✧</span> Technical mastery library <b>NEW</b></a><a className="arch-nav-mastery" href="/architecture/testing"><span>✓</span> Testing & quality engineering</a><a className="arch-nav-mastery" href="/architecture/tools"><span>⌘</span> Libraries & tools knowledge centre</a>
       <div className="arch-sidebar-bottom"><span className="arch-live-dot"/> Source-backed architecture<br/><small>Branch: feature/architecture-explorer</small><a href="/welcome">← Career workspace</a></div>
     </aside>
     <section className="arch-main">
