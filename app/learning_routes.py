@@ -68,11 +68,14 @@ def heartbeat(session_id: UUID, payload: SessionHeartbeat, request: Request, db:
     row = _owned_session(db, user, session_id)
     # Sequence makes retries idempotent. A single report can add at most 30 seconds.
     if payload.sequence > row.last_heartbeat_seq and not row.completed:
-        row.active_seconds += min(payload.active_seconds_delta, MAX_HEARTBEAT_DELTA_SECONDS)
+        now = datetime.now(timezone.utc)
+        elapsed_since_last = max(0, int((now - row.last_seen_at).total_seconds()))
+        server_allowance = min(MAX_HEARTBEAT_DELTA_SECONDS, elapsed_since_last + 3)
+        row.active_seconds += min(payload.active_seconds_delta, server_allowance)
         row.progress = max(float(row.progress), payload.progress)
         row.interaction_count = max(row.interaction_count, payload.interaction_count)
         row.last_heartbeat_seq = payload.sequence
-        row.last_seen_at = datetime.now(timezone.utc)
+        row.last_seen_at = now
         db.commit()
     return {"accepted_sequence": row.last_heartbeat_seq, "active_seconds": row.active_seconds,
             "progress": float(row.progress), "completed": row.completed}
