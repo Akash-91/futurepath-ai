@@ -72,10 +72,10 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
     const update=()=>{
       const el=root.current;if(!el)return;
       const rect=el.getBoundingClientRect();
-      const total=rect.height+window.innerHeight;
-      const travelled=Math.max(0,Math.min(total,window.innerHeight-rect.top));
-      const scrollProgress=total>0?travelled/total:0;
-      const interactionProgress=Math.min(.92,interactions/(mode==="book"?7:5));
+      const sectionStart=window.scrollY+rect.top;
+      const sectionEnd=sectionStart+Math.max(1,rect.height-window.innerHeight);
+      const scrollProgress=Math.max(0,Math.min(1,(window.scrollY-sectionStart)/Math.max(1,sectionEnd-sectionStart)));
+      const interactionProgress=Math.min(.92,interactions/(mode==="book"?4:5));
       setProgress(p=>Math.max(p,mode==="book"?interactionProgress:scrollProgress));
     };
     window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update);update();
