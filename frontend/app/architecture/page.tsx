@@ -114,7 +114,7 @@ export default function ArchitectureExplorerPage() {
       .then(async response => {
         if (response.status === 401) { window.location.assign("/"); return; }
         if (response.status === 403) { if(active) setAccess("denied"); return; }
-        if (!response.ok) throw new Error("Unable to verify developer access.");
+        if (!response.ok) throw new Error("Unable to verify your authenticated session.");
         if(active) setAccess("allowed");
       })
       .catch(() => { if(active) setAccess("error"); });
@@ -125,8 +125,8 @@ export default function ArchitectureExplorerPage() {
   const filteredComponents = useMemo(() => components.filter(item => [item.name,item.category,item.summary,...item.files,...item.apis,...item.tables].join(" ").toLowerCase().includes(search.toLowerCase())),[search]);
   const filteredTables = useMemo(() => tables.filter(row => (tableFilter === "All" || row[1] === tableFilter) && row.join(" ").toLowerCase().includes(search.toLowerCase())),[tableFilter,search]);
 
-  if (access === "checking") return <main className="arch-gate"><div className="arch-gate-card"><span className="arch-mark">FP</span><h1>Verifying developer access</h1><p>Checking your authenticated FuturePath session and developer allowlist.</p></div></main>;
-  if (access !== "allowed") return <main className="arch-gate"><div className="arch-gate-card"><span className="arch-mark">FP</span><p className="arch-eyebrow">FUTUREPATH ENGINEERING</p><h1>{access === "denied" ? "Developer access required" : "Access could not be verified"}</h1><p>{access === "denied" ? "This workspace is restricted. Add your account UUID from GET /auth/me to ARCHITECTURE_EXPLORER_ALLOWED_USER_IDS in the backend environment, then restart the API." : "The API could not confirm access. Check that Docker Compose is running and try again."}</p><a className="arch-button" href="/welcome">Back to career workspace</a></div></main>;
+  if (access === "checking") return <main className="arch-gate"><div className="arch-gate-card"><span className="arch-mark">FP</span><h1>Verifying your session</h1><p>Checking that you are signed in to FuturePath AI.</p></div></main>;
+  if (access !== "allowed") return <main className="arch-gate"><div className="arch-gate-card"><span className="arch-mark">FP</span><p className="arch-eyebrow">FUTUREPATH ENGINEERING</p><h1>{access === "denied" ? "Sign-in required" : "Access could not be verified"}</h1><p>{access === "denied" ? "This workspace is available to signed-in FuturePath users. Sign in with an active account and try again." : "The API could not confirm access. Check that Docker Compose is running and try again."}</p><a className="arch-button" href="/welcome">Back to career workspace</a></div></main>;
 
   return <main className="arch-shell">
     <aside className="arch-sidebar">
