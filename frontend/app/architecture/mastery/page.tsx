@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import "./mastery.css";
+import { domains as nestedDomains } from "./catalog";
 
 type Lesson = {
   id: string; title: string; depth: string; summary: string; why: string;
@@ -94,6 +95,7 @@ export default function TechnicalMasteryPage() {
   function openSearch(){window.open("https://www.google.com/search?q="+encodeURIComponent(liveQuestion+" official documentation"),"_blank","noopener,noreferrer");}
   return <main className="mastery-shell">
     <header className="mastery-top"><a href="/architecture">← Behind the Scenes</a><span>FUTUREPATH AI · ENGINEERING MASTERY</span><a href="/welcome">Career workspace ↗</a></header>
+    <section className="nested-catalog-entry"><div><small>DOCUMENT-DRIVEN LEARNING PATHS</small><h2>Explore the nested engineering library</h2><p>Separate domain and chapter pages built around the project's product requirements, HLD, database LLD, implementation records and architecture decisions. Open a domain, then drill into a chapter without navigating one giant handbook page.</p></div><div className="nested-catalog-grid">{nestedDomains.map((d:any)=><a key={d.id} href={`/architecture/mastery/${d.id}`}><b>{d.title}</b><span>{d.chapters.length} chapters · open learning path →</span></a>)}</div></section>
     <section className="mastery-hero"><div><p className="mastery-kicker">SENIOR ENGINEER → SOLUTION ARCHITECT</p><h1>Technical Mastery Library</h1><p>A deeply nested engineering handbook. Learn the internals, inspect how the concept applies to FuturePath, challenge the design, and practise senior-level interview answers.</p></div><div className="mastery-count"><strong>{allLessons.length}</strong><span>deep-dive lessons<br/>across {tracks.length} domains</span></div></section>
     <section className="mastery-tools"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search every lesson, chapter or domain…" aria-label="Search lessons"/><span>Progressive depth · Repository context · Interview drills</span></section>
     {query.trim() ? <section className="mastery-search-results"><h2>Search results ({matches.length})</h2>{matches.map(item=><button key={item.id} onClick={()=>{setTrackId(tracks.find(t=>t.title===item.track)!.id);setChapterId(tracks.find(t=>t.title===item.track)!.chapters.find(c=>c.title===item.chapter)!.id);setLessonId(item.id);setQuery("");}}><b>{item.title}</b><small>{item.track} / {item.chapter}</small><span>{item.summary}</span></button>)}</section> : <div className="mastery-layout">
