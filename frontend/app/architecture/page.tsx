@@ -45,7 +45,8 @@ const tables = [
   ["role_sources","R2","PK id · FK target_role_id","Job description/source material."],
   ["role_requirements","R2","PK id · FK source_id","Normalized role requirements."],
   ["gap_assessments","R2","PK id · FK target_role_id, source_id","Versioned assessment summary."],
-  ["requirement_matches","R2","PK id · FK assessment_id, requirement_id","Per-requirement match classification."]
+  ["requirement_matches","R2","PK id · FK assessment_id, requirement_id","Per-requirement match classification."],
+  ["learning_sessions","Learning analytics","PK id · FK user_id","One privacy-conscious, aggregated learning visit per tutorial or lesson."]
 ] as const;
 
 const endpoints = [
@@ -70,7 +71,11 @@ const endpoints = [
   ["PATCH","/r2/target-roles/{role_id}","Update target role","R2"],
   ["POST","/r2/target-roles/{role_id}/sources","Save source and extract requirements","R2"],
   ["POST","/r2/target-roles/{role_id}/assessments","Create deterministic assessment","R2"],
-  ["GET","/r2/assessments/{assessment_id}","Read assessment","R2"]
+  ["GET","/r2/assessments/{assessment_id}","Read assessment","R2"],
+  ["POST","/learning/sessions/start","Start an authenticated learning visit","Learning"],
+  ["POST","/learning/sessions/{session_id}/heartbeat","Persist bounded active-time/progress heartbeat","Learning"],
+  ["POST","/learning/sessions/{session_id}/complete","Record learner self-check completion","Learning"],
+  ["GET","/learning/analytics/me","Read personal visit and study-time aggregates","Learning"]
 ] as const;
 
 const decisions = [
@@ -302,7 +307,7 @@ export default function ArchitectureExplorerPage() {
             <div className="arch-map-connector">HTTP · session cookie ↓</div>
             <div className="arch-map-lane"><span className="arch-lane-label">APPLICATION</span><button onClick={()=>{setSelected("fastapi");setSection("components")}} className="arch-map-node app"><small>02 · API</small><strong>FastAPI</strong><span>Auth · R1 · R2 routes</span></button><button onClick={()=>{setSelected("auth");setSection("components")}} className="arch-map-node security"><small>SECURITY</small><strong>JWT session</strong><span>HttpOnly cookie</span></button></div>
             <div className="arch-map-connector">SQLAlchemy ↙ ↓ ↘ · task dispatch →</div>
-            <div className="arch-map-lane three"><button onClick={()=>{setSelected("postgres");setSection("components")}} className="arch-map-node data"><small>03 · TRANSACTIONS</small><strong>PostgreSQL</strong><span>16 application tables</span></button><button onClick={()=>{setSelected("storage");setSection("components")}} className="arch-map-node data"><small>DOCUMENTS</small><strong>File storage</strong><span>Private local volume</span></button><button onClick={()=>{setSelected("redis");setSection("components")}} className="arch-map-node queue"><small>04 · BROKER</small><strong>Redis</strong><span>Celery broker/backend</span></button></div>
+            <div className="arch-map-lane three"><button onClick={()=>{setSelected("postgres");setSection("components")}} className="arch-map-node data"><small>03 · TRANSACTIONS</small><strong>PostgreSQL</strong><span>17 application tables</span></button><button onClick={()=>{setSelected("storage");setSection("components")}} className="arch-map-node data"><small>DOCUMENTS</small><strong>File storage</strong><span>Private local volume</span></button><button onClick={()=>{setSelected("redis");setSection("components")}} className="arch-map-node queue"><small>04 · BROKER</small><strong>Redis</strong><span>Celery broker/backend</span></button></div>
             <div className="arch-map-connector">Redis task delivery ↓</div>
             <div className="arch-map-lane"><button onClick={()=>{setSelected("celery");setSection("components")}} className="arch-map-node worker"><small>05 · ASYNC EXECUTION</small><strong>Celery worker</strong><span>PDF → extraction → persistence</span></button></div>
             <div className="arch-map-connector">Worker invokes extraction pipeline ↓</div>
