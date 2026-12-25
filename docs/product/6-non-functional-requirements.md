@@ -1523,3 +1523,15 @@ Implementation
 ```
 
 The architecture should remain intentionally simple until the requirements demonstrate a reason to introduce additional infrastructure.
+
+## Learning analytics — reliability, privacy and measurement quality
+
+- Learning analytics writes must be user-scoped and require the existing authenticated session.
+- A session UUID and heartbeat sequence must make start/retry operations idempotent.
+- Server-side validation must cap reported heartbeat deltas and reject impossible progress/counter values.
+- The system must avoid recording raw notebook content, reflection text, keystrokes or scroll trails for this feature.
+- Analytics must be clearly labelled as engagement estimates, not proof of attention or mastery.
+- A failure to persist telemetry must not block reading the tutorial; the UI must clearly indicate that account sync is unavailable.
+- The personal dashboard must not disclose another user's visit history.
+- The initial implementation shall remain in the modular monolith and PostgreSQL; new streaming infrastructure is not justified without measured workload evidence.
+- A retention, export and user-deletion policy for learning visit history must be defined before broad public launch.
