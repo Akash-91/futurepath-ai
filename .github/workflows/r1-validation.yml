@@ -2,9 +2,10 @@ name: R1 validation
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/architecture-explorer]
   pull_request:
-    branches: [main]
+    branches: [main, feature/architecture-explorer]
+  workflow_dispatch:
 
 jobs:
   r1:
@@ -28,7 +29,7 @@ jobs:
           POSTGRES_USER=futurepath
           EOF
       - name: Build R1 test image
-        run: docker compose build api
+        run: docker compose build api frontend
       - name: Run the same R1 unit-test command used locally
         run: docker compose run --rm api python -m pytest -q /app/tests
       - name: Build and start R1 services
