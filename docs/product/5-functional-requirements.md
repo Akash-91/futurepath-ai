@@ -1907,3 +1907,11 @@ The next document should therefore be:
 That is where we define measurable expectations for **performance, scalability, availability, reliability, security, privacy, observability, maintainability, cost, AI quality, data freshness, and disaster recovery**.
 
 Those NFRs will be especially important because they are what will eventually tell us whether FuturePath actually needs things like asynchronous processing, caching, queues, multiple services, Kubernetes, or other distributed-system components.
+
+## Learning Intelligence — visit history and deliberate study
+
+The authenticated knowledge centre shall record a visit when a learner opens a technology tutorial, nested chapter or mastery lesson. A visit shall be associated with the authenticated user and a stable content identifier. The platform shall accumulate estimated active reading time only while the relevant content is visible and the browser document/window is active. The client shall periodically send sequence-numbered heartbeats containing a bounded active-time delta, maximum content progress and interaction count.
+
+The platform shall expose a personal learning dashboard with visit count, total active study time, average active time per visit, completed comprehension checks, unique topics and topic-level last-viewed history. The learner may complete a study check after meeting engagement thresholds, writing an explanation and self-attesting understanding. Completion shall not be represented as objectively verified mastery.
+
+The backend shall not persist raw explanation text, notebook notes, keystrokes or detailed scroll trails as part of this analytics capability. Only the explanation character count is stored. The feature shall not expose public or cross-user leaderboards.
