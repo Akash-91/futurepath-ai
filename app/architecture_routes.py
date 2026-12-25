@@ -11,11 +11,11 @@ from .security import decode_access_token
 router = APIRouter(prefix="/architecture", tags=["architecture"])
 
 
-def is_architecture_explorer_allowed(email: str | None, allowed_emails: str) -> bool:
-    if not email:
+def is_architecture_explorer_allowed(user_id: UUID | str | None, allowed_user_ids: str) -> bool:
+    if not user_id:
         return False
-    allowlist = {value.strip().casefold() for value in allowed_emails.split(",") if value.strip()}
-    return email.strip().casefold() in allowlist
+    allowlist = {value.strip().casefold() for value in allowed_user_ids.split(",") if value.strip()}
+    return str(user_id).strip().casefold() in allowlist
 
 
 @router.get("/access")
@@ -38,7 +38,7 @@ def check_architecture_access(request: Request):
         user = db.get(User, user_id)
         if not user or not user.is_active:
             raise HTTPException(status_code=401, detail="User account is unavailable.")
-        if not is_architecture_explorer_allowed(user.email, settings.architecture_explorer_allowed_emails):
+        if not is_architecture_explorer_allowed(user.id, settings.architecture_explorer_allowed_user_ids):
             raise HTTPException(status_code=403, detail="Architecture Explorer access is restricted to approved developers.")
         return {"allowed": True, "access": "developer"}
     finally:
