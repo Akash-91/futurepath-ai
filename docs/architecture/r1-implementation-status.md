@@ -169,3 +169,8 @@ Planned R2 capabilities:
 - prioritized skill gaps.
 
 Do not pull R3 market intelligence, broad RAG, agents, MCP, Kafka, microservices or Kubernetes into R2 unless a measured requirement appears.
+
+
+## Learning analytics addition (post-R2 platform capability)
+
+The architecture branch adds an additive learning engagement capability for the Technical Mastery and Libraries & Tools experiences. It does not change R1 resume ingestion, extraction, profile confirmation or existing R2 assessment semantics. Learning visits are stored separately in learning_sessions, owned by users.id, and introduced by migration 0005_learning_analytics. Treat this as source-implemented but runtime-unverified until the migration, pytest suite and authenticated UI flow pass on the local environment.
