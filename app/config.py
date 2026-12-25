@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     extractor_version: str = "r1-v1"
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
-    architecture_explorer_allowed_user_ids: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
