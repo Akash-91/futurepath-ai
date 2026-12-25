@@ -59,3 +59,10 @@ When role management is introduced, add an explicit account role (for example, `
 ## Verification
 
 The source changes are committed to `feature/architecture-explorer`. Run the frontend build/lint and backend pytest suite locally before treating this change as verified.
+
+
+## Learning analytics and reading intelligence
+
+The knowledge centre now records authenticated learning visits through app/learning_routes.py and the learning_sessions table (migration 0005). ReadingCoach sends sequence-numbered active-time heartbeats, max progress and interaction counts; the API caps reported time against server-observed elapsed time. A completion check stores only a completion marker and reflection character count—not the learner's written explanation or notebook content. The personal dashboard is /architecture/learning-analytics.
+
+This is personal engagement telemetry, not proof of attention or mastery. Current aggregate metrics include visit count, total active seconds, average active seconds per visit, completed checks, distinct topics and last viewed time. Local browser build, migration, authenticated API integration and cross-device verification are pending. Detailed contract and limitations: docs/architecture/learning-analytics-reading-intelligence.md.
