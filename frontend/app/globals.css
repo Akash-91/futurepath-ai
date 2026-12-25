@@ -79,3 +79,20 @@ button,input,textarea,select{font:inherit}
 .architecture-panel-close:hover{background:#edf7f2;border-color:#a9d2bf}
 @media(hover:hover){.workspace-card{transition:box-shadow .2s,border-color .2s}.workspace-card:hover{border-color:#d2e2da;box-shadow:0 16px 40px rgba(20,48,42,.075)}}
 @media(max-width:700px){.workspace-shell{background:#f4f7f6}.workspace-hero{padding-bottom:28px}.workspace-card{border-radius:15px}}
+
+/* Authentication surfaces use the same brand palette */
+.visual-panel{background:radial-gradient(ellipse at 82% 4%,rgba(74,164,128,.22),transparent 42%),radial-gradient(ellipse at 8% 82%,rgba(51,126,104,.2),transparent 42%),#142f2a}
+.brand-mark{background:#dff1e9}
+.brand-mark span{border-color:#164b3d}
+.brand-mark span:after{background:#164b3d}
+.brand-ai,.eyebrow-line{color:#77c7a6}
+.eyebrow-line{background:#77c7a6}
+.secure-dot{background:#62bd91;box-shadow:0 0 10px rgba(98,189,145,.65)}
+.insight-icon{background:rgba(119,199,166,.14);color:#83d0ae}
+.live-pill{color:#83d0ae;border-color:rgba(131,208,174,.3)}
+.progress-ring{border-color:rgba(131,208,174,.25);border-top-color:#83d0ae;border-right-color:#83d0ae;color:#83d0ae}
+.form-kicker,.password-label-row a,.signup-prompt a{color:#167b60}
+.input-wrap:focus-within{border-color:#319675;box-shadow:0 0 0 3px rgba(22,134,106,.12)}
+.input-wrap{border-color:#d5e2dc;border-radius:10px}
+.sso-button{border-color:#dce7e1;border-radius:10px}
+.sso-button:hover{border-color:#8dbbab;background:#f4faf7}
