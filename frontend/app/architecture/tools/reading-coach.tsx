@@ -1,0 +1,107 @@
+"use client";
+
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import "./reading-coach.css";
+
+type Props = {
+  id: string;
+  title: string;
+  conceptQuestion: string;
+  expectedAnswer: string;
+  children: ReactNode;
+  mode?: "scroll" | "book";
+};
+
+type Saved = { activeSeconds:number; bestProgress:number; completed:boolean; level:string };
+const MIN_ACTIVE_SECONDS = 35;
+const MIN_REFLECTION_CHARS = 55;
+
+export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,children,mode="scroll"}:Props) {
+  const root=useRef<HTMLDivElement>(null);
+  const [activeSeconds,setActiveSeconds]=useState(0);
+  const [progress,setProgress]=useState(0);
+  const [interactions,setInteractions]=useState(0);
+  const [reflection,setReflection]=useState("");
+  const [selfChecked,setSelfChecked]=useState(false);
+  const [answerOpen,setAnswerOpen]=useState(false);
+  const [completed,setCompleted]=useState(false);
+  const [showNudge,setShowNudge]=useState(false);
+  const [wordCount,setWordCount]=useState(0);
+  const [ready,setReady]=useState(false);
+  const storageKey="futurepath-reading:"+id;
+  const estimatedSeconds=useMemo(()=>Math.max(MIN_ACTIVE_SECONDS,Math.ceil(wordCount/220*60*.55)),[wordCount]);
+  const activeThreshold=Math.max(MIN_ACTIVE_SECONDS,Math.min(estimatedSeconds,150));
+
+  useEffect(()=>{
+    try{const saved=localStorage.getItem(storageKey);if(saved){const parsed:Saved=JSON.parse(saved);setActiveSeconds(Math.min(parsed.activeSeconds||0,7200));setProgress(Math.min(parsed.bestProgress||0,1));setCompleted(Boolean(parsed.completed));}}catch{}
+    setReady(true);
+  },[storageKey]);
+
+  useEffect(()=>{
+    const el=root.current;if(!el)return;
+    const updateWords=()=>{const text=el.innerText||"";setWordCount(text.trim().split(/\\s+/).filter(Boolean).length);};
+    updateWords();
+    const observer=new MutationObserver(updateWords);observer.observe(el,{childList:true,subtree:true,characterData:true});
+    return()=>observer.disconnect();
+  },[]);
+
+  useEffect(()=>{
+    const el=root.current;if(!el)return;
+    let visible=false,focused=true;
+    const observer=new IntersectionObserver(entries=>{visible=Boolean(entries[0]?.isIntersecting&&entries[0].intersectionRatio>=.2);},{threshold:[0,.2,.5]});
+    observer.observe(el);
+    const onFocus=()=>{focused=true;};const onBlur=()=>{focused=false;};
+    const tick=()=>{if(visible&&focused&&document.visibilityState==="visible")setActiveSeconds(s=>Math.min(s+1,7200));};
+    const timer=window.setInterval(tick,1000);
+    window.addEventListener("focus",onFocus);window.addEventListener("blur",onBlur);
+    return()=>{observer.disconnect();window.clearInterval(timer);window.removeEventListener("focus",onFocus);window.removeEventListener("blur",onBlur);};
+  },[]);
+
+  useEffect(()=>{
+    const update=()=>{
+      const el=root.current;if(!el)return;
+      const rect=el.getBoundingClientRect();
+      const total=rect.height+window.innerHeight;
+      const travelled=Math.max(0,Math.min(total,window.innerHeight-rect.top));
+      const scrollProgress=total>0?travelled/total:0;
+      const interactionProgress=Math.min(.92,interactions/(mode==="book"?7:5));
+      setProgress(p=>Math.max(p,mode==="book"?interactionProgress:scrollProgress));
+    };
+    window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update);update();
+    return()=>{window.removeEventListener("scroll",update);window.removeEventListener("resize",update);};
+  },[interactions,mode]);
+
+  useEffect(()=>{
+    if(activeSeconds>=12&&progress>=.82&&!completed&&activeSeconds<activeThreshold)setShowNudge(true);
+  },[activeSeconds,progress,completed,activeThreshold]);
+
+  useEffect(()=>{
+    if(!ready)return;
+    try{localStorage.setItem(storageKey,JSON.stringify({activeSeconds,bestProgress:progress,completed,level:completed?"demonstrated":""} satisfies Saved));}catch{}
+  },[storageKey,activeSeconds,progress,completed,ready]);
+
+  const eligible=activeSeconds>=activeThreshold&&progress>=.72;
+  function markComplete(){if(reflection.trim().length<MIN_REFLECTION_CHARS||!selfChecked)return;setCompleted(true);setShowNudge(false);}
+  function reset(){setActiveSeconds(0);setProgress(0);setInteractions(0);setReflection("");setSelfChecked(false);setAnswerOpen(false);setCompleted(false);setShowNudge(false);try{localStorage.removeItem(storageKey);}catch{}}
+
+  return <section className="reading-coach" aria-label="Reading intelligence and learning check">
+    <div className="reading-coach-top"><div><small>READING INTELLIGENCE · PRIVATE TO THIS DEVICE</small><b>Learning session</b></div><span className={completed?"coach-status-done":"coach-status"}>{completed?"Understanding demonstrated":"In progress"}</span></div>
+    <div className="reading-coach-metrics"><span><b>{Math.floor(activeSeconds/60)}:{String(activeSeconds%60).padStart(2,"0")}</b><small>active reading time</small></span><span><b>{Math.round(progress*100)}%</b><small>{mode==="book"?"pages explored":"content traversed"}</small></span><span><b>{completed?"✓":"—"}</b><small>comprehension check</small></span></div>
+    <div className="reading-coach-track"><span style={{width:`${Math.round(progress*100)}%`}}/></div>
+    {showNudge&&!completed&&<div className="reading-nudge"><b>Quick scan or deep study?</b><p>You reached the end quickly. If you were just looking something up, that's fine. If this is a learning session, pause on the mechanisms, trade-offs and examples before marking it complete.</p><button type="button" onClick={()=>{setShowNudge(false);root.current?.scrollIntoView({behavior:"smooth",block:"center"});}}>I want to study this properly</button><button type="button" className="coach-quiet" onClick={()=>setShowNudge(false)}>I was only scanning</button></div>}
+    <div className="reading-coach-surface" ref={root} onClick={e=>{if((e.target as HTMLElement).closest("a,button,summary"))setInteractions(n=>n+1);}}>
+      {children}
+    </div>
+    {!completed&&<div className="reading-check">
+      <div className="reading-check-heading"><small>COMPREHENSION CHECK</small><b>{eligible?"You have spent time with this material. Now explain it.":"Read the material first, then test your understanding."}</b><p>Active time counts only while this section is visible, the tab is visible and the window is focused. Scroll or page turns alone cannot complete a lesson.</p></div>
+      <div className="reading-question"><b>{conceptQuestion}</b><textarea value={reflection} onChange={e=>setReflection(e.target.value)} rows={3} placeholder="Explain the concept in your own words. Include how it works, why it matters and one trade-off..."/></div>
+      <button type="button" className="answer-toggle" onClick={()=>setAnswerOpen(v=>!v)}>{answerOpen?"Hide reference answer":"Reveal reference answer"}</button>
+      {answerOpen&&<div className="reading-reference-answer">{expectedAnswer}</div>}
+      <label className="reading-self-check"><input type="checkbox" checked={selfChecked} onChange={e=>setSelfChecked(e.target.checked)}/><span>I can explain this concept without copying the reference answer.</span></label>
+      <button type="button" className="reading-complete" disabled={!eligible||reflection.trim().length<MIN_REFLECTION_CHARS||!selfChecked} onClick={markComplete}>Complete learning check</button>
+      {!eligible&&<small className="reading-lock-reason">Unlocks after approximately {activeThreshold} seconds of active reading and 72% content exploration. This is a learning prompt, not a surveillance score.</small>}
+      {eligible&&reflection.trim().length<MIN_REFLECTION_CHARS&&<small className="reading-lock-reason">Add a short explanation (at least {MIN_REFLECTION_CHARS} characters) to continue.</small>}
+    </div>}
+    {completed&&<div className="reading-completion"><span>✦</span><div><b>Good work. You did more than scroll.</b><p>You spent {Math.floor(activeSeconds/60)}m {activeSeconds%60}s actively with “{title}”, explored the material and recorded your own explanation. Your self-check is saved locally. This is evidence of deliberate study—not an objective certification of mastery.</p></div><button type="button" onClick={reset}>Study again</button></div>}
+  </section>;
+}
