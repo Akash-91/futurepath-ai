@@ -162,7 +162,6 @@ export default function WelcomePage() {
           </form>
         </section>
       </>}
-    </div>
     <aside id="architecture-panel" className={`architecture-panel${architectureOpen ? " is-open" : ""}`} aria-hidden={!architectureOpen}>
       {architectureOpen && <>
         <div className="architecture-panel-heading"><div><span className="card-kicker">FUTUREPATH ENGINEERING</span><strong>Behind the Scenes</strong></div><button className="architecture-panel-close" type="button" onClick={() => setArchitectureOpen(false)} aria-label="Close Architecture Explorer">×</button></div>
