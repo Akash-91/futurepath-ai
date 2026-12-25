@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { domains } from "../../catalog";
 import "../../nested.css";
+import "../../mastery.css";
 import BookReader from "../../book-reader";
 
 export default async function MasteryChapterPage({params}:{params:Promise<{domain:string;chapter:string}>}) {
