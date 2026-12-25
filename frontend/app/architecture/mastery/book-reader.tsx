@@ -77,13 +77,13 @@ export default function BookReader({ title, chapter, pages }: BookReaderProps) {
           <div className="fp-book-page fp-book-left" role="group" aria-label="Left page" onClick={event => { if (!(event.target as HTMLElement).closest("a,button,summary,input,textarea")) turn("previous"); }}>
             <span className="fp-page-edge" />
             <div className="fp-page-content">{currentPages[0] ?? <div className="fp-page-blank" />}</div>
-            <span className="fp-page-corner left">‹</span>
-          </button>
+            <span className="fp-page-corner left" aria-hidden="true">‹</span>
+          </div>
           <div className="fp-book-page fp-book-right" role="group" aria-label="Right page" onClick={event => { if (!(event.target as HTMLElement).closest("a,button,summary,input,textarea")) turn("next"); }}>
             <span className="fp-page-edge" />
             <div className="fp-page-content">{mobile ? currentPages[0] : currentPages[1] ?? <div className="fp-page-blank" />}</div>
-            <span className="fp-page-corner right">›</span>
-          </button>
+            <span className="fp-page-corner right" aria-hidden="true">›</span>
+          </div>
           {turning && <div className={`fp-turn-leaf ${turning}`} aria-hidden="true"><div className="fp-turn-front">{turning === "next" ? currentPages[1] : currentPages[0]}</div><div className="fp-turn-back">{turning === "next" ? pages[Math.min(pages.length - 1, pageIndex + pageSize)] : pages[Math.max(0, pageIndex - 1)]}</div></div>}
         </div>
       </div>
