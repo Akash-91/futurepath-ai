@@ -111,7 +111,8 @@ export default function WelcomePage() {
   if (loading) return <main className={`workspace-shell${architectureOpen ? " architecture-open" : ""}`}>
     <div className="workspace-layout"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Preparing your career workspace</h1><p>Loading your profile and resume intelligence…</p></div></div></main>;
 
-  return <main className="workspace-shell">
+  return <main className={`workspace-shell${architectureOpen ? " architecture-open" : ""}`}>
+    <div className="workspace-layout">
     <div className="workspace-container">
       <header className="workspace-nav">
         <a className="workspace-brand" href="/" aria-label="FuturePath AI home"><span className="brand-mark"><span /></span><span>futurepath<span className="brand-ai">.ai</span></span></a>
@@ -162,6 +163,7 @@ export default function WelcomePage() {
           </form>
         </section>
       </>}
+    </div>
     <aside id="architecture-panel" className={`architecture-panel${architectureOpen ? " is-open" : ""}`} aria-hidden={!architectureOpen}>
       {architectureOpen && <>
         <div className="architecture-panel-heading"><div><span className="card-kicker">FUTUREPATH ENGINEERING</span><strong>Behind the Scenes</strong></div><button className="architecture-panel-close" type="button" onClick={() => setArchitectureOpen(false)} aria-label="Close Architecture Explorer">×</button></div>
