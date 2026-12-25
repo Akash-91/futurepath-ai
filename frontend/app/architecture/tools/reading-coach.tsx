@@ -32,6 +32,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
   const [ready,setReady]=useState(false);
   const [syncStatus,setSyncStatus]=useState<"connecting"|"synced"|"offline"|"error">("connecting");
   const sessionIdRef=useRef<string|null>(null);
+  const identityRef=useRef("");
   const sequenceRef=useRef(0);
   const pendingSecondsRef=useRef(0);
   const progressRef=useRef(0);
@@ -44,6 +45,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
   const activeThreshold=Math.max(MIN_ACTIVE_SECONDS,Math.min(estimatedSeconds,150));
 
   useEffect(()=>{
+    setActiveSeconds(0);setProgress(0);setInteractions(0);setCompleted(false);setReflection("");setSelfChecked(false);setAnswerOpen(false);
     try{const saved=localStorage.getItem(storageKey);if(saved){const parsed:Saved=JSON.parse(saved);setActiveSeconds(Math.min(parsed.activeSeconds||0,7200));setProgress(Math.min(parsed.bestProgress||0,1));setCompleted(Boolean(parsed.completed));setReflection(parsed.reflection||"");setSelfChecked(Boolean(parsed.selfChecked));}}catch{}
     setReady(true);
   },[storageKey]);
@@ -90,8 +92,15 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
     if(!ready)return;
     let disposed=false;
     let cleanup=()=>{};
-    const sessionId=sessionIdRef.current??crypto.randomUUID();
-    sessionIdRef.current=sessionId;
+    const identity=id+"|"+title+"|"+mode;
+    if(identityRef.current!==identity){
+      identityRef.current=identity;
+      sessionIdRef.current=crypto.randomUUID();
+      sequenceRef.current=0;
+      pendingSecondsRef.current=0;
+      setSyncStatus("connecting");
+    }
+    const sessionId=sessionIdRef.current!;
     const start=async()=>{
       try{
         const response=await fetch(`${API_BASE}/learning/sessions/start`,{
@@ -122,7 +131,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
       }catch{setSyncStatus("offline");}
     };
     void start();
-    return()=>{disposed=true;cleanup();};
+    return()=>{disposed=true;void heartbeatRef.current();cleanup();};
   },[ready,id,title,mode]);
 
 
