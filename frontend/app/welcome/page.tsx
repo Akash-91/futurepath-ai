@@ -116,7 +116,7 @@ export default function WelcomePage() {
     <div className="workspace-container">
       <header className="workspace-nav">
         <a className="workspace-brand" href="/" aria-label="FuturePath AI home"><span className="brand-mark"><span /></span><span>futurepath<span className="brand-ai">.ai</span></span></a>
-        <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<a className="ghost-button" href="/target-roles">Target role analysis</a><button className={`ghost-button architecture-toggle${architectureOpen ? " active" : ""}`} type="button" onClick={() => setArchitectureOpen(open => !open)} aria-expanded={architectureOpen} aria-controls="architecture-panel">{architectureOpen ? "Hide Architecture" : "Behind the Scenes"}<span aria-hidden="true">{architectureOpen ? " ×" : " ↗"}</span></button><button className="ghost-button" onClick={logout}>Sign out</button></div>
+        <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<a className="ghost-button" href="/target-roles">Target role analysis</a><button className={`ghost-button architecture-toggle${architectureOpen ? " active" : ""}`} type="button" onClick={() => setArchitectureOpen(open => !open)} aria-expanded={architectureOpen} aria-controls="architecture-panel">{architectureOpen ? "Close the Book" : "Behind the Scenes"}<span aria-hidden="true">{architectureOpen ? " ×" : " ↗"}</span></button><button className="ghost-button" onClick={logout}>Sign out</button></div>
       </header>
 
       {pageError && <section className="workspace-alert"><strong>We couldn't finish loading this workspace.</strong><span>{pageError}</span><button onClick={loadData}>Retry</button></section>}
@@ -164,12 +164,16 @@ export default function WelcomePage() {
         </section>
       </>}
     </div>
-    <aside id="architecture-panel" className={`architecture-panel${architectureOpen ? " is-open" : ""}`} aria-hidden={!architectureOpen}>
+    <div className={`architecture-book${architectureOpen ? " is-open" : ""}`} aria-hidden={!architectureOpen}>
       {architectureOpen && <>
-        <div className="architecture-panel-heading"><div><span className="card-kicker">FUTUREPATH ENGINEERING</span><strong>Behind the Scenes</strong></div><button className="architecture-panel-close" type="button" onClick={() => setArchitectureOpen(false)} aria-label="Close Architecture Explorer">×</button></div>
-        <iframe className="architecture-panel-frame" src="/architecture" title="FuturePath AI Architecture Explorer" />
+        <button className="architecture-book-backdrop" type="button" onClick={() => setArchitectureOpen(false)} aria-label="Close engineering field guide" />
+        <section id="architecture-panel" className="architecture-book-page" role="dialog" aria-modal="true" aria-label="FuturePath engineering field guide">
+          <div className="architecture-book-spine" aria-hidden="true" />
+          <div className="architecture-book-toolbar"><div><span className="book-mark">F</span><span><small>FUTUREPATH AI · ENGINEERING EDITION</small><strong>Behind the Scenes</strong></span></div><button className="architecture-panel-close" type="button" onClick={() => setArchitectureOpen(false)} aria-label="Close Architecture Explorer">× <span>Close book</span></button></div>
+          <iframe className="architecture-panel-frame" src="/architecture" title="FuturePath AI Architecture Explorer" />
+        </section>
       </>}
-    </aside>
+    </div>
     </div>
   </main>;
 }
