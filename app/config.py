@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-change-me"
     jwt_expire_minutes: int = 30
     frontend_url: str = "http://localhost:3000"
+    frontend_origins: str = ""
     backend_url: str = "http://localhost:8000"
     google_client_id: str = ""
     google_client_secret: str = ""
