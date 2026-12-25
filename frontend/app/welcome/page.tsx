@@ -34,6 +34,7 @@ export default function WelcomePage() {
   const [saved, setSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [architectureOpen, setArchitectureOpen] = useState(false);
 
   async function loadData() {
     setPageError("");
@@ -107,13 +108,14 @@ export default function WelcomePage() {
 
   async function logout() { try { await apiJson("/auth/logout", { method: "POST" }); } finally { window.location.href = "/"; } }
 
-  if (loading) return <main className="workspace-shell"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Preparing your career workspace</h1><p>Loading your profile and resume intelligence…</p></div></main>;
+  if (loading) return <main className={`workspace-shell${architectureOpen ? " architecture-open" : ""}`}>
+    <div className="workspace-layout"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Preparing your career workspace</h1><p>Loading your profile and resume intelligence…</p></div></main>;
 
   return <main className="workspace-shell">
     <div className="workspace-container">
       <header className="workspace-nav">
         <a className="workspace-brand" href="/" aria-label="FuturePath AI home"><span className="brand-mark"><span /></span><span>futurepath<span className="brand-ai">.ai</span></span></a>
-        <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<a className="ghost-button" href="/target-roles">Target role analysis</a><a className="ghost-button" href="/architecture">Behind the Scenes</a><button className="ghost-button" onClick={logout}>Sign out</button></div>
+        <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<a className="ghost-button" href="/target-roles">Target role analysis</a><button className={`ghost-button architecture-toggle${architectureOpen ? " active" : ""}`} type="button" onClick={() => setArchitectureOpen(open => !open)} aria-expanded={architectureOpen} aria-controls="architecture-panel">{architectureOpen ? "Hide Architecture" : "Behind the Scenes"}<span aria-hidden="true">{architectureOpen ? " ×" : " ↗"}</span></button><button className="ghost-button" onClick={logout}>Sign out</button></div>
       </header>
 
       {pageError && <section className="workspace-alert"><strong>We couldn't finish loading this workspace.</strong><span>{pageError}</span><button onClick={loadData}>Retry</button></section>}
@@ -160,6 +162,13 @@ export default function WelcomePage() {
           </form>
         </section>
       </>}
+    </div>
+    <aside id="architecture-panel" className={`architecture-panel${architectureOpen ? " is-open" : ""}`} aria-hidden={!architectureOpen}>
+      {architectureOpen && <>
+        <div className="architecture-panel-heading"><div><span className="card-kicker">FUTUREPATH ENGINEERING</span><strong>Behind the Scenes</strong></div><button className="architecture-panel-close" type="button" onClick={() => setArchitectureOpen(false)} aria-label="Close Architecture Explorer">×</button></div>
+        <iframe className="architecture-panel-frame" src="/architecture" title="FuturePath AI Architecture Explorer" />
+      </>}
+    </aside>
     </div>
   </main>;
 }
