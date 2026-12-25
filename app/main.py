@@ -22,6 +22,7 @@ from .security import create_access_token, decode_access_token, hash_password, v
 from .storage import resume_storage
 from .tasks import process_resume_job
 from .architecture_routes import router as architecture_router
+from .learning_routes import router as learning_router
 
 app = FastAPI(title="FuturePath AI API", version="0.4.0")
 app.add_middleware(SessionMiddleware, secret_key=settings.jwt_secret, same_site="lax", https_only=settings.cookie_secure)
@@ -258,3 +259,4 @@ from .r2_routes import router as r2_router
 app.include_router(r1_router)
 app.include_router(r2_router)
 app.include_router(architecture_router)
+app.include_router(learning_router)
