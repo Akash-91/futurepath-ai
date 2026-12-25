@@ -13,7 +13,7 @@ export default async function MasteryChapterPage({params}:{params:Promise<{domai
   if(!domain||!chapter) notFound();
   const topics=chapter.overview.split("; ");
   return <main className="nested-shell">
-    <header className="nested-top"><Link href={`/architecture/mastery/${domain.id}`}>← {domain.title}</Link><span>CHAPTER DEEP DIVE</span><Link href="/architecture/mastery">All domains</Link></header>
+    <header className="nested-top"><Link href={`/architecture/mastery/${domain.id}`}>← {domain.title}</Link><span>CHAPTER DEEP DIVE</span><Link href="/architecture/learning-analytics">My learning analytics ↗</Link><Link href="/architecture/mastery">All domains</Link></header>
     <section className="nested-hero"><small>{domain.title.toUpperCase()} / CHAPTER</small><h1>{chapter.title}</h1><p>{chapter.deepDive}</p><div className="nested-stats"><b>{topics.length} subtopics</b><span> · </span><span>Mechanisms · design trade-offs · production · interview lab</span></div></section>
     <section className="nested-content">
       <div className="nested-breadcrumb"><Link href="/architecture/mastery">Library</Link> / <Link href={`/architecture/mastery/${domain.id}`}>{domain.title}</Link> / {chapter.title}</div>
