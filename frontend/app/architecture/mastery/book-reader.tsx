@@ -1,6 +1,7 @@
 'use client';
 
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 type BookReaderProps = {
   title: string;
@@ -73,12 +74,12 @@ export default function BookReader({ title, chapter, pages }: BookReaderProps) {
       }}>
         <div className="fp-book-spine" aria-hidden="true" />
         <div className="fp-book-pages">
-          <button className="fp-book-page fp-book-left" onClick={() => turn("previous")} aria-label="Turn to previous page" disabled={pageIndex === 0 || !!turning}>
+          <div className="fp-book-page fp-book-left" role="group" aria-label="Left page" onClick={event => { if (!(event.target as HTMLElement).closest("a,button,summary,input,textarea")) turn("previous"); }}>
             <span className="fp-page-edge" />
             <div className="fp-page-content">{currentPages[0] ?? <div className="fp-page-blank" />}</div>
             <span className="fp-page-corner left">‹</span>
           </button>
-          <button className="fp-book-page fp-book-right" onClick={() => turn("next")} aria-label="Turn to next page" disabled={pageIndex >= lastIndex || !!turning}>
+          <div className="fp-book-page fp-book-right" role="group" aria-label="Right page" onClick={event => { if (!(event.target as HTMLElement).closest("a,button,summary,input,textarea")) turn("next"); }}>
             <span className="fp-page-edge" />
             <div className="fp-page-content">{mobile ? currentPages[0] : currentPages[1] ?? <div className="fp-page-blank" />}</div>
             <span className="fp-page-corner right">›</span>
