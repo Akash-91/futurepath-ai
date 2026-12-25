@@ -12,7 +12,7 @@ type Props = {
   mode?: "scroll" | "book";
 };
 
-type Saved = { activeSeconds:number; bestProgress:number; completed:boolean; level:string };
+type Saved = { activeSeconds:number; bestProgress:number; completed:boolean; level:string; reflection?:string; selfChecked?:boolean };
 const MIN_ACTIVE_SECONDS = 35;
 const MIN_REFLECTION_CHARS = 55;
 
@@ -33,7 +33,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
   const activeThreshold=Math.max(MIN_ACTIVE_SECONDS,Math.min(estimatedSeconds,150));
 
   useEffect(()=>{
-    try{const saved=localStorage.getItem(storageKey);if(saved){const parsed:Saved=JSON.parse(saved);setActiveSeconds(Math.min(parsed.activeSeconds||0,7200));setProgress(Math.min(parsed.bestProgress||0,1));setCompleted(Boolean(parsed.completed));}}catch{}
+    try{const saved=localStorage.getItem(storageKey);if(saved){const parsed:Saved=JSON.parse(saved);setActiveSeconds(Math.min(parsed.activeSeconds||0,7200));setProgress(Math.min(parsed.bestProgress||0,1));setCompleted(Boolean(parsed.completed));setReflection(parsed.reflection||"");setSelfChecked(Boolean(parsed.selfChecked));}}catch{}
     setReady(true);
   },[storageKey]);
 
@@ -77,7 +77,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
 
   useEffect(()=>{
     if(!ready)return;
-    try{localStorage.setItem(storageKey,JSON.stringify({activeSeconds,bestProgress:progress,completed,level:completed?"demonstrated":""} satisfies Saved));}catch{}
+    try{localStorage.setItem(storageKey,JSON.stringify({activeSeconds,bestProgress:progress,completed,level:completed?"demonstrated":"",reflection,selfChecked} satisfies Saved));}catch{}
   },[storageKey,activeSeconds,progress,completed,ready]);
 
   const eligible=activeSeconds>=activeThreshold&&progress>=.72;
@@ -89,7 +89,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
     <div className="reading-coach-metrics"><span><b>{Math.floor(activeSeconds/60)}:{String(activeSeconds%60).padStart(2,"0")}</b><small>active reading time</small></span><span><b>{Math.round(progress*100)}%</b><small>{mode==="book"?"pages explored":"content traversed"}</small></span><span><b>{completed?"✓":"—"}</b><small>comprehension check</small></span></div>
     <div className="reading-coach-track"><span style={{width:`${Math.round(progress*100)}%`}}/></div>
     {showNudge&&!completed&&<div className="reading-nudge"><b>Quick scan or deep study?</b><p>You reached the end quickly. If you were just looking something up, that's fine. If this is a learning session, pause on the mechanisms, trade-offs and examples before marking it complete.</p><button type="button" onClick={()=>{setShowNudge(false);root.current?.scrollIntoView({behavior:"smooth",block:"center"});}}>I want to study this properly</button><button type="button" className="coach-quiet" onClick={()=>setShowNudge(false)}>I was only scanning</button></div>}
-    <div className="reading-coach-surface" ref={root} onClick={e=>{if((e.target as HTMLElement).closest("a,button,summary"))setInteractions(n=>n+1);}}>
+    <div className="reading-coach-surface" ref={root} onClick={e=>{if((e.target as HTMLElement).closest("a,button,summary,.fp-book-page"))setInteractions(n=>n+1);}}>
       {children}
     </div>
     {!completed&&<div className="reading-check">
