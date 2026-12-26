@@ -66,3 +66,13 @@ The source changes are committed to `feature/architecture-explorer`. Run the fro
 The knowledge centre now records authenticated learning visits through app/learning_routes.py and the learning_sessions table (migration 0005). ReadingCoach sends sequence-numbered active-time heartbeats, max progress and interaction counts; the API caps reported time against server-observed elapsed time. A completion check stores only a completion marker and reflection character count—not the learner's written explanation or notebook content. The personal dashboard is /architecture/learning-analytics.
 
 This is personal engagement telemetry, not proof of attention or mastery. Current aggregate metrics include visit count, total active seconds, average and median active seconds per visit, completed checks, distinct topics and last viewed time. Local browser build, migration, authenticated API integration and cross-device verification are pending. Detailed contract and limitations: docs/architecture/learning-analytics-reading-intelligence.md.
+
+
+## 2026-12-26 — Welcome dashboard visual refresh
+
+- Reworked the authenticated welcome workspace toward the FuturePath reference direction: persistent dark indigo navigation, lavender/paper surfaces, violet primary actions, restrained coral accents, rounded module cards and a career-journey overview.
+- Added direct navigation to R1 Career Profile, R2 Target Roles, Architecture Explorer, Resume Workspace, Learning Plan, Interview Prep and Learning Insights.
+- Added R1/R2/Architecture Explorer overview cards. R1 status is derived from the existing profile-confirmation and resume state; no fabricated R2 readiness or skill-gap metrics are shown.
+- Updated the shared visual tokens and workspace surfaces to an indigo/lavender palette. This is a first product-wide styling pass; individual specialist pages still require visual regression review.
+- Refined CareerCompanion into a contextual quick-navigation panel and removed its reference to the missing `/mascot.webp` asset. The current branch contains the component, but no matching mascot asset or separately identifiable creature branch/commit was found. The dashboard currently uses a branded abstract companion mark as a temporary fallback, not the original character artwork.
+- Validation status: GitHub Actions run 51869220849 was in progress at the time of this documentation update. No local build, browser visual regression, or mobile-device verification has been performed by the assistant.
