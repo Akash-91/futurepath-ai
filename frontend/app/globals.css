@@ -196,3 +196,20 @@ body{background:radial-gradient(ellipse at 82% -8%,rgba(55,111,165,.13),transpar
 .workspace-loading .loading-mark{color:var(--fp-coral)}
 @media(max-width:800px){.workspace-nav{height:auto;min-height:58px;align-items:flex-start;gap:12px}.nav-actions{flex-wrap:wrap;justify-content:flex-end}.workspace-card{padding:22px}.workspace-hero{padding:48px 0 30px}.workspace-hero h1{letter-spacing:-2.5px}}
 @media(prefers-reduced-motion:reduce){.workspace-card,.ghost-button,.upload-zone,.resume-row,.r2-requirement,.submit-button,.save-button{transition:none!important}}
+
+
+/* Floating FuturePath career companion */
+.career-companion{position:fixed;z-index:900;right:clamp(12px,2.4vw,34px);bottom:clamp(12px,2.4vw,28px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.career-companion-bubble{position:relative;width:min(290px,calc(100vw - 32px));padding:16px 38px 15px 17px;border:1px solid rgba(216,109,92,.24);border-radius:18px 18px 5px 18px;background:rgba(255,250,242,.97);box-shadow:0 16px 42px rgba(23,56,93,.17);backdrop-filter:blur(14px);animation:companion-pop .24s ease-out;pointer-events:auto}
+.career-companion-bubble:after{content:"";position:absolute;right:26px;bottom:-7px;width:13px;height:13px;background:#fffaf2;border-right:1px solid rgba(216,109,92,.2);border-bottom:1px solid rgba(216,109,92,.2);transform:rotate(45deg)}
+.career-companion-bubble strong{display:block;color:var(--fp-navy);font:800 13px Manrope,sans-serif;margin-bottom:6px}
+.career-companion-bubble p{margin:0;color:#626d78;font-size:11px;line-height:1.55}
+.career-companion-close{position:absolute;right:10px;top:8px;width:24px;height:24px;border:0;border-radius:50%;background:#f5e9e3;color:#8f5b50;font-size:18px;line-height:1;cursor:pointer}
+.career-companion-avatar{position:relative;width:112px;height:158px;padding:0;border:0;background:transparent;filter:drop-shadow(0 10px 12px rgba(23,56,93,.18));cursor:pointer;pointer-events:auto;transition:transform .2s ease}
+.career-companion-avatar:hover{transform:translateY(-5px) scale(1.025)}
+.career-companion-avatar img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.career-companion-sparkle{position:absolute;right:3px;top:12px;color:#e58b83;font-size:20px;animation:companion-twinkle 2.4s ease-in-out infinite}
+@keyframes companion-pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes companion-twinkle{0%,100%{opacity:.45;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(18deg)}}
+@media(max-width:600px){.career-companion-avatar{width:82px;height:116px}.career-companion-bubble{width:min(260px,calc(100vw - 24px));padding:13px 34px 12px 14px}.career-companion-bubble p{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.career-companion-avatar,.career-companion-bubble,.career-companion-sparkle{animation:none;transition:none}}
