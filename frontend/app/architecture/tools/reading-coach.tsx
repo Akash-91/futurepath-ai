@@ -90,6 +90,20 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
   },[activeSeconds,progress,completed,activeThreshold]);
 
   useEffect(()=>{
+    if(mode!=="book")return;
+    const el=root.current;if(!el)return;
+    const onExplore=(event:MouseEvent)=>{
+      const target=event.target as HTMLElement|null;
+      if(target?.closest("a,button,summary,.fp-book-page")){
+        setInteractions(value=>Math.min(100000,value+1));
+      }
+    };
+    el.addEventListener("click",onExplore,true);
+    return()=>el.removeEventListener("click",onExplore,true);
+  },[mode]);
+
+
+  useEffect(()=>{
     if(!ready)return;
     let disposed=false;
     let cleanup=()=>{};
