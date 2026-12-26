@@ -131,7 +131,7 @@ Returns authenticated user's totals and topic-level aggregates:
 - completed sessions;
 - distinct content IDs;
 - average active seconds per visit;
-- per-topic visits, average time, completed checks and last viewed timestamp.
+- per-topic visits, average and median time, completed checks and last viewed timestamp.
 
 No cross-user leaderboard or public analytics endpoint exists.
 
