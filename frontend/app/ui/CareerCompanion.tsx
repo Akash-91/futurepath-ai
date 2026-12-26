@@ -40,15 +40,21 @@ export default function CareerCompanion() {
 
   return (
     <aside className={"career-companion fp-companion" + (open ? " is-open" : "")} aria-label="FuturePath career companion">
-      {open && <div className="career-companion-bubble fp-companion-bubble" role="dialog" aria-label={context.title}>
+      {open && <div id="career-companion-dialog" className="career-companion-bubble fp-companion-bubble" role="dialog" aria-label={context.title}>
         <button className="career-companion-close" onClick={() => setOpen(false)} aria-label="Dismiss companion">×</button>
         <strong>{context.title}</strong>
         <p>{context.message}</p>
         <div className="fp-companion-actions">{context.actions.map(action => <a key={action} href={actionLinks[action] ?? "/welcome"}>{action}<span>↗</span></a>)}</div>
         <small>Visual companion · AI conversation is a separate planned workstream</small>
       </div>}
-      <button className="career-companion-avatar fp-companion-avatar" onClick={() => setOpen(value => !value)} aria-label={open ? "Close career companion" : "Open career companion"} aria-expanded={open}>
-        <img src={poseAssets[context.pose]} alt="FuturePath 3D companion" draggable={false} />
+      <button
+        className="career-companion-avatar fp-companion-avatar"
+        onClick={() => setOpen(value => !value)}
+        aria-label={open ? "Close career companion" : "Open career companion"}
+        aria-expanded={open}
+        aria-controls="career-companion-dialog"
+      >
+        <img src={poseAssets[context.pose]} alt="" draggable={false} loading="eager" decoding="async" fetchPriority="high" />
         <span className="career-companion-sparkle" aria-hidden="true">✧</span>
       </button>
     </aside>
