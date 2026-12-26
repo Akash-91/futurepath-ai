@@ -53,6 +53,16 @@ export default function CareerCompanion() {
     pose: "waving" as const,
   };
 
+  // Warm every approved pose before the first interaction. Switching expressions then
+  // uses browser-cached images instead of waiting for a network fetch.
+  useEffect(() => {
+    Object.values(poseAssets).forEach(src => {
+      const image = new window.Image();
+      image.decoding = "async";
+      image.src = src;
+    });
+  }, []);
+
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(POSITION_KEY);
