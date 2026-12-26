@@ -76,3 +76,21 @@ This is personal engagement telemetry, not proof of attention or mastery. Curren
 - Updated the shared visual tokens and workspace surfaces to an indigo/lavender palette. This is a first product-wide styling pass; individual specialist pages still require visual regression review.
 - Refined CareerCompanion into a contextual quick-navigation panel and removed its reference to the missing `/mascot.webp` asset. The current branch contains the component, but no matching mascot asset or separately identifiable creature branch/commit was found. The dashboard currently uses a branded abstract companion mark as a temporary fallback, not the original character artwork.
 - Validation status: GitHub Actions run 51869220849 was in progress at the time of this documentation update. No local build, browser visual regression, or mobile-device verification has been performed by the assistant.
+
+
+## One-command local Docker deployment
+
+Run from PowerShell in the repository:
+
+```powershell
+.\scripts\deploy-local.ps1
+```
+
+The script verifies the expected feature branch and refuses to pull when the working tree has local modifications. It pulls the latest pushed commit, validates Compose configuration, starts PostgreSQL and Redis, creates a timestamped custom-format PostgreSQL backup under `backups/`, builds API/worker/frontend images, starts the Compose stack, and checks frontend/API HTTP responses. The API service's existing Compose startup command applies Alembic migrations before starting Uvicorn.
+
+Options:
+- `-SkipGitPull`: deploy the already checked-out source without pulling.
+- `-SkipDatabaseBackup`: skip the pre-deployment database backup (not recommended).
+- `-NoCache`: rebuild images without Docker build cache.
+
+Safety: the script does not run `docker compose down -v`, delete named volumes, reset the database, or automatically commit/push uncommitted source changes. The developer pushes reviewed code to GitHub; the local script pulls that pushed code and deploys it. If the build fails, it stops before recreating the application stack. A successful image build alone is not treated as a successful runtime deployment; HTTP checks and container status are also reported.
