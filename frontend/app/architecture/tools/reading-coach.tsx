@@ -13,7 +13,7 @@ type Props = {
   mode?: "scroll" | "book";
 };
 
-type Saved = { activeSeconds:number; bestProgress:number; completed:boolean; level:string; reflection?:string; selfChecked?:boolean };
+type Saved = { reflection?:string; selfChecked?:boolean };
 const MIN_ACTIVE_SECONDS = 35;
 const MIN_REFLECTION_CHARS = 55;
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -46,7 +46,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
 
   useEffect(()=>{
     setActiveSeconds(0);setProgress(0);setInteractions(0);setCompleted(false);setReflection("");setSelfChecked(false);setAnswerOpen(false);
-    try{const saved=localStorage.getItem(storageKey);if(saved){const parsed:Saved=JSON.parse(saved);setActiveSeconds(Math.min(parsed.activeSeconds||0,7200));setProgress(Math.min(parsed.bestProgress||0,1));setCompleted(Boolean(parsed.completed));setReflection(parsed.reflection||"");setSelfChecked(Boolean(parsed.selfChecked));}}catch{}
+    try{const saved=localStorage.getItem(storageKey);if(saved){const parsed:Saved=JSON.parse(saved);setReflection(parsed.reflection||"");setSelfChecked(Boolean(parsed.selfChecked));}}catch{}
     setReady(true);
   },[storageKey]);
 
@@ -137,8 +137,8 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
 
   useEffect(()=>{
     if(!ready)return;
-    try{localStorage.setItem(storageKey,JSON.stringify({activeSeconds,bestProgress:progress,completed,level:completed?"demonstrated":"",reflection,selfChecked} satisfies Saved));}catch{}
-  },[storageKey,activeSeconds,progress,completed,ready]);
+    try{localStorage.setItem(storageKey,JSON.stringify({reflection,selfChecked} satisfies Saved));}catch{}
+  },[storageKey,reflection,selfChecked,ready]);
 
   const eligible=activeSeconds>=activeThreshold&&progress>=.72;
   async function markComplete(){if(reflection.trim().length<MIN_REFLECTION_CHARS||!selfChecked||syncStatus!=="synced"||!sessionIdRef.current)return;await heartbeatRef.current();try{const response=await fetch(`${API_BASE}/learning/sessions/${sessionIdRef.current}/complete`,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({reflection_char_count:reflection.trim().length,self_checked:selfChecked})});if(!response.ok){setSyncStatus("error");return;}setCompleted(true);setShowNudge(false);}catch{setSyncStatus("error");}}
