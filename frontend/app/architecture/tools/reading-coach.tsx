@@ -130,8 +130,16 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
         cleanup=()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",flush);window.removeEventListener("pagehide",flush);};
       }catch{setSyncStatus("offline");}
     };
-    void start();
-    return()=>{disposed=true;void heartbeatRef.current();cleanup();};
+    let started=false;
+    const visibilityObserver=new IntersectionObserver(entries=>{
+      if(!started&&entries[0]?.isIntersecting){
+        started=true;
+        visibilityObserver.disconnect();
+        void start();
+      }
+    },{threshold:0.01});
+    if(root.current)visibilityObserver.observe(root.current);
+    return()=>{disposed=true;visibilityObserver.disconnect();void heartbeatRef.current();cleanup();};
   },[ready,id,title,mode]);
 
 
