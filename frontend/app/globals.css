@@ -213,3 +213,39 @@ body{background:radial-gradient(ellipse at 82% -8%,rgba(55,111,165,.13),transpar
 @keyframes companion-twinkle{0%,100%{opacity:.45;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(18deg)}}
 @media(max-width:600px){.career-companion-avatar{width:82px;height:116px}.career-companion-bubble{width:min(260px,calc(100vw - 24px));padding:13px 34px 12px 14px}.career-companion-bubble p{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.career-companion-avatar,.career-companion-bubble,.career-companion-sparkle{animation:none;transition:none}}
+
+
+/* FuturePath AI 2030 — professional indigo / lavender / coral system */
+:root{--ink:#191a38;--muted:#696985;--green:#7044b8;--green-dark:#241a43;--line:#e7e4f0;--paper:#fff;--panel:#f6f4fb;--danger:#b42318;--accent-soft:#eee8fa;--shadow-card:0 12px 34px rgba(37,27,79,.07)}
+html,body{color:var(--ink);background:#f6f4fb}
+body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
+:focus-visible{outline:3px solid rgba(112,68,184,.3);outline-offset:2px}
+.workspace-shell{background:radial-gradient(circle at 82% 0%,rgba(151,115,211,.13),transparent 34%),#f6f4fb}
+.workspace-brand{color:#211d43}.brand-mark{background:#e8ddfa}.brand-mark span{border-color:#51327f}.brand-mark span:after{background:#51327f}.brand-ai{color:#8155c5}
+.workspace-nav{border-bottom:1px solid #e8e4f0}
+.ghost-button{border-color:#e3deed;background:#fff;border-radius:11px;color:#33294e;transition:background .18s,border-color .18s,transform .18s}
+.ghost-button:hover{border-color:#b9a4dc;background:#f8f4ff;transform:translateY(-1px)}
+.workspace-hero{border-color:#e6e1ef}.workspace-kicker,.card-kicker{color:#7853b4}
+.hero-status,.confirmed-badge{border-color:#e0d5f1;background:#f5f0fc;color:#67469c}
+.workspace-grid{gap:18px}.workspace-card{border:1px solid #e8e4f0;border-radius:18px;box-shadow:0 12px 34px rgba(37,27,79,.06)}
+.card-icon,.card-count{background:#f0eafa;color:#7044b8;border-radius:12px}
+.upload-zone{border-color:#cdbce8;background:#faf8fe;border-radius:15px}.upload-zone:hover{background:#f5effd;border-color:#9673c7}.upload-symbol{background:#eee5fb;color:#7044b8;border-radius:13px}
+.profile-form input,.profile-form textarea{border-color:#e2deeb;border-radius:10px}.profile-form input:focus,.profile-form textarea:focus{border-color:#9875ca;box-shadow:0 0 0 3px rgba(130,87,190,.11)}
+.save-button{border-color:#6940ad;background:#6940ad;color:#fff;border-radius:10px}.save-button:hover{background:#583594}
+.workspace-alert{background:#fff5f4;border-color:#f0d2d0;border-radius:12px}
+.r2-control{border-color:#e2deeb;border-radius:10px}.r2-control:focus{border-color:#9875ca;box-shadow:0 0 0 3px rgba(130,87,190,.11)}
+.r2-notice{border-color:#e2d7f0;background:#f8f4fd;color:#63468f}
+.career-companion{position:fixed;right:26px;bottom:24px;z-index:900;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.career-companion-bubble{position:relative;width:min(330px,calc(100vw - 36px));padding:20px;border:1px solid #e6d9f4;border-radius:20px;background:#fffaff;box-shadow:0 18px 48px rgba(37,27,79,.18);color:#211d43}
+.career-companion-bubble strong{display:block;color:#63399e;font:800 16px Manrope,sans-serif}
+.career-companion-bubble p{font-size:12px;line-height:1.65;color:#45435f;margin:9px 0 0}
+.career-companion-close{position:absolute;right:10px;top:8px;width:25px;height:25px;border:0;border-radius:50%;background:#f3ecfb;color:#603a99;font-size:18px;cursor:pointer}
+.career-companion-avatar{position:relative;width:58px;height:58px;border:3px solid white;border-radius:50%;background:linear-gradient(145deg,#2ab5a3,#7650c4);box-shadow:0 9px 25px rgba(53,34,94,.28);cursor:pointer;display:grid;place-items:center}
+.career-companion-avatar img{display:none}
+.fp-companion-face{width:39px;height:39px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#f9d5e0,#e5c4fb);color:#6741a4;font-size:25px}
+.career-companion-sparkle{position:absolute;right:-3px;top:-5px;color:#f1bd72;font-size:20px}
+.fp-companion-actions{display:grid;gap:7px;margin-top:13px}
+.fp-companion-actions a{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border:1px solid #e7def3;border-radius:10px;background:#faf7fe;color:#57358c;font-size:11px;font-weight:700}
+.fp-companion-actions a:hover{background:#f1eafb}
+.fp-companion-bubble small{display:block;margin-top:12px;color:#9690a6;font-size:9px}
+@media(max-width:700px){.career-companion{right:15px;bottom:15px}.career-companion-bubble{width:min(300px,calc(100vw - 30px))}}
