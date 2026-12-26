@@ -30,7 +30,7 @@ export default function CareerCompanion() {
     message: "I can help you navigate your career workspace and understand your next steps.",
     actions: ["Go to my workspace"],
   };
-  return <aside className={\`career-companion fp-companion\${open ? " is-open" : ""}\`} aria-label="FuturePath career companion">
+  return <aside className={"career-companion fp-companion" + (open ? " is-open" : "")} aria-label="FuturePath career companion">
     {open && <div className="career-companion-bubble fp-companion-bubble" role="dialog" aria-label={context.title}>
       <button className="career-companion-close" onClick={() => setOpen(false)} aria-label="Dismiss companion">×</button>
       <strong>{context.title}</strong><p>{context.message}</p>
