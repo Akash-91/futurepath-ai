@@ -348,3 +348,12 @@
 .arch-topbar .arch-search{margin-left:auto}
 @media(max-width:900px){.arch-topbar-library{padding:8px 10px;font-size:9px}.arch-topbar{padding:0 18px;gap:10px}}
 @media(max-width:620px){.arch-topbar-library{font-size:0;gap:0;padding:8px 10px}.arch-topbar-library>span{font-size:16px}.arch-topbar-library>b{font-size:10px}.arch-topbar .arch-search{width:min(230px,48%)}}
+
+/* Single primary Engineering Library CTA: keep it in the BTS top navigation. */
+.arch-topbar-library{background:#294f83!important;border-color:#294f83!important;color:#fff!important}
+.arch-topbar-library>span,.arch-topbar-library>b{color:#dce9ff!important}
+.arch-topbar-library:hover{background:#1f416f!important}
+.arch-nav-library{background:transparent!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:none!important}
+.arch-nav-library>span:first-child{background:#e5edf8!important;color:#294f83!important}
+.arch-nav-library>b{background:#e5edf8!important;color:#294f83!important}
+.arch-nav-library-copy small{color:#c3ccdc!important}
