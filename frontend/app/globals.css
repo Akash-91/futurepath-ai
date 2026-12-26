@@ -301,3 +301,14 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 .fp-companion-zzz{position:absolute;right:-5px;top:-8px;color:#8c73b7;font:800 13px Manrope,sans-serif;letter-spacing:1px}
 @media(max-width:700px){.career-companion.fp-companion.is-resting .career-companion-avatar.fp-companion-avatar{width:50px;height:70px;min-width:50px;min-height:70px}}
 @media(prefers-reduced-motion:reduce){.career-companion.fp-companion .career-companion-avatar.fp-companion-avatar{transition:none!important}}
+
+
+/* Keep the avatar anchored at its saved viewport coordinates when its panel opens.
+   The panel is viewport-positioned independently so it can never enlarge the aside
+   and push the character outside the visible screen. */
+.career-companion.fp-companion{align-items:flex-start;width:max-content;max-width:0}
+.career-companion.fp-companion .fp-companion-bubble{position:fixed;left:var(--companion-x);top:var(--companion-y, 50vh);right:auto;bottom:auto;width:min(320px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:min(62vh,480px);overflow-y:auto;transform:translateX(clamp(-220px,calc(100vw - 344px - var(--companion-x)),0px)) translateY(calc(-100% - 12px));z-index:1201}
+.career-companion.fp-companion .fp-companion-avatar{flex:0 0 auto}
+@media(max-width:700px){
+ .career-companion.fp-companion .fp-companion-bubble{width:min(300px,calc(100vw - 24px));max-height:58svh}
+}
