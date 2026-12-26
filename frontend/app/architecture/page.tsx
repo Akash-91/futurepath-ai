@@ -216,7 +216,7 @@ export default function ArchitectureExplorerPage() {
     </aside>
     <section className="arch-main">
       <header className="arch-topbar"><div><span className="arch-breadcrumb">FUTUREPATH AI</span><span className="arch-breadcrumb-sep">/</span><strong>Behind the Scenes</strong></div><label className="arch-search"><span>⌕</span><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search components, files, APIs, tables..." aria-label="Search architecture"/></label></header>
-      <div className="arch-content">
+      <div className="arch-content" key={section} aria-live="polite">
         {section==="journey" && <><div className="arch-page-heading"><div><p className="arch-eyebrow">PRODUCT HISTORY · DECISIONS · LEARNINGS</p><h1>The FuturePath journey</h1><p>A living engineering diary of what we set out to build, what is in the product today, what we learned, and what we deliberately deferred.</p></div><StatusPill status="partial"/></div>
           <div className="arch-callout"><strong>How to read this chapter</strong><p><b>Built</b> means represented in the current repository. <b>Decision</b> captures a documented design choice. <b>Next</b> is a proposal or planned enhancement, not a delivered capability. This timeline is a curated project history, not an automatically generated Git audit log.</p></div>
           <div className="arch-journey-stats"><div><strong>R1</strong><span>Career profile foundation</span></div><div><strong>R2</strong><span>Target-role intelligence</span></div><div><strong>Now</strong><span>Architecture learning layer</span></div></div>

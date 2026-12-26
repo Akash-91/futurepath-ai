@@ -318,3 +318,17 @@
 @media(max-width:1050px){.arch-overview-link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.arch-release-overview{padding:16px;margin:20px 0}.arch-release-overview-head{display:grid;align-items:start}.arch-release-overview-head>a{justify-self:start}.arch-release-cards{grid-template-columns:1fr}.arch-overview-link-grid{grid-template-columns:1fr 1fr}.arch-overview-link-grid>button,.arch-overview-link-grid>a{min-height:135px;padding:12px}}
 @media(max-width:420px){.arch-overview-link-grid{grid-template-columns:1fr}}
+
+
+/* Behind the Scenes section transitions: restrained page-entry motion. */
+@keyframes fp-architecture-page-enter {
+  from { opacity: 0; transform: perspective(1400px) rotateY(-2.2deg) translateX(14px); filter: blur(1.5px); }
+  to { opacity: 1; transform: perspective(1400px) rotateY(0) translateX(0); filter: blur(0); }
+}
+.arch-content > * {
+  animation: fp-architecture-page-enter 420ms cubic-bezier(.2,.72,.24,1) both;
+  transform-origin: left center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-content > * { animation: none !important; }
+}
