@@ -332,3 +332,19 @@
 @media (prefers-reduced-motion: reduce) {
   .arch-content > * { animation: none !important; }
 }
+
+/* Engineering Library is a primary learning destination, not a buried utility link. */
+.arch-nav-library{display:flex!important;align-items:center;gap:10px;margin:12px 2px 8px;padding:12px 11px!important;border:1px solid #536a4d!important;border-radius:11px!important;background:linear-gradient(135deg,#2c4434,#24372d)!important;color:#f5faef!important;text-decoration:none!important;box-shadow:0 7px 20px #0b160f35}
+.arch-nav-library>span:first-child{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:#b9f36a;color:#1b2b20;font-size:17px}
+.arch-nav-library-copy{display:grid;gap:3px;flex:1}
+.arch-nav-library-copy strong{font-size:11px;letter-spacing:.1px}
+.arch-nav-library-copy small{font-size:9px;color:#b8c9b5}
+.arch-nav-library>b{font-size:8px;letter-spacing:.7px;color:#1b2b20;background:#b9f36a;border-radius:5px;padding:5px 6px}
+.arch-nav-library:hover{border-color:#b9f36a!important;transform:translateY(-1px)}
+.arch-topbar-library{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:9px 13px;border-radius:8px;background:#20372a;color:#f4faef;text-decoration:none;font-size:10px;font-weight:800;border:1px solid #496344;transition:transform .18s,background .18s}
+.arch-topbar-library>span{color:#b9f36a;font-size:15px}
+.arch-topbar-library>b{color:#b9f36a}
+.arch-topbar-library:hover{background:#2c4935;transform:translateY(-1px)}
+.arch-topbar .arch-search{margin-left:auto}
+@media(max-width:900px){.arch-topbar-library{padding:8px 10px;font-size:9px}.arch-topbar{padding:0 18px;gap:10px}}
+@media(max-width:620px){.arch-topbar-library{font-size:0;gap:0;padding:8px 10px}.arch-topbar-library>span{font-size:16px}.arch-topbar-library>b{font-size:10px}.arch-topbar .arch-search{width:min(230px,48%)}}

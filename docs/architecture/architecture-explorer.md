@@ -94,3 +94,14 @@ Options:
 - `-NoCache`: rebuild images without Docker build cache.
 
 Safety: the script does not run `docker compose down -v`, delete named volumes, reset the database, or automatically commit/push uncommitted source changes. The developer pushes reviewed code to GitHub; the local script pulls that pushed code and deploys it. If the build fails, it stops before recreating the application stack. A successful image build alone is not treated as a successful runtime deployment; HTTP checks and container status are also reported.
+
+## Engineering Academy expansion
+
+The BTS workspace now includes two linked learning routes:
+
+- `/architecture/interview-handbook` — source-backed product narrative and deep dives across Python/CPython, testing, authentication/security, PostgreSQL, distributed processing, AI/ML and HLD/LLD.
+- `/architecture/testing-mastery` — practical Pytest and testing architecture guide covering fixtures, parametrization, dependency overrides, monkeypatching, HTTPX, real PostgreSQL, Redis/Celery, Playwright and CI.
+
+The Testing & Quality page links to these routes. The scope, evidence rules, current authentication facts and hardening backlog are documented in `docs/architecture/bts-engineering-academy.md`.
+
+These pages are educational content, not runtime health checks. Implemented code, test presence, successful execution and deployment verification must remain separate states. The current FakeSession-based tests are not PostgreSQL integration tests; workflow configuration is not proof of a passing run.
