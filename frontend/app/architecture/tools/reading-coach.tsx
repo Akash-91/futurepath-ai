@@ -30,6 +30,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
   const [showNudge,setShowNudge]=useState(false);
   const [wordCount,setWordCount]=useState(0);
   const [ready,setReady]=useState(false);
+  const [visitNonce,setVisitNonce]=useState(0);
   const [syncStatus,setSyncStatus]=useState<"connecting"|"synced"|"offline"|"error">("connecting");
   const sessionIdRef=useRef<string|null>(null);
   const identityRef=useRef("");
@@ -75,8 +76,8 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
       const el=root.current;if(!el)return;
       const rect=el.getBoundingClientRect();
       const sectionStart=window.scrollY+rect.top;
-      const sectionEnd=sectionStart+Math.max(1,rect.height-window.innerHeight);
-      const scrollProgress=Math.max(0,Math.min(1,(window.scrollY-sectionStart)/Math.max(1,sectionEnd-sectionStart)));
+      const viewportBottom=window.scrollY+window.innerHeight;
+      const scrollProgress=Math.max(0,Math.min(1,(viewportBottom-sectionStart)/Math.max(1,rect.height)));
       const interactionProgress=Math.min(.92,interactions/(mode==="book"?4:5));
       setProgress(p=>Math.max(p,mode==="book"?interactionProgress:scrollProgress));
     };
@@ -92,7 +93,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
     if(!ready)return;
     let disposed=false;
     let cleanup=()=>{};
-    const identity=id+"|"+title+"|"+mode;
+    const identity=id+"|"+title+"|"+mode+"|"+visitNonce;
     if(identityRef.current!==identity){
       identityRef.current=identity;
       sessionIdRef.current=crypto.randomUUID();
@@ -140,7 +141,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
     },{threshold:0.01});
     if(root.current)visibilityObserver.observe(root.current);
     return()=>{disposed=true;visibilityObserver.disconnect();void heartbeatRef.current();cleanup();};
-  },[ready,id,title,mode]);
+  },[ready,id,title,mode,visitNonce]);
 
 
   useEffect(()=>{
@@ -150,7 +151,7 @@ export default function ReadingCoach({id,title,conceptQuestion,expectedAnswer,ch
 
   const eligible=activeSeconds>=activeThreshold&&progress>=.72;
   async function markComplete(){if(reflection.trim().length<MIN_REFLECTION_CHARS||!selfChecked||syncStatus!=="synced"||!sessionIdRef.current)return;await heartbeatRef.current();try{const response=await fetch(`${API_BASE}/learning/sessions/${sessionIdRef.current}/complete`,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({reflection_char_count:reflection.trim().length,self_checked:selfChecked})});if(!response.ok){setSyncStatus("error");return;}setCompleted(true);setShowNudge(false);}catch{setSyncStatus("error");}}
-  function reset(){setActiveSeconds(0);setProgress(0);setInteractions(0);setReflection("");setSelfChecked(false);setAnswerOpen(false);setCompleted(false);setShowNudge(false);try{localStorage.removeItem(storageKey);}catch{}}
+  function reset(){setActiveSeconds(0);setProgress(0);setInteractions(0);setReflection("");setSelfChecked(false);setAnswerOpen(false);setCompleted(false);setShowNudge(false);pendingSecondsRef.current=0;sequenceRef.current=0;sessionIdRef.current=null;setSyncStatus("connecting");try{localStorage.removeItem(storageKey);}catch{}setVisitNonce(n=>n+1);}
 
   return <section className="reading-coach" aria-label="Reading intelligence and learning check">
     <div className="reading-coach-top"><div><small>READING INTELLIGENCE · ACCOUNT ANALYTICS</small><b>Learning session</b></div><span className={completed?"coach-status-done":"coach-status"}>{completed?"Understanding demonstrated":syncStatus==="synced"?"Synced to your account":syncStatus==="connecting"?"Connecting…":syncStatus==="offline"?"Sign in to sync":"Sync issue"}</span></div>
