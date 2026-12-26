@@ -14,3 +14,26 @@
 .nested-hero{position:relative;overflow:hidden}
 .nested-hero:after{content:"";position:absolute;right:6vw;top:18%;width:180px;height:180px;border:1px solid rgba(255,255,255,.13);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 38px rgba(255,255,255,.025);pointer-events:none}
 @media(max-width:700px){.nested-hero:after{width:90px;height:90px;right:8px;top:8px}}
+
+
+/* Chapter deep-dive: compact global header, clearer chapter identity and readable book controls */
+.nested-top{height:44px;min-height:44px;padding:0 4vw}
+.nested-top a{font-size:12px}
+.nested-top span{font-size:9px;letter-spacing:1.5px}
+.nested-hero{padding:30px 6vw 28px}
+.nested-hero small{font-size:10px;letter-spacing:2px}
+.nested-hero h1{font-size:clamp(29px,4vw,44px);margin:8px 0}
+.nested-hero p{font-size:14px;line-height:1.6;margin:8px 0}
+.nested-stats{margin-top:13px;font-size:12px}
+.fp-book-toolbar{padding:0 10px 15px;align-items:center}
+.fp-book-kicker{font-size:11px;letter-spacing:1.8px}
+.fp-book-toolbar strong{font-size:17px;line-height:1.3}
+.fp-book-page-count{font-size:13px;letter-spacing:1.2px;color:#526170;background:#fffaf2;border:1px solid #ded5c7;border-radius:8px;padding:9px 12px}
+.fp-reading-page .fp-page-eyebrow{font-size:11px;letter-spacing:1.8px}
+.fp-reading-page h2{font-size:clamp(24px,2.7vw,34px)}
+.fp-reading-page p,.fp-reading-page li{font-size:14px;line-height:1.9}
+.fp-reading-page .fp-page-lead{font-size:16px;line-height:1.85}
+.fp-reading-page details summary{font-size:14px;line-height:1.6;padding:14px 0}
+.fp-reading-page details p{font-size:14px;line-height:1.85;padding:10px 0 4px 34px}
+.fp-book-controls button{font-size:12px;padding:11px 16px}
+@media(max-width:700px){.nested-top{height:42px;padding:0 12px;gap:12px}.nested-top a{font-size:10px}.nested-hero{padding:27px 20px 24px}.fp-book-toolbar strong{font-size:15px}.fp-book-page-count{font-size:11px;padding:8px 9px}.fp-reading-page p,.fp-reading-page li,.fp-reading-page details p{font-size:13px}}
