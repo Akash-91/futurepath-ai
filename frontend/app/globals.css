@@ -273,3 +273,18 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 .career-companion-avatar.fp-companion-avatar .career-companion-sparkle{right:4px;top:8px}
 @media(max-width:700px){.career-companion-avatar.fp-companion-avatar{width:88px;height:120px}}
 @media(prefers-reduced-motion:reduce){.career-companion-avatar.fp-companion-avatar{transition:none}}
+
+
+/* Companion integration refinements: keep the supplied full-body pose legible and reachable on small screens. */
+.career-companion.fp-companion{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));pointer-events:none}
+.career-companion-avatar.fp-companion-avatar{min-width:44px;min-height:44px;touch-action:manipulation}
+.career-companion-avatar.fp-companion-avatar img{object-fit:contain;object-position:center bottom}
+.career-companion-bubble.fp-companion-bubble{max-height:min(65vh,520px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:700px){
+  .career-companion.fp-companion{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));gap:7px}
+  .career-companion-avatar.fp-companion-avatar{width:clamp(78px,22vw,96px);height:clamp(108px,30vw,132px)}
+  .career-companion-bubble.fp-companion-bubble{width:min(300px,calc(100vw - 24px));max-height:58svh}
+}
+@media(prefers-reduced-motion:reduce){
+  .career-companion-avatar.fp-companion-avatar,.career-companion-bubble.fp-companion-bubble,.career-companion-sparkle{animation:none!important;transition:none!important}
+}
