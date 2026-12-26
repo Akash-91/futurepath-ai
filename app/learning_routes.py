@@ -116,11 +116,13 @@ def my_learning_analytics(request: Request, db: Session = Depends(get_db)):
         func.count(LearningSession.id).filter(LearningSession.completed.is_(True)),
         func.count(func.distinct(LearningSession.content_id)),
         func.avg(LearningSession.active_seconds),
+        func.percentile_cont(0.5).within_group(LearningSession.active_seconds),
     ).where(LearningSession.user_id == user.id)).one()
     rows = db.execute(select(
         LearningSession.content_id, func.max(LearningSession.content_title),
         func.count(LearningSession.id), func.coalesce(func.sum(LearningSession.active_seconds), 0),
         func.avg(LearningSession.active_seconds),
+        func.percentile_cont(0.5).within_group(LearningSession.active_seconds),
         func.count(LearningSession.id).filter(LearningSession.completed.is_(True)),
         func.max(LearningSession.last_seen_at),
     ).where(LearningSession.user_id == user.id).group_by(LearningSession.content_id)
@@ -130,10 +132,12 @@ def my_learning_analytics(request: Request, db: Session = Depends(get_db)):
             "views": int(totals[0] or 0), "active_seconds": int(totals[1] or 0),
             "completed_sessions": int(totals[2] or 0), "unique_topics": int(totals[3] or 0),
             "average_seconds_per_view": round(float(totals[4] or 0), 1),
+            "median_seconds_per_view": round(float(totals[5] or 0), 1),
         },
         "topics": [{
             "content_id": r[0], "title": r[1], "views": int(r[2]),
             "active_seconds": int(r[3]), "average_seconds_per_view": round(float(r[4] or 0), 1),
-            "completed_sessions": int(r[5]), "last_viewed_at": r[6].isoformat() if r[6] else None,
+            "median_seconds_per_view": round(float(r[5] or 0), 1),
+            "completed_sessions": int(r[6]), "last_viewed_at": r[7].isoformat() if r[7] else None,
         } for r in rows],
     }
