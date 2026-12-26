@@ -357,3 +357,50 @@
 .arch-nav-library>span:first-child{background:#e5edf8!important;color:#294f83!important}
 .arch-nav-library>b{background:#e5edf8!important;color:#294f83!important}
 .arch-nav-library-copy small{color:#c3ccdc!important}
+
+
+/* BTS reading comfort: enlarge explanatory copy while preserving the existing heading hierarchy. */
+.arch-content .arch-page-heading p:not(.arch-eyebrow){font-size:15px;line-height:1.8}
+.arch-content .arch-section-head p,.arch-content .arch-note{font-size:13px;line-height:1.7}
+.arch-content .arch-metrics span,.arch-content .arch-db-summary span{font-size:12px;line-height:1.5}
+.arch-content .arch-map-node span,.arch-content .arch-map-node small{font-size:12px;line-height:1.6}
+.arch-content .arch-legend{font-size:12px}
+.arch-content .arch-callout p{font-size:14px;line-height:1.8}
+.arch-content .arch-flow-step p{font-size:13px;line-height:1.75}
+.arch-content .arch-flow-step small{font-size:11px;line-height:1.6}
+.arch-content .arch-component-list small{font-size:11px}
+.arch-content .arch-detail-head p:not(.arch-eyebrow),
+.arch-content .arch-detail-section p,
+.arch-content .arch-detail-section li{font-size:13px;line-height:1.85}
+.arch-content .arch-source{font-size:11px;line-height:1.5}
+.arch-content .arch-table-list p,.arch-content .arch-table-list small{font-size:12px;line-height:1.65}
+.arch-content .arch-api-list article>span:nth-child(3){font-size:12px;line-height:1.65}
+.arch-content .arch-test-grid p{font-size:13px;line-height:1.75}
+.arch-content .arch-adr-list details p{font-size:13px;line-height:1.8}
+.arch-content .arch-trace-empty>p,.arch-content .arch-trace-empty li{font-size:13px;line-height:1.8}
+.arch-content .arch-journey-lead{font-size:14px;line-height:1.8}
+.arch-content .arch-journey-columns li{font-size:13px;line-height:1.85}
+.arch-content .arch-journey-learning{font-size:13px;line-height:1.8}
+.arch-content .arch-academy-toolbar{font-size:13px}
+.arch-content .arch-academy-tracks button small{font-size:12px;line-height:1.6}
+.arch-content .arch-academy-topic-body p,.arch-content .arch-academy-topic-body li{font-size:14px;line-height:1.85}
+.arch-content .arch-academy-answer p{font-size:14px;line-height:1.85}
+.arch-content .arch-interview-heading p:not(.arch-eyebrow){font-size:13px;line-height:1.8}
+.arch-content .arch-interview-question summary{font-size:13px;line-height:1.6}
+.arch-content .arch-answer p{font-size:14px;line-height:1.85}
+.arch-content .arch-answer small{font-size:12px;line-height:1.75}
+.arch-content .arch-design-intro>p:last-child{font-size:13px;line-height:1.85}
+.arch-content .arch-hld-band span{font-size:12px;line-height:1.75}
+.arch-content .arch-design-detail p,.arch-content .arch-design-detail li{font-size:13px;line-height:1.85}
+.arch-content .arch-design-answer p{font-size:13px!important;line-height:1.85}
+.arch-content .arch-release-overview-head p:not(.arch-eyebrow){font-size:14px;line-height:1.8}
+.arch-content .arch-release-tagline,.arch-content .arch-release-card p{font-size:13px;line-height:1.8}
+.arch-content .arch-release-card li{font-size:13px;line-height:1.8}
+.arch-content .arch-release-principle{font-size:13px;line-height:1.8}
+.arch-content .arch-overview-link-grid span{font-size:12px;line-height:1.75}
+@media(max-width:760px){
+ .arch-content .arch-detail-section p,.arch-content .arch-detail-section li,
+ .arch-content .arch-journey-columns li,.arch-content .arch-academy-topic-body p,
+ .arch-content .arch-academy-topic-body li,.arch-content .arch-answer p,
+ .arch-content .arch-release-card li{font-size:13px;line-height:1.8}
+}
