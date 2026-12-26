@@ -108,7 +108,21 @@ export default function WelcomePage() {
 
   async function logout() { try { await apiJson("/auth/logout", { method: "POST" }); } finally { window.location.href = "/"; } }
 
-  if (loading) return <main className={`workspace-shell${architectureOpen ? " architecture-open" : ""}`}>
+  if (loading) return <main className={`workspace-shell fp-shell${architectureOpen ? " architecture-open" : ""}`}>
+    <aside className="fp-side-rail">
+      <a className="fp-rail-brand" href="/"><span>F</span><b>FuturePath <i>AI</i></b></a>
+      <nav aria-label="Main navigation">
+        <a className="selected" href="/welcome"><span>⌂</span>Home</a>
+        <a href="/welcome#career-profile"><span>▤</span>R1 Career Profile</a>
+        <a href="/target-roles"><span>◎</span>R2 Target Roles</a>
+        <button type="button" onClick={() => setArchitectureOpen(true)}><span>◇</span>Architecture Explorer</button>
+        <hr/><a href="/welcome#resume-workspace"><span>▧</span>Resume Workspace</a>
+        <a href="/architecture/mastery"><span>⌘</span>Learning Plan</a>
+        <a href="/architecture/tools"><span>◉</span>Interview Prep</a><hr/>
+        <a href="/architecture/learning-analytics"><span>▥</span>Learning Insights</a>
+      </nav>
+      <div className="fp-rail-footer"><strong>✦ Your Career Co-Pilot</strong><p>Personalised guidance for your next move.</p></div>
+    </aside>
     <div className="workspace-layout"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Preparing your career workspace</h1><p>Loading your profile and resume intelligence…</p></div></div></main>;
 
   return <main className={`workspace-shell${architectureOpen ? " architecture-open" : ""}`}>
@@ -127,6 +141,8 @@ export default function WelcomePage() {
           <div className="hero-status"><span className="status-dot" /> R1 · CAREER PROFILE</div>
         </section>
 
+        <section className="fp-reference-banner"><div><span>YOUR NEXT CHAPTER STARTS HERE</span><h2>Plan. Build. <em>Grow.</em></h2><p>Turn your experience into opportunities with structured career insights and practical next steps.</p><div className="fp-reference-pills"><span>✓ Analyse your career</span><span>◎ Find target roles</span><span>↗ Close skill gaps</span></div></div><div className="fp-reference-orbit" aria-hidden="true"><span>F</span><i>✦</i></div></section>
+        <section className="fp-reference-modules"><a href="/welcome#career-profile"><b>▤</b><strong>R1 · Career Profile</strong><p>Your verified career story, skills and experience.</p><small>Review your profile ↗</small></a><a href="/target-roles"><b>◎</b><strong>R2 · Target Roles</strong><p>Match job requirements and identify skill gaps.</p><small>Explore role intelligence ↗</small></a><button type="button" onClick={() => setArchitectureOpen(true)}><b>◇</b><strong>Architecture Explorer</strong><p>Explore system design, components and decisions.</p><small>Open engineering guide ↗</small></button></section>
         <div className="workspace-grid">
           <section className="workspace-card upload-card">
             <div className="card-top"><div><p className="card-kicker">01 · RESUME EVIDENCE</p><h2>Build your profile</h2></div><span className="card-icon">↗</span></div>
