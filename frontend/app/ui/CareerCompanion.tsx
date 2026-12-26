@@ -129,6 +129,7 @@ export default function CareerCompanion() {
   };
 
   const style = position ? { left: position.x, top: position.y, right: "auto" as const, bottom: "auto" as const } : undefined;
+  const bubbleStyle = position ? ({ left: position.x, top: position.y, right: "auto", bottom: "auto", "--companion-x": `${position.x}px` } as React.CSSProperties) : undefined;
   const activePose: Pose = resting ? "sleepy" : open ? "listening" : context.pose;
 
   return (
@@ -140,7 +141,7 @@ export default function CareerCompanion() {
       {resting ? (
         <div className="fp-companion-rest-label" aria-live="polite">Zzz… taking a little break</div>
       ) : open ? (
-        <div id="career-companion-dialog" className="career-companion-bubble fp-companion-bubble" role="dialog" aria-label={context.title}>
+        <div id="career-companion-dialog" className="career-companion-bubble fp-companion-bubble" style={bubbleStyle} role="dialog" aria-label={context.title}>
           <button className="career-companion-close" onClick={() => setOpen(false)} aria-label="Dismiss companion">×</button>
           <strong>{context.title}</strong>
           <p>{context.message}</p>
