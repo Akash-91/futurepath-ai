@@ -51,7 +51,7 @@ def test_start_creates_user_scoped_learning_visit(user):
 
 
 def test_start_is_idempotent_for_same_user_and_session(user):
-    existing = SimpleNamespace(id=uuid4(), user_id=user.id)
+    existing = SimpleNamespace(id=uuid4(), user_id=user.id, content_id="postgres.indexes")
     db = FakeSession(existing)
     response = learning_routes.start_session(
         SessionStart(session_id=existing.id, content_id="postgres.indexes",
