@@ -265,3 +265,11 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 @media(max-width:1050px){.fp-side-rail{width:218px;flex-basis:218px}.fp-shell>.workspace-layout{padding:20px 17px 45px}}
 @media(max-width:800px){.fp-shell{display:block}.fp-side-rail{position:relative;width:100%;height:auto;min-height:0;padding:12px 14px}.fp-rail-brand{padding:0 5px 10px}.fp-side-rail nav{display:flex;overflow-x:auto;gap:5px}.fp-side-rail nav a,.fp-side-rail nav button{white-space:nowrap;min-height:37px;padding:0 9px;font-size:10px}.fp-side-rail nav a span,.fp-side-rail nav button span{font-size:14px}.fp-side-rail nav hr,.fp-rail-footer{display:none}.fp-shell>.workspace-layout{padding:17px 14px 40px}.fp-reference-banner{padding:22px;min-height:160px}.fp-reference-orbit{width:90px;height:90px;flex-basis:90px}.fp-reference-orbit span{width:55px;height:55px;font-size:28px}.fp-reference-modules{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.fp-reference-orbit{display:none}.fp-reference-modules{grid-template-columns:1fr}.fp-reference-modules p{min-height:0}}
+
+/* 3D companion: preserve the supplied character artwork and switch only between its three approved poses. */
+.career-companion-avatar.fp-companion-avatar{width:clamp(104px,11vw,154px);height:clamp(142px,15vw,210px);border:0;border-radius:0;background:transparent;box-shadow:none;filter:drop-shadow(0 10px 15px rgba(37,27,79,.18));display:grid;place-items:end center;overflow:visible}
+.career-companion-avatar.fp-companion-avatar img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;user-select:none;pointer-events:none}
+.career-companion-avatar.fp-companion-avatar:hover{transform:translateY(-4px) scale(1.025)}
+.career-companion-avatar.fp-companion-avatar .career-companion-sparkle{right:4px;top:8px}
+@media(max-width:700px){.career-companion-avatar.fp-companion-avatar{width:88px;height:120px}}
+@media(prefers-reduced-motion:reduce){.career-companion-avatar.fp-companion-avatar{transition:none}}
