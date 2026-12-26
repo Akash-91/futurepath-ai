@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .db import get_db
@@ -48,7 +49,7 @@ def start_session(payload: SessionStart, request: Request, db: Session = Depends
     user = current_user(request, db)
     row = db.get(LearningSession, payload.session_id)
     if row:
-        if row.user_id != user.id:
+        if row.user_id != user.id or row.content_id != payload.content_id:
             raise HTTPException(status_code=409, detail="Session identifier is already in use.")
         row.last_seen_at = datetime.now(timezone.utc)
         db.commit()
@@ -58,7 +59,14 @@ def start_session(payload: SessionStart, request: Request, db: Session = Depends
         content_title=payload.content_title.strip(), mode=payload.mode,
     )
     db.add(row)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing = db.get(LearningSession, payload.session_id)
+        if existing and existing.user_id == user.id and existing.content_id == payload.content_id:
+            return {"session_id": str(existing.id), "created": False}
+        raise HTTPException(status_code=409, detail="Session identifier is already in use.")
     return {"session_id": str(row.id), "created": True}
 
 
