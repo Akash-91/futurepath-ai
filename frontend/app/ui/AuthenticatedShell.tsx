@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import CareerCompanion from "./CareerCompanion";
+import { apiFetch } from "../lib/api";
 import "./authenticated-shell.css";
 import { usePathname } from "next/navigation";
 
@@ -24,6 +25,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
   const pathname = usePathname() || "/";
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [sessionState, setSessionState] = useState<SessionState>("checking");
+  const [verifiedPath, setVerifiedPath] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const isPublicRoute = pathname === "/" || pathname === "/register";
@@ -31,9 +33,8 @@ export default function AuthenticatedShell({ children }: { children: React.React
   useEffect(() => {
     if (isPublicRoute) return;
     let active = true;
-    setSessionState("checking");
 
-    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
+    apiFetch("/auth/me")
       .then(async response => {
         if (response.status === 401) {
           if (active) window.location.replace("/");
@@ -48,10 +49,11 @@ export default function AuthenticatedShell({ children }: { children: React.React
         if (active && data) {
           setUser(data);
           setSessionState("authenticated");
+          setVerifiedPath(pathname);
         }
       })
       .catch(() => {
-        if (active) setSessionState("unavailable");
+        if (active) { setSessionState("unavailable"); setVerifiedPath(pathname); }
       });
 
     return () => { active = false; };
@@ -59,7 +61,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
 
   if (isPublicRoute) return <>{children}</>;
 
-  if (sessionState === "checking") {
+  if (sessionState === "checking" || verifiedPath !== pathname) {
     return <div className="fp-session-state" role="status">Verifying your session…</div>;
   }
 
@@ -74,7 +76,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
 
   async function signOut() {
     try {
-      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      await apiFetch("/auth/logout", { method: "POST" });
     } finally {
       window.location.assign("/");
     }
