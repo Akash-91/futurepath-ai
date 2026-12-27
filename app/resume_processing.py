@@ -175,6 +175,12 @@ def _object_schema(properties: dict[str, Any], required: list[str] | None = None
     }
 
 
+def _fact_schema(properties: dict[str, Any]) -> dict[str, Any]:
+    properties["evidence"] = {"type": ["string", "null"]}
+    properties["confidence"] = {"type": ["number", "null"]}
+    return _object_schema(properties)
+
+
 def _career_extraction_schema() -> dict[str, Any]:
     nullable_string = {"type": ["string", "null"]}
     date_value = {"type": ["string", "null"]}
@@ -183,7 +189,7 @@ def _career_extraction_schema() -> dict[str, Any]:
         "summary": {"type": "string"},
         "current_location": nullable_string,
         "years_experience": {"type": ["number", "null"]},
-        "experiences": {"type": "array", "items": _object_schema({
+        "experiences": {"type": "array", "items": _fact_schema({
             "company_name": {"type": "string"},
             "job_title": {"type": "string"},
             "employment_type": nullable_string,
@@ -278,7 +284,10 @@ def llm_extract(text: str) -> dict[str, Any]:
                     "Associate each employer, title, date range and description carefully. "
                     "Never invent facts, dates, proficiency levels, years of experience or achievements. "
                     "Use null when a field is not explicitly supported. Preserve achievement wording and metrics. "
-                    "Do not treat job requirements or examples as candidate experience."
+                    "Do not treat job requirements or examples as candidate experience. "
+                    "For every extracted record, include a short verbatim evidence snippet copied from the resume and a confidence score from 0 to 1. "
+                    "Evidence must support the associated record; use null evidence and low confidence when the source is ambiguous. "
+                    "Never reuse one employer's responsibilities under another role."
                 ),
             },
             {"role": "user", "content": text},
