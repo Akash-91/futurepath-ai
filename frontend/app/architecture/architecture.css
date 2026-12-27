@@ -404,3 +404,16 @@
  .arch-content .arch-academy-topic-body li,.arch-content .arch-answer p,
  .arch-content .arch-release-card li{font-size:13px;line-height:1.8}
 }
+
+.arch-git-diagram,.arch-git-grid>article{background:#fffdf7;border:1px solid #ded7c9;border-radius:14px;padding:22px;margin:18px 0;box-shadow:0 5px 18px rgba(23,56,93,.04)}
+.arch-git-diagram h2,.arch-git-grid h2{font-size:18px;color:#24385f;margin:0 0 14px}
+.arch-git-diagram pre,.arch-git-grid pre{overflow:auto;white-space:pre-wrap;word-break:normal;background:#172b50;color:#edf3ff;border-radius:10px;padding:18px;font-size:13px;line-height:1.9;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.arch-git-diagram p,.arch-git-grid p,.arch-git-grid li{font-size:14px;line-height:1.85;color:#536174}
+.arch-git-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.arch-git-grid>article{margin:0;height:100%}
+.arch-git-grid dl{display:grid;grid-template-columns:125px minmax(0,1fr);gap:10px 14px;margin:0}
+.arch-git-grid dt{font-size:12px;font-weight:800;color:#294f83}
+.arch-git-grid dd{margin:0;font-size:12px;line-height:1.8;color:#526174;overflow-wrap:anywhere}
+.arch-git-grid code,.arch-git-diagram code{background:#edf1f6;color:#244a78;border-radius:4px;padding:2px 4px;font-size:.92em}
+.arch-git-warning{background:#fff1eb;border-left:3px solid #d86d5c;padding:12px;border-radius:6px;color:#7a4035!important}
+@media(max-width:900px){.arch-git-grid{grid-template-columns:1fr}.arch-git-grid dl{grid-template-columns:1fr;gap:4px}.arch-git-grid dd{margin-bottom:10px}}
