@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-
-const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
+import { apiFetch } from '../../lib/api';
 
 export default function R1EditPage() {
   const [draft, setDraft] = useState('');
@@ -10,7 +9,7 @@ export default function R1EditPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch(`${API}/r1/career-profile`, { credentials: 'include' })
+    apiFetch('/r1/career-profile')
       .then(async response => {
         if (response.status === 401) { window.location.href = '/'; return null; }
         if (!response.ok) throw new Error('Could not load profile');
@@ -27,7 +26,7 @@ export default function R1EditPage() {
     setSaving(true); setMessage('');
     try {
       const payload = JSON.parse(draft);
-      const response = await fetch(`${API}/r1/career-profile`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const response = await apiFetch('/r1/career-profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.detail || 'Could not save profile');
       setMessage('Corrections saved. Return to Career Profile and confirm when ready.');
