@@ -8,7 +8,7 @@ from .education_persistence import ensure_education_persisted
 from .education_recovery import recover_education_from_text
 from .models.core import ProcessingJob, Resume
 from .models.career import CareerProfile, Certification, Education, Experience, Project, ResumeExtraction, UserSkill
-from .resume_processing import deterministic_extract, extract_pdf_text, llm_extract, process_resume, persist_extraction
+from .resume_processing import deterministic_extract, llm_extract, process_resume, persist_extraction\nfrom .document_ingestion import extract_document_text
 from .storage import resume_storage
 
 
@@ -48,7 +48,7 @@ def process_resume_job(self, job_id: str):
                 # retained for later review/import rather than silently replacing
                 # user-approved facts.
                 content = resume_storage.read(resume.storage_key)
-                text = extract_pdf_text(content)
+                text = extract_document_text(content, resume.original_filename, resume.content_type)
                 data = llm_extract(text)
                 extraction = db.scalar(select(ResumeExtraction).where(ResumeExtraction.resume_id == resume.id, ResumeExtraction.extractor_version == "r1-v1"))
                 if not extraction:
