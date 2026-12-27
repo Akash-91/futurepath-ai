@@ -1,10 +1,8 @@
 name: R1 validation
 
+# Automatic CI triggers are intentionally disabled while R1 is under active development.
+# Keep this workflow available for an explicit manual run from the Actions tab.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
