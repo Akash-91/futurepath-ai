@@ -152,20 +152,135 @@ def deterministic_extract(text: str) -> dict[str, Any]:
     return {"summary": summary or text[:1000], "headline": headline, "experiences": experiences, "education": education, "skills": skills, "projects": projects, "certifications": certifications}
 
 
+def _object_schema(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": required if required is not None else list(properties),
+        "additionalProperties": False,
+    }
+
+
+def _career_extraction_schema() -> dict[str, Any]:
+    nullable_string = {"type": ["string", "null"]}
+    date_value = {"type": ["string", "null"]}
+    return _object_schema({
+        "headline": {"type": "string"},
+        "summary": {"type": "string"},
+        "current_location": nullable_string,
+        "years_experience": {"type": ["number", "null"]},
+        "experiences": {"type": "array", "items": _object_schema({
+            "company_name": {"type": "string"},
+            "job_title": {"type": "string"},
+            "employment_type": nullable_string,
+            "location": nullable_string,
+            "start_date": date_value,
+            "end_date": date_value,
+            "is_current": {"type": "boolean"},
+            "description": nullable_string,
+            "achievements": {"type": ["array", "null"], "items": {"type": "string"}},
+        })},
+        "education": {"type": "array", "items": _object_schema({
+            "institution": {"type": "string"},
+            "qualification": nullable_string,
+            "field_of_study": nullable_string,
+            "start_date": date_value,
+            "end_date": date_value,
+            "grade": nullable_string,
+            "description": nullable_string,
+        })},
+        "skills": {"type": "array", "items": _object_schema({
+            "name": {"type": "string"},
+            "category": nullable_string,
+            "proficiency_level": {"type": ["integer", "null"]},
+            "years_experience": {"type": ["number", "null"]},
+            "last_used_date": date_value,
+            "evidence_notes": nullable_string,
+        })},
+        "projects": {"type": "array", "items": _object_schema({
+            "name": {"type": "string"},
+            "role": nullable_string,
+            "description": nullable_string,
+            "technologies": {"type": ["array", "null"], "items": {"type": "string"}},
+            "project_url": nullable_string,
+            "start_date": date_value,
+            "end_date": date_value,
+        })},
+        "certifications": {"type": "array", "items": _object_schema({
+            "name": {"type": "string"},
+            "issuing_organization": nullable_string,
+            "credential_id": nullable_string,
+            "credential_url": nullable_string,
+            "issue_date": date_value,
+            "expiry_date": date_value,
+            "does_not_expire": {"type": "boolean"},
+        })},
+    })
+
+
+def validate_extraction(data: dict[str, Any]) -> dict[str, Any]:
+    """Normalize provider output and reject empty or malformed extractions."""
+    list_fields = ("experiences", "education", "skills", "projects", "certifications")
+    for field in list_fields:
+        value = data.get(field, [])
+        if value is None:
+            value = []
+        if not isinstance(value, list):
+            raise ValueError(f"Resume extraction field '{field}' must be an array")
+        data[field] = [item for item in value if isinstance(item, dict)]
+    for field in ("headline", "summary", "current_location"):
+        value = data.get(field)
+        data[field] = value.strip() if isinstance(value, str) else ""
+    if not any(data.get(field) for field in list_fields) and not data.get("summary"):
+        raise ValueError("Resume extraction produced no usable career information")
+    return data
+
+
 def llm_extract(text: str) -> dict[str, Any]:
     if not settings.openai_api_key:
-        return deterministic_extract(text)
-    schema = {
-        "type": "object",
-        "properties": {"summary": {"type": "string"}, "headline": {"type": "string"}, "experiences": {"type": "array", "items": {"type": "object"}}, "education": {"type": "array", "items": {"type": "object"}}, "skills": {"type": "array", "items": {"type": "object"}}, "projects": {"type": "array", "items": {"type": "object"}}, "certifications": {"type": "array", "items": {"type": "object"}}},
-        "required": ["summary", "experiences", "education", "skills", "projects", "certifications"], "additionalProperties": False,
+        data = deterministic_extract(text)
+        data["extraction_method"] = "deterministic_fallback"
+        return validate_extraction(data)
+
+    payload = {
+        "model": settings.openai_model,
+        "temperature": 0,
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "career_profile",
+                "strict": True,
+                "schema": _career_extraction_schema(),
+            },
+        },
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are a precise resume information extraction engine. "
+                    "The input may contain unusual headings, multiple columns, inconsistent formatting, "
+                    "and repeated sections. Infer section meaning semantically, not by requiring fixed headings. "
+                    "Extract every distinct employment, education, skill, project and certification record. "
+                    "Associate each employer, title, date range and description carefully. "
+                    "Never invent facts, dates, proficiency levels, years of experience or achievements. "
+                    "Use null when a field is not explicitly supported. Preserve achievement wording and metrics. "
+                    "Do not treat job requirements or examples as candidate experience."
+                ),
+            },
+            {"role": "user", "content": text},
+        ],
     }
-    payload = {"model": settings.openai_model, "temperature": 0, "response_format": {"type": "json_schema", "json_schema": {"name": "career_profile", "strict": True, "schema": schema}}, "messages": [{"role": "system", "content": "Extract career facts from the resume. Never invent facts. Return only facts supported by the resume. Dates may be null. For skills, include name, category, proficiency_level 1-5 only when supported, years_experience only when supported, and evidence_notes with a concise source-backed explanation."}, {"role": "user", "content": text}]}
     with httpx.Client(timeout=90) as client:
-        response = client.post("https://api.openai.com/v1/chat/completions", headers={"Authorization": f"Bearer {settings.openai_api_key}"}, json=payload)
+        response = client.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={"Authorization": f"Bearer {settings.openai_api_key}"},
+            json=payload,
+        )
         response.raise_for_status()
         content = response.json()["choices"][0]["message"]["content"]
-    return _json_from_response(content)
+    data = _json_from_response(content)
+    data["extraction_method"] = "openai_structured"
+    return validate_extraction(data)
 
 
 def _date(value: Any) -> date | None:
