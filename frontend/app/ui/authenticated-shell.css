@@ -25,7 +25,7 @@
 .fp-app-account-menu button{width:100%;padding:10px;border:0;border-radius:8px;background:#f6f8f6;text-align:left;color:#a52a2a;cursor:pointer;font-size:11px;font-weight:700}
 .fp-app-content{width:100%;min-width:0;flex:1}
 .fp-app-content>.workspace-shell{min-height:calc(100vh - 66px);padding-top:22px}
-.fp-app-content .workspace-nav{display:none}
+.fp-app-content .workspace-nav{display:none}.fp-app-content .fp-side-rail{display:none}
 .fp-app-mobile-toggle{display:none;border:1px solid var(--fp-line);border-radius:8px;background:white;padding:7px 10px;color:var(--fp-ink);font-size:17px}
 .fp-app-mobile-backdrop{display:none}
 @media(max-width:850px){.fp-app-sidebar{width:220px}.fp-app-main{margin-left:220px}.fp-app-topbar{padding:0 18px}}
