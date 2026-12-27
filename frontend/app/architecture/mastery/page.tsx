@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import "./mastery.css";
 import BookReader from "./book-reader";
@@ -86,7 +86,7 @@ const sourceLinks = [
   ["OpenTelemetry documentation","https://opentelemetry.io/docs/"]
 ];
 
-export default function TechnicalMasteryPage() {
+function TechnicalMasteryContent() {
   const searchParams=useSearchParams();
   const [trackId,setTrackId]=useState(searchParams.get("track") ?? "postgres");
   const [chapterId,setChapterId]=useState(searchParams.get("chapter") ?? "storage");
@@ -143,4 +143,13 @@ export default function TechnicalMasteryPage() {
     <section className="mastery-sources"><h2>Official documentation hubs</h2>{sourceLinks.map(([label,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{label} ↗</a>)}</section>
     <footer className="mastery-footer">This is an evolving curriculum, not a certification or a claim that every topic is implemented in the product. Repository-specific statements must be revalidated against the active branch before a release.</footer>
   </main>;
+}
+
+
+export default function TechnicalMasteryPage() {
+  return (
+    <Suspense fallback={<main className="mastery-shell"><section className="mastery-loading" aria-live="polite">Loading Engineering Library…</section></main>}>
+      <TechnicalMasteryContent />
+    </Suspense>
+  );
 }
