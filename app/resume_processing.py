@@ -13,7 +13,7 @@ from .config import settings
 from .db.session import SessionLocal
 from .models.career import CareerProfile, Education, Experience, Project, Certification, Skill, UserSkill, ResumeExtraction
 from .models.core import ProcessingJob, Resume
-from .storage import resume_storage
+from .storage import resume_storage\nfrom .document_ingestion import extract_document_text
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -429,7 +429,7 @@ def process_resume(db: Session, job: ProcessingJob) -> None:
     if resume.checksum_sha256 and sha256_bytes(content) != resume.checksum_sha256:
         raise ValueError("Stored resume checksum does not match the uploaded file")
 
-    text = extract_pdf_text(content)
+    text = extract_document_text(content, resume.original_filename, resume.content_type)
     data = llm_extract(text)
     if not isinstance(data, dict):
         raise ValueError("Resume extractor returned an invalid result")
