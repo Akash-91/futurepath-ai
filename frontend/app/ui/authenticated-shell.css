@@ -31,3 +31,20 @@
 @media(max-width:850px){.fp-app-sidebar{width:220px}.fp-app-main{margin-left:220px}.fp-app-topbar{padding:0 18px}}
 @media(max-width:700px){.fp-app-sidebar{width:252px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:none}.fp-app-sidebar.is-mobile-open{transform:translateX(0);box-shadow:15px 0 45px rgba(20,50,40,.12)}.fp-app-main{margin-left:0}.fp-app-topbar{height:58px;padding:0 13px}.fp-app-mobile-toggle{display:inline-grid;place-items:center}.fp-app-breadcrumb{margin-right:auto;margin-left:12px;font-size:8px}.fp-app-account-name{display:none}.fp-app-content>.workspace-shell{min-height:calc(100vh - 58px);padding:14px 10px 35px}.fp-app-mobile-backdrop{position:fixed;inset:0;z-index:50;display:block;border:0;background:rgba(12,28,22,.34)}}
 @media(prefers-reduced-motion:reduce){.fp-app-nav a,.fp-app-sidebar{transition:none}}
+
+.fp-session-state{display:grid;min-height:100vh;place-content:center;justify-items:center;gap:12px;padding:24px;background:#f4f7f6;color:#172b28;text-align:center;font-size:14px}
+.fp-session-state p{margin:0;color:#667873}
+.fp-session-state button,.fp-state button{border:0;border-radius:9px;padding:10px 16px;background:#176d56;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.fp-app-nav a:focus-visible,.fp-app-brand:focus-visible,.fp-app-account button:focus-visible,.fp-app-mobile-toggle:focus-visible{outline:3px solid #78b99d;outline-offset:3px}
+.fp-state{display:grid;justify-items:center;gap:10px;max-width:620px;margin:48px auto;padding:30px 24px;border:1px solid #e1e9e6;border-radius:18px;background:#fff;color:#172b28;text-align:center;box-shadow:0 8px 28px rgba(20,50,40,.05)}
+.fp-state h2{margin:0;font-size:20px;letter-spacing:-.3px}
+.fp-state p{max-width:48ch;margin:0;color:#667873;line-height:1.6;font-size:14px}
+.fp-state-mark{display:grid;width:42px;height:42px;place-items:center;border-radius:13px;background:#e8f5ed;color:#176d56;font-size:20px}
+.fp-state-error{border-color:#f0d7d4;background:#fffafa}
+.fp-state-error .fp-state-mark{background:#fbe9e7;color:#a52a2a}
+.fp-state-action{margin-top:8px}
+.fp-status-message{padding:12px 14px;border-radius:10px;font-size:13px}
+.fp-status-info{background:#eef4f7;color:#345466}
+.fp-status-success{background:#eaf6ef;color:#176d56}
+.fp-status-error{background:#fff0ee;color:#a52a2a}
+@media(max-width:700px){.fp-state{margin:28px 14px;padding:24px 18px}.fp-session-state{min-height:100dvh}}
