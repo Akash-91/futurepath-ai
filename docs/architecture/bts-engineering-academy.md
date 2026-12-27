@@ -113,3 +113,107 @@ Every design case should include:
 7. Expand each mastery chapter with topic-specific worked examples, labs, quizzes and evaluated interview answers.
 
 The academy is a learning and design asset. It does not guarantee success in every interview; mastery requires implementing, testing, operating and defending the design choices in practice.
+
+
+---
+
+# Workstream 1 — Platform Foundation: source-backed BTS reference
+
+**Branch:** `feature/development-phase-1-2`  
+**PR:** [#13 — Workstream 1 — Platform foundation and authenticated workspace](https://github.com/Akash-91/futurepath-ai/pull/13)
+
+This section is the learning-oriented companion to the Architecture Explorer implementation record. It explains the platform mechanics and the evidence boundary; it does not claim the PR's final CI run or manual acceptance has passed.
+
+## PF-01 — Shared shell: why the application frame is centralized
+
+The root layout (`frontend/app/layout.tsx`) wraps route children in `AuthenticatedShell`. The shell owns global workspace chrome: sidebar, topbar, navigation, account menu, session-verification state and one CareerCompanion mount. Existing R1, R2 and Architecture Explorer routes remain feature pages rendered inside the shared content slot.
+
+The hierarchy is:
+
+```text
+RootLayout
+└── AuthenticatedShell
+    ├── public route ("/", "/register") → children only
+    └── workspace route
+        ├── sidebar + navigation
+        └── main
+            ├── topbar + account menu
+            ├── route content (R1 / R2 / Architecture Explorer / other)
+            └── CareerCompanion
+```
+
+Navigation uses pathname predicates and `aria-current`. The Learning Library match is more specific than the Architecture Explorer match; the latter excludes `/architecture/mastery`. The sidebar is fixed on desktop and becomes a translated drawer with a backdrop at the 700 px breakpoint. Shell CSS also provides focus-visible outlines and reduced-motion handling for shell transitions.
+
+**Design trade-off:** one shell avoids duplicating global navigation across feature pages, but public-route classification and navigation predicates must be kept synchronized. Ordinary anchors are straightforward but perform document navigation.
+
+CareerCompanion is mounted only in the workspace branch. It chooses contextual guidance/pose by route, supports drag-and-persist positioning and provides deterministic navigation actions. It is not an LLM-powered assistant in this implementation.
+
+## PF-02 — Authentication: two checks with different trust levels
+
+The Next.js `frontend/proxy.ts` is an optimistic page-navigation gate. It allows the two public paths and checks whether the `futurepath_session` cookie exists for other matched page requests. **It checks presence only; it does not validate JWT signature, expiry or user status.**
+
+The browser shell then calls `GET /api/auth/me`. FastAPI's current-user resolution reads the configured cookie, decodes the JWT using HS256, reads `sub`, checks expiry through JWT decoding, loads the user and verifies `is_active`. This backend check is authoritative. Protected API endpoints must continue performing their own current-user/ownership checks.
+
+```text
+No cookie → proxy redirects to "/"
+Cookie present → proxy continues (cookie is not trusted yet)
+                  ↓
+             shell GET /auth/me
+                  ↓
+          FastAPI verifies JWT + active user
+             ├── 200 → shell renders workspace
+             ├── 401 → browser redirects to "/"
+             └── other/network error → error state + retry
+```
+
+Password login and registration issue an HttpOnly session cookie. The cookie uses SameSite=Lax, path `/`, configurable Secure and a max-age aligned with configured JWT expiry. Logout deletes the browser cookie. Because JWTs are stateless in the inspected implementation and no denylist/session table is shown, deleting the cookie does not revoke a copied token before expiry.
+
+Do not infer CSRF protection from SameSite=Lax. The inspected files do not establish an explicit CSRF token or origin-validation mechanism. Password reset was not found in the reviewed source.
+
+## PF-03 — API client: keep browser URLs device-independent
+
+Feature code calls `apiFetch` or `apiJson` with paths such as `/auth/me`, `/r1/career-profile` and `/r2/target-roles`. The client prefixes `/api`, always includes credentials and defaults to `cache: "no-store"`. Next.js rewrites `/api/:path*` to `http://api:8000/:path*` from the server side.
+
+```text
+Browser → same-origin /api/... → Next.js rewrite → FastAPI service
+        ← HTTP/JSON response ←─────────────────────
+```
+
+This is important for a second device: if an iPad browser called `http://localhost:8000`, localhost would mean the iPad, not the laptop running Docker. Same-origin `/api` keeps the browser request on the frontend host and lets the Next.js server reach the API container.
+
+`apiFetch` returns the raw Response and normalizes network failures to `ApiError(status=0)`. `apiJson` parses JSON defensively and throws `ApiError` for non-OK HTTP responses, using a string `detail` when present. The client centralizes transport defaults; individual pages still own their user-facing state and response handling.
+
+Verified migrated call sites include LoginPage, registration, Welcome, R1 profile, R1 edit, Target Roles and Learning Analytics. The shared shell also uses it for session verification and logout.
+
+## PF-04 — Reusable UI state primitives
+
+`frontend/app/ui/PageStates.tsx` exports:
+
+- `LoadingState`: accessible status region with title and optional detail.
+- `EmptyState`: title, explanation and optional action.
+- `ErrorState`: alert region with optional retry callback.
+- `StatusMessage`: info/success/error tone and corresponding live-region role.
+
+Source inspection found LoadingState and EmptyState used on R1 and Target Roles; ErrorState used for the R1 profile unavailable state. No usage of StatusMessage was established in the reviewed page call sites, so it is an available primitive rather than a fully adopted application-wide convention.
+
+The shell's own session-checking/error states are implemented directly in AuthenticatedShell, not through PageStates. Focus-visible and reduced-motion rules in the shared CSS apply to shell controls/transitions; they do not prove every control in every feature page has complete accessibility coverage.
+
+## PF-05 — CI pipeline and acceptance boundaries
+
+The `.github/workflows/r1-validation.yml` workflow is configured to run frontend dependency installation, lint and production build; Docker image builds for API and frontend; backend pytest; Compose startup; Alembic upgrade/current verification; API health; frontend route HTTP smoke checks; Playwright UI acceptance; Celery worker readiness; and an HTTPX R1 API/worker acceptance script.
+
+The Playwright journey covers registration, Welcome, profile save/confirmation and R2 target-role creation, job-description requirement extraction and assessment. The HTTPX R1 script covers health, anonymous API denial, registration, logout/login, PDF resume upload, asynchronous processing, extracted evidence, profile editing and confirmation. The workflow tears down its ephemeral CI Compose stack with `docker compose down -v`; that teardown is scoped to the CI runner and must not be copied into local developer instructions.
+
+**Evidence rule:** workflow YAML proves that checks are configured, not that they passed. The PR #13 description records an earlier failed run and a newer run in progress at the time of review. This documentation update did not execute CI or inspect a successful final-head run. No local Docker build, desktop browser acceptance or iPad/LAN acceptance is claimed.
+
+## Workstream 1 review questions
+
+1. Why does the proxy check only cookie presence instead of decoding the JWT? Which layer is the security authority?
+2. What happens when a browser has a stale cookie that passes the proxy check?
+3. Why is `/api` preferable to a browser-side hardcoded `localhost:8000` URL?
+4. What is the difference between an HTTP 401 and a network failure in the shell's verification state?
+5. Why does cookie deletion on logout not necessarily revoke a copied stateless JWT?
+6. Which reusable PageStates components are actually used by current pages, and which remain available but not adopted?
+7. Which checks are CI automation, and which still require manual desktop/iPad acceptance?
+
+Use the source links and sequence diagrams in `architecture-explorer.md` as the implementation reference when answering these questions.
