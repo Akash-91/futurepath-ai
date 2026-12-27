@@ -97,18 +97,35 @@ function TechnicalMasteryContent() {
   const track=tracks.find(t=>t.id===trackId) ?? tracks[0];
   const chapter=track.chapters.find(c=>c.id===chapterId) ?? track.chapters[0];
   const lesson=chapter.lessons.find(l=>l.id===lessonId) ?? chapter.lessons[0];
-  const allLessons=useMemo(()=>tracks.flatMap(t=>t.chapters.flatMap(c=>c.lessons.map(l=>({...l,track:t.title,chapter:c.title})))),[]);
+  const allLessons=useMemo(()=>tracks.flatMap(t=>t.chapters.flatMap(c=>c.lessons.map(l=>({...l,track:t.title,trackId:t.id,chapter:c.title,chapterId:c.id})))),[]);
   const matches=query.trim()?allLessons.filter(l=>(l.title+" "+l.summary+" "+l.track+" "+l.chapter).toLowerCase().includes(query.toLowerCase())):[];
   function toggle(id:string){setExpanded(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);}
+  function selectLesson(nextTrackId:string,nextChapterId:string,nextLessonId:string){
+    const t=tracks.find(x=>x.id===nextTrackId);if(!t)return;
+    const c=t.chapters.find(x=>x.id===nextChapterId);if(!c)return;
+    const l=c.lessons.find(x=>x.id===nextLessonId);if(!l)return;
+    setTrackId(t.id);setChapterId(c.id);setLessonId(l.id);
+    setExpanded(old=>Array.from(new Set([...old,t.id,c.id])));
+    window.history.replaceState(null,"",`/architecture/mastery?track=${encodeURIComponent(t.id)}&chapter=${encodeURIComponent(c.id)}&lesson=${encodeURIComponent(l.id)}`);
+  }
+  function moveLesson(direction:-1|1){
+    const index=allLessons.findIndex(x=>x.id===lesson.id&&x.trackId===track.id&&x.chapterId===chapter.id);
+    const target=allLessons[index+direction];if(target)selectLesson(target.trackId,target.chapterId,target.id);
+  }
   async function copyBrief(){const brief="Research request for FuturePath AI\nQuestion: "+liveQuestion+"\nContext: distinguish current repository implementation from external recommendations.\nSources: prioritize official vendor documentation, release notes, standards and security advisories.\nOutput: retrieval date, applicable versions, citations for every time-sensitive claim, compatibility impact, security/performance trade-offs, migration steps, rollback plan and unresolved uncertainty. Do not modify project code or architecture records.";try{await navigator.clipboard.writeText(brief);setCopied(true);setTimeout(()=>setCopied(false),1800);}catch{setCopied(false);}}
   function openSearch(){window.open("https://www.google.com/search?q="+encodeURIComponent(liveQuestion+" official documentation"),"_blank","noopener,noreferrer");}
   return <main className="mastery-shell">
     <header className="mastery-top"><a href="/architecture">← Behind the Scenes</a><span>FUTUREPATH AI · ENGINEERING MASTERY</span><a href="/architecture/learning-analytics">My learning analytics ↗</a><a href="/welcome">Career workspace ↗</a></header>
     <section className="mastery-hero"><div><p className="mastery-kicker">SENIOR ENGINEER → SOLUTION ARCHITECT</p><h1>Technical Mastery Library</h1><p>A deeply nested engineering handbook. Learn the internals, inspect how the concept applies to FuturePath, challenge the design, and practise senior-level interview answers.</p></div><div className="mastery-count"><strong>{allLessons.length}</strong><span>deep-dive lessons<br/>across {tracks.length} domains</span></div></section>
+    <section className="mastery-domain-picker" aria-label="Engineering domains">
+      <div className="mastery-domain-picker-head"><div><span>STUDY BY DOMAIN</span><h2>Choose an engineering area</h2></div><small>{tracks.length} learning domains</small></div>
+      <div className="mastery-domain-grid">{tracks.map((t,i)=>{const count=t.chapters.reduce((n,c)=>n+c.lessons.length,0);return <button key={t.id} className={trackId===t.id?"mastery-domain-tile active":"mastery-domain-tile"} onClick={()=>selectLesson(t.id,t.chapters[0].id,t.chapters[0].lessons[0].id)}><span className="domain-index">{String(i+1).padStart(2,"0")}</span><b>{t.title.replace(/^\d+\s*[·.-]\s*/,"")}</b><small>{t.chapters.length} chapters · {count} lessons</small><span className="domain-open">Open lessons →</span></button>})}</div>
+    </section>
     <section className="mastery-tools"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search every lesson, chapter or domain…" aria-label="Search lessons"/><span>Progressive depth · Repository context · Interview drills</span></section>
     {query.trim() ? <section className="mastery-search-results"><h2>Search results ({matches.length})</h2>{matches.map(item=><button key={item.id} onClick={()=>{setTrackId(tracks.find(t=>t.title===item.track)!.id);setChapterId(tracks.find(t=>t.title===item.track)!.chapters.find(c=>c.title===item.chapter)!.id);setLessonId(item.id);setQuery("");}}><b>{item.title}</b><small>{item.track} / {item.chapter}</small><span>{item.summary}</span></button>)}</section> : <div className="mastery-layout">
       <aside className="mastery-tree"><div className="mastery-tree-head">KNOWLEDGE TREE <span>{tracks.length} domains</span></div>{tracks.map(t=><div className="tree-track" key={t.id}><button className={trackId===t.id?"tree-active":""} onClick={()=>{setTrackId(t.id);setChapterId(t.chapters[0].id);setLessonId(t.chapters[0].lessons[0].id);toggle(t.id);}}><span>{expanded.includes(t.id)?"▾":"▸"}</span>{t.title}</button>{expanded.includes(t.id)&&t.chapters.map(c=><div className="tree-chapter" key={c.id}><button className={chapterId===c.id&&trackId===t.id?"tree-active":""} onClick={()=>{setTrackId(t.id);setChapterId(c.id);setLessonId(c.lessons[0].id);toggle(c.id);}}><span>{expanded.includes(c.id)?"▾":"▸"}</span>{c.title}</button>{expanded.includes(c.id)&&c.lessons.map(l=><button key={l.id} className={"tree-lesson "+(lessonId===l.id&&chapterId===c.id&&trackId===t.id?"selected":"")} onClick={()=>{setTrackId(t.id);setChapterId(c.id);setLessonId(l.id);}}>{l.title}</button>)}</div>)}</div>)}</aside>
       <div className="mastery-reading-column">
+        <nav className="lesson-top-nav" aria-label="Lesson navigation"><button onClick={()=>moveLesson(-1)} disabled={allLessons.findIndex(x=>x.id===lesson.id&&x.trackId===track.id&&x.chapterId===chapter.id)===0}>← Previous lesson</button><span>{allLessons.findIndex(x=>x.id===lesson.id&&x.trackId===track.id&&x.chapterId===chapter.id)+1} / {allLessons.length}</span><button onClick={()=>moveLesson(1)} disabled={allLessons.findIndex(x=>x.id===lesson.id&&x.trackId===track.id&&x.chapterId===chapter.id)===allLessons.length-1}>Next lesson →</button></nav>
         <div className="mastery-breadcrumb">{track.title} <span>/</span> {chapter.title}</div>
         
         <StudyLesson lesson={lesson} chapterTitle={chapter.title} />
@@ -125,7 +142,7 @@ function TechnicalMasteryContent() {
             <h3>Known limitations & evidence boundaries</h3><ul>{evidence.limitations.map(item=><li key={item}>{item}</li>)}</ul>
           </section>;
         })()}
-        <nav className="lesson-next"><button onClick={()=>{const i=chapter.lessons.findIndex(x=>x.id===lesson.id);if(i>0)setLessonId(chapter.lessons[i-1].id);}}>← Previous lesson</button><button onClick={()=>{const i=chapter.lessons.findIndex(x=>x.id===lesson.id);if(i<chapter.lessons.length-1)setLessonId(chapter.lessons[i+1].id);}}>Next lesson →</button></nav>
+        <nav className="lesson-next"><button onClick={()=>moveLesson(-1)} disabled={allLessons.findIndex(x=>x.id===lesson.id&&x.trackId===track.id&&x.chapterId===chapter.id)===0}>← Previous lesson</button><button onClick={()=>moveLesson(1)} disabled={allLessons.findIndex(x=>x.id===lesson.id&&x.trackId===track.id&&x.chapterId===chapter.id)===allLessons.length-1}>Next lesson →</button></nav>
       </div>
     </div>}
     <section className="live-research" id="live-research"><div><p className="mastery-kicker">RESERVED LIVE-VERIFICATION WORKSPACE</p><h2>Live Research Desk</h2><p>Use this when you need current online evidence before a go-live decision. The current release provides a reusable research brief and external search hand-off; an in-app LLM retrieval workflow is a future integration, not yet connected.</p></div><label>Research question<textarea value={liveQuestion} onChange={e=>setLiveQuestion(e.target.value)} rows={4}/></label><div className="live-actions"><button onClick={copyBrief}>{copied?"Copied research brief":"Copy structured research brief"}</button><button className="secondary" onClick={openSearch}>Search current web sources ↗</button></div><div className="live-checklist"><b>Required output standard</b><span>✓ Retrieval date and applicable versions</span><span>✓ Official sources and citations</span><span>✓ Compatibility with current repository</span><span>✓ Security, performance and cost trade-offs</span><span>✓ Migration, rollback and open risks</span><span>✓ Clear separation: implemented / recommended / unverified</span></div></section>
