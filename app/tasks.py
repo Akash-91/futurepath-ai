@@ -7,7 +7,7 @@ from .db.session import SessionLocal
 from .education_persistence import ensure_education_persisted
 from .education_recovery import recover_education_from_text
 from .models.core import ProcessingJob, Resume
-from .models.career import CareerProfile, ResumeExtraction
+from .models.career import CareerProfile, Certification, Education, Experience, Project, ResumeExtraction, UserSkill
 from .resume_processing import deterministic_extract, extract_pdf_text, llm_extract, process_resume, persist_extraction
 from .storage import resume_storage
 
@@ -29,7 +29,24 @@ def process_resume_job(self, job_id: str):
             # anything the user has already confirmed.
             resume = db.get(Resume, job.resume_id) if job.resume_id else None
             profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == job.user_id))
-            if profile and profile.is_user_confirmed and resume:
+            confirmed_profile_has_content = bool(
+                profile
+                and profile.is_user_confirmed
+                and (
+                    profile.headline
+                    or profile.professional_summary
+                    or profile.current_location
+                    or db.scalar(select(Experience.id).where(Experience.user_id == job.user_id).limit(1))
+                    or db.scalar(select(Education.id).where(Education.user_id == job.user_id).limit(1))
+                    or db.scalar(select(Project.id).where(Project.user_id == job.user_id).limit(1))
+                    or db.scalar(select(Certification.id).where(Certification.user_id == job.user_id).limit(1))
+                    or db.scalar(select(UserSkill.id).where(UserSkill.user_id == job.user_id).limit(1))
+                )
+            )
+            if confirmed_profile_has_content and resume:
+                # Preserve a populated, user-confirmed profile. The extraction is
+                # retained for later review/import rather than silently replacing
+                # user-approved facts.
                 content = resume_storage.read(resume.storage_key)
                 text = extract_pdf_text(content)
                 data = llm_extract(text)
