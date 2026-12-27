@@ -5,7 +5,7 @@ import secrets
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import or_, select
@@ -193,6 +193,9 @@ async def upload_resume(request: Request, file: UploadFile = File(...), db: Sess
     if len(content) > settings.max_resume_size_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"Resume exceeds the {settings.max_resume_size_mb} MB limit.")
     checksum = sha256(content).hexdigest()
+    duplicate = db.scalar(select(Resume).where(Resume.user_id == user.id, Resume.checksum_sha256 == checksum))
+    if duplicate:
+        raise HTTPException(status_code=409, detail=f"This file is already in your Resume Library (resume id: {duplicate.id}).")
     resume_id = uuid4()
     storage_key = resume_storage.key_for(user.id, resume_id)
     resume = Resume(id=resume_id, user_id=user.id, original_filename=filename[:255], content_type=allowed_types[extension], file_size_bytes=len(content), storage_key=storage_key, checksum_sha256=checksum)
@@ -210,9 +213,63 @@ async def upload_resume(request: Request, file: UploadFile = File(...), db: Sess
 
 
 @app.get("/resumes", response_model=list[ResumeResponse])
-def list_resumes(request: Request, db: Session = Depends(get_db)):
+def list_resumes(request: Request, include_archived: bool = False, db: Session = Depends(get_db)):
     user = get_current_user(request, db)
-    return list(db.scalars(select(Resume).where(Resume.user_id == user.id).order_by(Resume.created_at.desc())).all())
+    query = select(Resume).where(Resume.user_id == user.id)
+    if not include_archived:
+        query = query.where(Resume.is_archived.is_(False))
+    return list(db.scalars(query.order_by(Resume.is_primary.desc(), Resume.created_at.desc())).all())
+
+
+@app.get("/resumes/{resume_id}/file")
+def download_resume(resume_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    resume = db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id))
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found.")
+    path = resume_storage.path_for(resume.storage_key)
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Resume file is unavailable.")
+    return FileResponse(path, media_type=resume.content_type, filename=resume.original_filename)
+
+
+@app.post("/resumes/{resume_id}/primary", response_model=ResumeResponse)
+def set_primary_resume(resume_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    resume = db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id, Resume.is_archived.is_(False)))
+    if not resume:
+        raise HTTPException(status_code=404, detail="Active resume not found.")
+    db.query(Resume).filter(Resume.user_id == user.id).update({Resume.is_primary: False}, synchronize_session=False)
+    resume.is_primary = True
+    db.commit()
+    db.refresh(resume)
+    return resume
+
+
+@app.post("/resumes/{resume_id}/archive", response_model=ResumeResponse)
+def archive_resume(resume_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    resume = db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id))
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found.")
+    resume.is_archived = True
+    resume.is_primary = False
+    db.commit()
+    db.refresh(resume)
+    return resume
+
+
+@app.delete("/resumes/{resume_id}", status_code=204)
+def delete_resume(resume_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    resume = db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id))
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found.")
+    storage_key = resume.storage_key
+    db.delete(resume)
+    db.commit()
+    resume_storage.delete(storage_key)
+    return Response(status_code=204)
 
 
 @app.get("/resumes/{resume_id}", response_model=ResumeResponse)
