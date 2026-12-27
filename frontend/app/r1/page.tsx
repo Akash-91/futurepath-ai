@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-
-const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
+import { apiFetch } from '../lib/api';
+import { EmptyState, ErrorState, LoadingState } from '../ui/PageStates';
 
 type Evidence = { id: string; filename: string };
 type Item = Record<string, any>;
@@ -20,7 +20,7 @@ export default function R1Page() {
   const [message, setMessage] = useState('');
 
   async function load() {
-    const response = await fetch(`${API}/r1/career-profile`, { credentials: 'include' });
+    const response = await apiFetch('/r1/career-profile');
     if (response.status === 401) { window.location.href = '/'; return; }
     if (!response.ok) throw new Error('Could not load R1 profile');
     setData(await response.json());
@@ -30,13 +30,13 @@ export default function R1Page() {
 
   async function confirm() {
     setConfirming(true); setMessage('');
-    const response = await fetch(`${API}/r1/career-profile/confirm`, { method: 'POST', credentials: 'include' });
+    const response = await apiFetch('/r1/career-profile/confirm', { method: 'POST' });
     if (!response.ok) { setMessage('Could not confirm the profile.'); setConfirming(false); return; }
     await load(); setMessage('Career profile confirmed. Future resume processing will not overwrite confirmed data.'); setConfirming(false);
   }
 
-  if (loading) return <main style={{ padding: 48 }}>Loading R1 career profile…</main>;
-  if (!data) return <main style={{ padding: 48 }}>Unable to load profile.</main>;
+  if (loading) return <LoadingState title="Loading career profile" description="Retrieving your confirmed career information and evidence." />;
+  if (!data) return <ErrorState title="Career profile unavailable" description={message || 'We could not load your profile.'} onRetry={() => { setLoading(true); load().catch(e => setMessage(e.message)).finally(() => setLoading(false)); }} />;
   const p = data.profile ?? {};
 
   return <main style={{ minHeight: '100vh', padding: '42px 24px', background: '#f7f5ef', color: '#17241f', fontFamily: 'Arial, sans-serif' }}>
@@ -54,9 +54,9 @@ export default function R1Page() {
         {message && <p style={{ marginBottom: 0 }}>{message}</p>}
       </section>
 
-      <section style={card}><h2>Experience</h2>{data.experiences.length ? data.experiences.map((x, i) => <article key={x.id ?? i} style={item}><h3 style={{ marginBottom: 5 }}>{x.job_title} · {x.company_name}</h3><p>{x.start_date || '?'} – {x.is_current ? 'Present' : (x.end_date || '?')}</p><p>{x.description}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No experience records extracted.</p>}</section>
+      <section style={card}><h2>Experience</h2>{data.experiences.length ? data.experiences.map((x, i) => <article key={x.id ?? i} style={item}><h3 style={{ marginBottom: 5 }}>{x.job_title} · {x.company_name}</h3><p>{x.start_date || '?'} – {x.is_current ? 'Present' : (x.end_date || '?')}</p><p>{x.description}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No experience yet" description="Experience entries will appear here after resume extraction or manual profile updates." />}</section>
 
-      <section style={card}><h2>Education</h2>{data.education.length ? data.education.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.qualification || 'Education'}</h3><p>{x.institution}</p><p>{x.start_date || '?'} – {x.end_date || '?'}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No education records extracted.</p>}</section>
+      <section style={card}><h2>Education</h2>{data.education.length ? data.education.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.qualification || 'Education'}</h3><p>{x.institution}</p><p>{x.start_date || '?'} – {x.end_date || '?'}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No education yet" description="Education entries will appear here after resume extraction or manual profile updates." />}</section>
 
       <section style={card}><h2>Skills <span style={{ fontSize: 14, fontWeight: 'normal' }}>({data.skills.length})</span></h2><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{data.skills.map((x, i) => <span key={x.id ?? i} title={x.evidence_notes || undefined} style={pill}>{x.name}{x.category ? ` · ${x.category}` : ''}</span>)}</div></section>
 
