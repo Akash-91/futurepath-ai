@@ -118,6 +118,15 @@ function TechnicalMasteryContent() {
   return <main className="mastery-shell">
     <header className="mastery-top"><a href="/architecture">← Behind the Scenes</a><span>FUTUREPATH AI · ENGINEERING MASTERY</span><a href="/architecture/learning-analytics">My learning analytics ↗</a><a href="/welcome">Career workspace ↗</a></header>
     <section className="mastery-hero"><div><p className="mastery-kicker">SENIOR ENGINEER → SOLUTION ARCHITECT</p><h1>Technical Mastery Library</h1><p>A deeply nested engineering handbook. Learn the internals, inspect how the concept applies to FuturePath, challenge the design, and practise senior-level interview answers.</p></div><div className="mastery-count"><strong>{allLessons.length}</strong><span>deep-dive lessons<br/>across {tracks.length} domains</span></div></section>
+    <section className="mastery-study-method" aria-label="How to use the Engineering Library">
+      <div><p className="mastery-kicker">A PRACTICAL STUDY METHOD</p><h2>Understand the mechanism. Trace it in FuturePath. Defend the decision.</h2><p>Each lesson follows the same learning standard. Use the domain tiles below to choose a subject, then work through the implementation evidence, examples, failure modes and interview questions.</p></div>
+      <div className="study-flow" aria-label="Study method">
+        <div><b>01</b><strong>Understand</strong><span>Build the mental model and identify the problem.</span></div><i>→</i>
+        <div><b>02</b><strong>Trace</strong><span>Follow the mechanism, data flow and code path.</span></div><i>→</i>
+        <div><b>03</b><strong>Apply</strong><span>Inspect FuturePath source, tests and design evidence.</span></div><i>→</i>
+        <div><b>04</b><strong>Defend</strong><span>Explain trade-offs, alternatives and failure modes.</span></div>
+      </div>
+    </section>
     <section className="mastery-domain-picker" aria-label="Engineering domains">
       <div className="mastery-domain-picker-head"><div><span>STUDY BY DOMAIN</span><h2>Choose an engineering area</h2></div><small>{tracks.length} learning domains</small></div>
       <div className="mastery-domain-grid">{tracks.map((t,i)=>{const count=t.chapters.reduce((n,c)=>n+c.lessons.length,0);return <button key={t.id} className={trackId===t.id?"mastery-domain-tile active":"mastery-domain-tile"} onClick={()=>selectLesson(t.id,t.chapters[0].id,t.chapters[0].lessons[0].id)}><span className="domain-index">{String(i+1).padStart(2,"0")}</span><b>{t.title.replace(/^\d+\s*[·.-]\s*/,"")}</b><small>{t.chapters.length} chapters · {count} lessons</small><span className="domain-open">Open lessons →</span></button>})}</div>
