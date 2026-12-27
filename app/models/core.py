@@ -30,6 +30,8 @@ class Resume(Base):
     file_size_bytes: Mapped[int | None] = mapped_column(Integer)
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
     checksum_sha256: Mapped[str | None] = mapped_column(String(64))
+    is_primary: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
