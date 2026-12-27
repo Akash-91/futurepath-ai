@@ -31,6 +31,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
   useEffect(() => {
     if (isPublicRoute) return;
     let active = true;
+    setSessionState("checking");
 
     fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
       .then(async response => {
