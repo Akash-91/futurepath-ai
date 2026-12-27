@@ -48,6 +48,8 @@ class ResumeResponse(BaseModel):
     content_type: str
     file_size_bytes: int | None
     checksum_sha256: str | None
+    is_primary: bool = False
+    is_archived: bool = False
     created_at: datetime
     model_config = {"from_attributes": True}
 
