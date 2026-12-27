@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import CareerCompanion from "./CareerCompanion";
+import "./authenticated-shell.css";
 import { usePathname } from "next/navigation";
 
 type CurrentUser = {
@@ -43,7 +45,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
     return () => { active = false; };
   }, [isWorkspaceRoute]);
 
-  if (!isWorkspaceRoute) return <>{children}</>;
+  if (!isWorkspaceRoute) return <>{children}<CareerCompanion /></>;
 
   async function signOut() {
     try {
@@ -112,6 +114,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
           </div>
         </header>
         <main className="fp-app-content">{children}</main>
+        <CareerCompanion />
       </div>
       {mobileNavOpen && <button className="fp-app-mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
     </div>
