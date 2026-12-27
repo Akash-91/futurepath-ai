@@ -1,25 +1,12 @@
 'use client';
 
 import { useEffect, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+import { apiJson } from "../lib/api";
 type User = { id: string; username: string; email?: string | null; is_active: boolean; auth_provider: string };
 type Profile = { headline?: string | null; professional_summary?: string | null; current_location?: string | null; preferred_locations?: string[] | null; preferred_work_modes?: string[] | null; target_roles?: string[] | null; years_experience?: number | null; is_open_to_opportunities: boolean };
 type R1Response = { profile?: Profile | null; confirmed?: boolean; experiences?: unknown[]; education?: unknown[]; projects?: unknown[]; certifications?: unknown[]; skills?: unknown[] };
 type Resume = { id: string; original_filename: string; file_size_bytes?: number | null; created_at: string };
 type Job = { id: string; resume_id: string; status: string; attempt_count: number; max_attempts: number; error_message?: string | null };
-
-async function apiJson(path: string, init?: RequestInit) {
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, { ...init, credentials: "include" });
-  } catch {
-    throw new Error(`Cannot reach the FuturePath API at ${API_BASE}. Make sure Docker Compose is running.`);
-  }
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.detail ?? `Request failed (${response.status})`);
-  return data;
-}
 
 export default function WelcomePage() {
   const [user, setUser] = useState<User | null>(null);
