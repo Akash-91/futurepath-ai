@@ -162,7 +162,6 @@ const statusLabel: Record<Status,string> = { implemented: "Implemented", partial
 const nav: {id:Section; label:string; icon:string; group:string}[] = [
   {id:"overview",label:"Architecture overview",icon:"◫",group:"Understand"},
   {id:"journey",label:"Product journey",icon:"✦",group:"Understand"},
-  {id:"academy",label:"Interview learning studio",icon:"◎",group:"Understand"},
   {id:"system",label:"System design · HLD / LLD",icon:"⌘",group:"Understand"},
   {id:"flow",label:"Resume processing flow",icon:"⇢",group:"Understand"},
   {id:"components",label:"Components",icon:"▦",group:"Explore"},
