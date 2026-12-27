@@ -417,3 +417,90 @@
 .arch-git-grid code,.arch-git-diagram code{background:#edf1f6;color:#244a78;border-radius:4px;padding:2px 4px;font-size:.92em}
 .arch-git-warning{background:#fff1eb;border-left:3px solid #d86d5c;padding:12px;border-radius:6px;color:#7a4035!important}
 @media(max-width:900px){.arch-git-grid{grid-template-columns:1fr}.arch-git-grid dl{grid-template-columns:1fr;gap:4px}.arch-git-grid dd{margin-bottom:10px}}
+
+
+/* BTS study readability v2 — body copy, not headings or decorative metadata. */
+.arch-content p:not(.arch-eyebrow),
+.arch-content li,
+.arch-content dd,
+.arch-content .arch-design-detail section p,
+.arch-content .arch-design-detail section li,
+.arch-content .arch-detail-section p,
+.arch-content .arch-detail-section li,
+.arch-content .arch-answer p,
+.arch-content .arch-adr-list details p,
+.arch-content .arch-lld-lead,
+.arch-content .arch-db-detail-list article p,
+.arch-content .arch-db-detail-list article li,
+.arch-content .arch-table-list article p,
+.arch-content .arch-api-list article>span:nth-child(3),
+.arch-content .arch-test-grid article p,
+.arch-content .arch-release-card p,
+.arch-content .arch-release-card li,
+.arch-content .arch-journey-columns li,
+.arch-content .arch-callout p,
+.arch-content .arch-flow-step p,
+.arch-content .arch-git-grid p,
+.arch-content .arch-git-grid li,
+.arch-content .arch-git-diagram p{
+  font-size:16px !important;
+  line-height:1.85 !important;
+}
+.arch-content details>summary,
+.arch-content .arch-interview-question summary{
+  font-size:16px !important;
+  line-height:1.65 !important;
+}
+.arch-content .arch-db-detail-list article h4,
+.arch-content .arch-detail-section h3,
+.arch-content .arch-design-detail section h3,
+.arch-content .arch-lld-example h4{
+  font-size:16px !important;
+  line-height:1.5 !important;
+}
+.arch-content .arch-db-detail-list article small,
+.arch-content .arch-table-list article small,
+.arch-content .arch-source,
+.arch-content .arch-eyebrow,
+.arch-content .arch-status,
+.arch-content .arch-flow-step small,
+.arch-content .arch-component-list small,
+.arch-content .arch-git-grid dt{
+  font-size:12px !important;
+  line-height:1.55 !important;
+}
+.arch-content .arch-lld-sections details{
+  padding:18px 20px !important;
+  margin-bottom:14px;
+}
+.arch-content .arch-db-detail-list{
+  gap:12px !important;
+}
+.arch-content .arch-db-detail-list article{
+  padding:18px !important;
+}
+.arch-lld-example{
+  margin:16px 0;
+  padding:19px 21px;
+  border:1px solid #d9e1eb;
+  border-left:4px solid #5278ad;
+  border-radius:11px;
+  background:#f7f9fc;
+}
+.arch-lld-example h4{margin:0 0 10px;color:#213e68}
+.arch-lld-example p{margin:8px 0;color:#46566c}
+.arch-lld-example pre{
+  overflow:auto;
+  padding:16px;
+  border-radius:9px;
+  background:#172b50;
+  color:#edf3ff;
+  font-size:14px;
+  line-height:1.8;
+}
+@media(max-width:760px){
+ .arch-content p:not(.arch-eyebrow),.arch-content li,.arch-content dd,
+ .arch-content .arch-lld-lead,.arch-content .arch-answer p{font-size:15px!important;line-height:1.8!important}
+ .arch-content .arch-lld-sections details{padding:15px!important}
+ .arch-lld-example{padding:15px}
+}
