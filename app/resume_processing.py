@@ -21,12 +21,26 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def extract_pdf_text(content: bytes) -> str:
+    """Extract PDF text using pypdf's layout mode before its plain-text fallback.
+
+    Layout mode retains more of the page's spatial structure for multi-column
+    resumes. It is not OCR and cannot reliably read image-only/scanned PDFs.
+    """
     import io
+
     reader = PdfReader(io.BytesIO(content))
-    pages = [page.extract_text() or "" for page in reader.pages]
-    text = "\n".join(pages).strip()
+    pages: list[str] = []
+    for page in reader.pages:
+        try:
+            page_text = page.extract_text(extraction_mode="layout") or ""
+        except (TypeError, ValueError):
+            page_text = page.extract_text() or ""
+        if not page_text.strip():
+            page_text = page.extract_text() or ""
+        pages.append(page_text)
+    text = "\n\n".join(pages).strip()
     if not text:
-        raise ValueError("PDF contains no extractable text")
+        raise ValueError("PDF contains no extractable text; this may be a scanned PDF requiring OCR")
     return text[:120000]
 
 
