@@ -1,8 +1,4 @@
-"""Multi-format resume text ingestion.
-
-PDF text extraction prefers layout mode; image-only pages are OCRed when Tesseract
-is installed. DOCX extraction preserves paragraph and table order.
-"""
+"""Multi-format resume text ingestion with layout-aware PDF and OCR fallback."""
 from __future__ import annotations
 
 import io
@@ -38,38 +34,31 @@ def _extract_docx(content: bytes) -> str:
 def _extract_pdf(content: bytes) -> str:
     reader = PdfReader(io.BytesIO(content))
     pages: list[str] = []
-    for page in reader.pages:
+    for index, page in enumerate(reader.pages):
         try:
             page_text = page.extract_text(extraction_mode="layout") or ""
         except (TypeError, ValueError):
             page_text = page.extract_text() or ""
         if len(page_text.strip()) < 40:
-            page_text = _ocr_page(page) or page_text
+            page_text = _ocr_pdf_page(content, index) or page_text
         pages.append(page_text)
     text = "\n\n".join(pages).strip()
     if not text:
-        raise ValueError("PDF contains no extractable text. OCR is unavailable or the document is blank.")
+        raise ValueError("PDF contains no extractable text. OCR dependencies may be unavailable.")
     return text[:120000]
 
 
-def _ocr_page(page) -> str:
-    """Render a scanned PDF page and OCR it; fail closed when OCR dependencies are absent."""
+def _ocr_pdf_page(content: bytes, page_index: int) -> str:
+    """OCR one page using PyMuPDF + Tesseract; return empty text if unavailable."""
     try:
-        import pytesseract
-        from pdf2image import convert_from_bytes
-        # pypdf does not expose a renderer; use PyMuPDF for reliable page rendering.
         import fitz
-    except ImportError:
-        return ""
-    try:
-        document = fitz.open(stream=page.get_contents().get_object().get_data(), filetype="pdf")
-    except Exception:
-        # The caller's PDF is not available here as raw bytes. OCR fallback is
-        # handled by the full-document renderer below when enabled.
-        return ""
-    try:
-        pix = document[0].get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+        import pytesseract
         from PIL import Image
-        return pytesseract.image_to_string(Image.open(io.BytesIO(pix.tobytes("png")))).strip()
-    except Exception:
+        document = fitz.open(stream=content, filetype="pdf")
+        page = document.load_page(page_index)
+        pixmap = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+        text = pytesseract.image_to_string(Image.open(io.BytesIO(pixmap.tobytes("png"))))
+        document.close()
+        return text.strip()
+    except (ImportError, RuntimeError, OSError, ValueError):
         return ""
