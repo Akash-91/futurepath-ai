@@ -29,6 +29,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const isPublicRoute = pathname === "/" || pathname === "/register";
+  const isImmersiveLearningRoute = pathname.startsWith("/architecture");
 
   useEffect(() => {
     if (isPublicRoute) return;
@@ -83,7 +84,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
   }
 
   return (
-    <div className="fp-app-shell">
+    <div className={"fp-app-shell" + (isImmersiveLearningRoute ? " is-immersive-learning" : "")}>
       <aside className={"fp-app-sidebar" + (mobileNavOpen ? " is-mobile-open" : "")}>
         <a className="fp-app-brand" href="/welcome" aria-label="FuturePath AI workspace">
           <span className="fp-app-brand-mark">F</span>
