@@ -16,6 +16,7 @@ type SessionState = "checking" | "authenticated" | "unavailable";
 const navigation = [
   { href: "/welcome", label: "Overview", icon: "⌂", match: (path: string) => path === "/welcome" },
   { href: "/r1", label: "Career profile", icon: "▤", match: (path: string) => path === "/r1" },
+  { href: "/resumes", label: "Resume Library", icon: "▣", match: (path: string) => path.startsWith("/resumes") },
   { href: "/target-roles", label: "Target roles", icon: "◎", match: (path: string) => path.startsWith("/target-roles") },
   { href: "/architecture/mastery", label: "Learning library", icon: "⌘", match: (path: string) => path.startsWith("/architecture/mastery") },
   { href: "/architecture", label: "Architecture Explorer", icon: "◇", match: (path: string) => path.startsWith("/architecture") && !path.startsWith("/architecture/mastery") },
