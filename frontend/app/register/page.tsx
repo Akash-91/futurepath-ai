@@ -1,8 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+import { apiFetch } from "../lib/api";
 
 export default function RegisterPage() {
   const [username, setUsername] = useState("");
@@ -35,7 +34,7 @@ export default function RegisterPage() {
 
     setBusy(true);
     try {
-      const response = await fetch(`${API_BASE}/auth/register`, {
+      const response = await apiFetch("/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
