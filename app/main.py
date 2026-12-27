@@ -19,7 +19,7 @@ from .models.core import User, Resume, ProcessingJob
 from .models.career import CareerProfile, ResumeExtraction
 from .schemas import CareerProfileRequest, CareerProfileResponse, ProcessingJobResponse, RegisterRequest, ResumeResponse, UserResponse
 from .security import create_access_token, decode_access_token, hash_password, verify_password
-from .storage import resume_storage
+from .storage import resume_storage\nfrom .document_ingestion import extract_document_text
 from .tasks import process_resume_job
 from .architecture_routes import router as architecture_router
 from .learning_routes import router as learning_router
@@ -192,7 +192,7 @@ async def upload_resume(request: Request, file: UploadFile = File(...), db: Sess
     checksum = sha256(content).hexdigest()
     resume_id = uuid4()
     storage_key = resume_storage.key_for(user.id, resume_id)
-    resume = Resume(id=resume_id, user_id=user.id, original_filename=Path(file.filename or "resume.pdf").name[:255], content_type="application/pdf", file_size_bytes=len(content), storage_key=storage_key, checksum_sha256=checksum)
+    resume = Resume(id=resume_id, user_id=user.id, original_filename=filename[:255], content_type=allowed_types[extension], file_size_bytes=len(content), storage_key=storage_key, checksum_sha256=checksum)
     db.add(resume); db.flush()
     job = ProcessingJob(user_id=user.id, resume_id=resume.id, job_type="resume_extraction", status="queued")
     db.add(job)
