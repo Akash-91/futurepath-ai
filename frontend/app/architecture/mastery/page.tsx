@@ -8,6 +8,7 @@ import ReadingCoach from "../tools/reading-coach";
 import { domains as nestedDomains } from "./catalog";
 import { advancedTracks } from "./advanced-tracks";
 import { foundationTracks } from "./foundation-tracks";
+import { implementationEvidence } from "./implementation-evidence";
 
 type Lesson = {
   id: string; title: string; depth: string; summary: string; why: string;
@@ -122,6 +123,19 @@ export default function TechnicalMasteryPage() {
           <div className="fp-reading-page" key="interview"><span className="fp-page-eyebrow">06 · INTERVIEW DEFENCE</span><h2>Senior-level questions</h2>{lesson.interview.map((item,i)=><details key={item.q}><summary><b>Q{i+1}</b>{item.q}</summary><p>{item.a}</p></details>)}</div>,
           <div className="fp-reading-page" key="practice"><span className="fp-page-eyebrow">07 · PRACTICE & REFERENCES</span><h2>Mastery drills</h2><ol>{lesson.drill.map(x=><li key={x}>{x}</li>)}</ol><h3>Official references</h3><div className="fp-page-sources">{lesson.sources.map(s=><a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label} ↗</a>)}</div></div>
         ]}/></ReadingCoach>
+        {(() => {
+          const evidenceKey = track.id === "python" ? "python" : track.id === "pytest" ? "pytest" : track.id === "git" ? "git" : track.id === "docker" ? "docker" : track.id === "postgres" ? "postgres" : track.id === "fastapi" ? "fastapi" : track.id === "redis" ? "redis" : track.id === "hld-lld" ? "hld-lld" : track.id === "security" || track.id === "authentication" ? "authentication" : null;
+          const evidence = evidenceKey ? implementationEvidence[evidenceKey] : undefined;
+          if (!evidence) return <section className="implementation-evidence"><p className="mastery-kicker">FUTUREPATH IMPLEMENTATION MAP</p><h2>Connect this lesson to our codebase</h2><p>This topic currently has no verified source map attached. Treat the lesson as conceptual until repository evidence is added; do not assume the product implements it.</p><span className="implementation-status conceptual">Conceptual / source mapping pending</span></section>;
+          const githubFile = (path:string) => path.startsWith("http") ? path : `https://github.com/Akash-91/futurepath-ai/blob/feature/architecture-explorer/${path}`;
+          return <section className="implementation-evidence">
+            <div className="implementation-evidence-head"><div><p className="mastery-kicker">FUTUREPATH IMPLEMENTATION MAP</p><h2>Where this exists in our product</h2><p>{evidence.summary}</p></div><span className={`implementation-status ${evidence.status}`}>{evidence.status.toUpperCase()}</span></div>
+            <h3>Source code & configuration</h3><div className="implementation-link-grid">{evidence.sourceFiles.map(item=><a key={item.path} href={githubFile(item.path)} target="_blank" rel="noreferrer"><b>{item.label}</b><code>{item.path}</code><span>{item.reason}</span></a>)}</div>
+            {evidence.architectureDocs.length>0 && <><h3>Architecture documents & decisions</h3><div className="implementation-link-grid">{evidence.architectureDocs.map(item=><a key={item.path} href={githubFile(item.path)} target="_blank" rel="noreferrer"><b>{item.label}</b><code>{item.path}</code></a>)}</div></>}
+            {evidence.testFiles.length>0 && <><h3>Tests & verification evidence</h3><div className="implementation-link-grid">{evidence.testFiles.map(item=><a key={item.path} href={githubFile(item.path)} target="_blank" rel="noreferrer"><b>{item.label}</b><code>{item.path}</code><span>{item.coverage}</span></a>)}</div></>}
+            <h3>Known limitations & evidence boundaries</h3><ul>{evidence.limitations.map(item=><li key={item}>{item}</li>)}</ul>
+          </section>;
+        })()}
         <nav className="lesson-next"><button onClick={()=>{const i=chapter.lessons.findIndex(x=>x.id===lesson.id);if(i>0)setLessonId(chapter.lessons[i-1].id);}}>← Previous lesson</button><button onClick={()=>{const i=chapter.lessons.findIndex(x=>x.id===lesson.id);if(i<chapter.lessons.length-1)setLessonId(chapter.lessons[i+1].id);}}>Next lesson →</button></nav>
       </div>
     </div>}
