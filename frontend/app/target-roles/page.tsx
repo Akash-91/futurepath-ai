@@ -25,7 +25,7 @@ export default function TargetRolesPage() {
 
   async function loadRoles() {
     await apiJson("/auth/me");
-    const data = await apiJson("/r2/target-roles");
+    const data = await apiJson<TargetRole[]>("/r2/target-roles");
     setRoles(data);
     if (!roleId && data.length) setRoleId(data[0].id);
   }
@@ -38,7 +38,7 @@ export default function TargetRolesPage() {
   async function createRole(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
-      const role = await apiJson("/r2/target-roles", {
+      const role = await apiJson<TargetRole>("/r2/target-roles", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, seniority }),
       });
@@ -55,7 +55,7 @@ export default function TargetRolesPage() {
     if (!roleId) { setError("Create or select a target role first."); return; }
     setBusy(true); setError(""); setNotice(""); setAssessment(null);
     try {
-      const result = await apiJson(`/r2/target-roles/${roleId}/sources`, {
+      const result = await apiJson<{requirements?: Requirement[]; requirement_count: number}>(`/r2/target-roles/${roleId}/sources`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source_text: sourceText, source_label: sourceLabel || "Pasted job description" }),
       });
@@ -69,7 +69,7 @@ export default function TargetRolesPage() {
     if (!roleId) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await apiJson(`/r2/target-roles/${roleId}/assessments`, { method: "POST" });
+      const result = await apiJson<Assessment>(`/r2/target-roles/${roleId}/assessments`, { method: "POST" });
       setAssessment(result);
       setNotice("Assessment saved. The score reflects known requirements only; unknown requirements are shown separately.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to create assessment."); }
