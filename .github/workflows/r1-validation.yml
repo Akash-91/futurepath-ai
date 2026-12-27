@@ -2,9 +2,9 @@ name: R1 validation
 
 on:
   push:
-    branches: [main, feature/architecture-explorer, feature/development-phase-1-2]
+    branches: [main]
   pull_request:
-    branches: [main, feature/architecture-explorer]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
