@@ -2,7 +2,7 @@ name: R1 validation
 
 on:
   push:
-    branches: [main, feature/architecture-explorer]
+    branches: [main, feature/architecture-explorer, feature/development-phase-1-2]
   pull_request:
     branches: [main, feature/architecture-explorer]
   workflow_dispatch:
@@ -28,6 +28,12 @@ jobs:
           POSTGRES_DB=futurepath
           POSTGRES_USER=futurepath
           EOF
+      - name: Validate frontend lint and production build
+        run: |
+          cd frontend
+          npm install --no-audit --no-fund
+          npm run lint
+          NEXT_PUBLIC_API_BASE_URL=/api npm run build
       - name: Build R1 test image
         run: docker compose build api frontend
       - name: Run backend unit tests (R1, R2 and learning analytics)
