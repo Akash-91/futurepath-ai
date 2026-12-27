@@ -172,3 +172,18 @@
 @media(max-width:1050px){.mastery-domain-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.mastery-domain-picker{padding:18px}.mastery-domain-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mastery-domain-tile{min-height:116px;padding:12px}.lesson-top-nav button{font-size:10px;padding:9px 8px}}
 @media(max-width:430px){.mastery-domain-grid{grid-template-columns:1fr}.lesson-top-nav{gap:6px}.lesson-top-nav span{font-size:9px}}
+
+
+/* One-time explanation of the library's learning approach */
+.mastery-study-method{padding:24px 5vw 26px;background:#f8f4eb;border-bottom:1px solid #ded5c7}
+.mastery-study-method>div:first-child{max-width:900px}
+.mastery-study-method h2{margin:5px 0 8px;font:800 clamp(19px,2vw,25px)/1.2 Manrope,sans-serif;color:#17385d}
+.mastery-study-method p:not(.mastery-kicker){margin:0;color:#69727b;font-size:13px;line-height:1.65}
+.mastery-study-method .study-flow{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:8px;margin-top:16px}
+.mastery-study-method .study-flow>div{min-height:74px;padding:10px 12px;border:1px solid #d9d0c4;border-radius:9px;background:#fffdf8}
+.mastery-study-method .study-flow b{display:block;color:#b66a5e;font-size:9px;margin-bottom:4px}
+.mastery-study-method .study-flow strong{display:block;color:#17385d;font-size:12px}
+.mastery-study-method .study-flow span{display:block;margin-top:4px;color:#77818b;font-size:10px;line-height:1.4}
+.mastery-study-method .study-flow i{text-align:center;color:#8b8b83;font-style:normal}
+@media(max-width:760px){.mastery-study-method .study-flow{grid-template-columns:1fr 18px 1fr;}.mastery-study-method .study-flow>i:nth-of-type(2){display:none}.mastery-study-method .study-flow>div:nth-of-type(3){grid-column:1}.mastery-study-method .study-flow>i:nth-of-type(3){grid-column:2}.mastery-study-method .study-flow>div:nth-of-type(4){grid-column:3}}
+@media(max-width:460px){.mastery-study-method .study-flow{display:flex;flex-direction:column;align-items:stretch}.mastery-study-method .study-flow>i{transform:rotate(90deg)}}
