@@ -36,7 +36,7 @@ export default function WelcomePage() {
         try { return [resume.id, await apiJson<Job | null>(`/resumes/${resume.id}/processing-job`)] as const; }
         catch { return [resume.id, null] as const; }
       }));
-      setJobs(Object.fromEntries(entries.filter(([, job]) => job)));
+      setJobs(entries.reduce<Record<string, Job>>((acc, [resumeId, job]) => { if (job) acc[resumeId] = job; return acc; }, {}));
     } catch (error) {
       setPageError(error instanceof Error ? error.message : "Unable to load your career workspace.");
     }
@@ -54,7 +54,7 @@ export default function WelcomePage() {
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setSaved(false);
     try {
-      const result = await apiJson("/r1/career-profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile }) });
+      const result = await apiJson<{ confirmed?: boolean }>("/r1/career-profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile }) });
       setConfirmed(Boolean(result.confirmed));
       setSaved(true);
       await loadData();
@@ -66,7 +66,7 @@ export default function WelcomePage() {
     setConfirming(true);
     setPageError("");
     try {
-      const result = await apiJson("/r1/career-profile/confirm", { method: "POST" });
+      const result = await apiJson<{ confirmed?: boolean }>("/r1/career-profile/confirm", { method: "POST" });
       setConfirmed(Boolean(result.confirmed));
       await loadData();
     } catch (error) {
