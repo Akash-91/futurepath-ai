@@ -26,7 +26,7 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   return response;
 }
 
-export async function apiJson<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+export async function apiJson<T = any>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await apiFetch(path, init);
   const data = await response.json().catch(() => null);
   if (!response.ok) {
