@@ -182,8 +182,11 @@ def upsert_career_profile(payload: CareerProfileRequest, request: Request, db: S
 @app.post("/resumes", response_model=ResumeResponse, status_code=202)
 async def upload_resume(request: Request, file: UploadFile = File(...), db: Session = Depends(get_db)):
     user = get_current_user(request, db)
-    if file.content_type != "application/pdf" or not (file.filename or "").lower().endswith(".pdf"):
-        raise HTTPException(status_code=415, detail="Only PDF resumes are supported.")
+    filename = Path(file.filename or "resume.pdf").name
+    extension = Path(filename).suffix.lower()
+    allowed_types = {".pdf": "application/pdf", ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
+    if extension not in allowed_types or file.content_type not in {allowed_types[extension], "application/octet-stream"}:
+        raise HTTPException(status_code=415, detail="Only PDF and DOCX resumes are supported.")
     content = await file.read(settings.max_resume_size_mb * 1024 * 1024 + 1)
     if not content:
         raise HTTPException(status_code=400, detail="Resume file is empty.")
