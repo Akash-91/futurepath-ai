@@ -328,8 +328,17 @@ def persist_extraction(db: Session, resume: Resume, data: dict[str, Any]) -> Non
     profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user_id))
     if not profile:
         profile = CareerProfile(user_id=user_id); db.add(profile); db.flush()
-    if data.get("headline"): profile.headline = str(data["headline"])[:200]
-    if data.get("summary"): profile.professional_summary = str(data["summary"])
+    if data.get("headline") and not profile.is_user_confirmed:
+        profile.headline = str(data["headline"])[:200]
+    if data.get("summary") and not profile.is_user_confirmed:
+        profile.professional_summary = str(data["summary"])
+    if data.get("current_location") and not profile.is_user_confirmed:
+        profile.current_location = str(data["current_location"])[:160]
+    if data.get("years_experience") is not None and not profile.is_user_confirmed:
+        try:
+            profile.years_experience = max(0, float(data["years_experience"]))
+        except (TypeError, ValueError):
+            pass
 
     db.execute(delete(Experience).where(Experience.source_resume_id == resume.id))
     db.execute(delete(Education).where(Education.source_resume_id == resume.id))
@@ -389,7 +398,15 @@ def persist_extraction(db: Session, resume: Resume, data: dict[str, Any]) -> Non
             skill = Skill(name=name[:120], normalized_name=normalized[:120], category=item.get("category")); db.add(skill); db.flush()
         existing = db.scalar(select(UserSkill).where(UserSkill.user_id == user_id, UserSkill.skill_id == skill.id))
         if existing:
-            existing.proficiency_level = item.get("proficiency_level"); existing.years_experience = item.get("years_experience"); existing.evidence_notes = item.get("evidence_notes"); existing.source_resume_id = resume.id
+            if not existing.is_user_confirmed:
+                existing.proficiency_level = item.get("proficiency_level")
+                existing.years_experience = item.get("years_experience")
+                existing.last_used_date = _date(item.get("last_used_date"))
+                existing.evidence_notes = item.get("evidence_notes")
+                # Keep the first source reference until multi-source evidence
+                # is represented explicitly in the data model.
+                if existing.source_resume_id is None:
+                    existing.source_resume_id = resume.id
         else:
             db.add(UserSkill(user_id=user_id, skill_id=skill.id, proficiency_level=item.get("proficiency_level"), years_experience=item.get("years_experience"), last_used_date=_date(item.get("last_used_date")), evidence_notes=item.get("evidence_notes"), source_resume_id=resume.id))
 
