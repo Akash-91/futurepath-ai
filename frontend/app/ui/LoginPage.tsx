@@ -1,8 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+import { apiFetch } from "../lib/api";
 
 export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
@@ -19,7 +18,7 @@ export default function LoginPage() {
       const body = new URLSearchParams();
       body.set("username", identifier);
       body.set("password", password);
-      const response = await fetch(`${API_BASE}/auth/login`, {
+      const response = await apiFetch("/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         credentials: "include",
@@ -36,7 +35,7 @@ export default function LoginPage() {
   }
 
   function handleGoogleSSO() {
-    window.location.href = `${API_BASE}/auth/google/login`;
+    window.location.href = "/api/auth/google/login";
   }
 
   return (
