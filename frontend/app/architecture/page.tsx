@@ -7,7 +7,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000"
 const SOURCE = "https://github.com/Akash-91/futurepath-ai/blob/feature/architecture-explorer/";
 
 type Status = "implemented" | "partial" | "planned" | "unverified";
-type Section = "overview" | "journey" | "academy" | "system" | "flow" | "components" | "database" | "apis" | "testing" | "decisions" | "traces";
+type Section = "overview" | "journey" | "academy" | "git" | "system" | "flow" | "components" | "database" | "apis" | "testing" | "decisions" | "traces";
 type ComponentInfo = {
   id: string; name: string; category: string; status: Status; summary: string; responsibility: string;
   why: string; communication: string[]; files: string[]; apis: string[]; tables: string[];
@@ -163,6 +163,7 @@ const nav: {id:Section; label:string; icon:string; group:string}[] = [
   {id:"overview",label:"Architecture overview",icon:"◫",group:"Understand"},
   {id:"journey",label:"Product journey",icon:"✦",group:"Understand"},
   {id:"academy",label:"Interview learning studio",icon:"◎",group:"Understand"},
+  {id:"git",label:"Git & version control",icon:"⑂",group:"Engineering"},
   {id:"system",label:"System design · HLD / LLD",icon:"⌘",group:"Understand"},
   {id:"flow",label:"Resume processing flow",icon:"⇢",group:"Understand"},
   {id:"components",label:"Components",icon:"▦",group:"Explore"},
@@ -217,6 +218,63 @@ export default function ArchitectureExplorerPage() {
     <section className="arch-main">
       <header className="arch-topbar"><div><span className="arch-breadcrumb">FUTUREPATH AI</span><span className="arch-breadcrumb-sep">/</span><strong>Behind the Scenes</strong></div><a className="arch-topbar-library" href="/architecture/mastery"><span>✧</span> Open Engineering Library <b>↗</b></a><label className="arch-search"><span>⌕</span><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search components, files, APIs, tables..." aria-label="Search architecture"/></label></header>
       <div className="arch-content" key={section} aria-live="polite">
+        {section==="git" && <><div className="arch-page-heading"><div><p className="arch-eyebrow">ENGINEERING FUNDAMENTALS · VERSION CONTROL</p><h1>Git & version-control engineering</h1><p>Understand the repository model, daily commands, branch synchronization and safe recovery. These examples use the FuturePath feature branch workflow.</p></div><StatusPill status="implemented"/></div>
+          <div className="arch-callout"><strong>The mental model</strong><p>Git has four important local areas: working tree, staging index, local repository and remote-tracking references. GitHub is a remote copy; your local branch does not automatically move when GitHub changes.</p></div>
+          <div className="arch-git-diagram"><h2>1 · The Git data flow</h2><pre>{`WORKING TREE          INDEX              LOCAL REPOSITORY          REMOTE
+(edit files)  --add--> (stage) --commit--> (commits / branches) --push--> GitHub
+     ^                   |                         |
+     |---- restore ----- |                         |---- fetch ---- origin/*
+                         |                         |                 |
+                   diff --cached              merge / rebase <------+
+`}</pre><p><b>Key:</b> <code>git add</code> stages; <code>git commit</code> records locally; <code>git push</code> publishes; <code>git fetch</code> downloads remote history; merge/rebase integrates it.</p></div>
+          <div className="arch-git-grid">
+            <article><h2>2 · Everyday command reference</h2><dl>
+              <dt>Inspect state</dt><dd><code>git status</code> · <code>git status -sb</code> · <code>git branch --show-current</code> · <code>git branch -vv</code></dd>
+              <dt>Review changes</dt><dd><code>git diff</code> (unstaged) · <code>git diff --cached</code> (staged) · <code>git show HEAD</code></dd>
+              <dt>Stage and commit</dt><dd><code>git add path</code> · <code>git add -p</code> · <code>git commit -m "message"</code></dd>
+              <dt>Remote sync</dt><dd><code>git fetch origin</code> · <code>git pull --ff-only</code> · <code>git push</code></dd>
+              <dt>Branch work</dt><dd><code>git switch -c feature/name</code> · <code>git switch branch</code> · <code>git branch -d name</code></dd>
+              <dt>History</dt><dd><code>git log --oneline --graph --decorate --all</code> · <code>git blame file</code> · <code>git reflog</code></dd>
+              <dt>Temporary work</dt><dd><code>git stash push -m "message"</code> · <code>git stash list</code> · <code>git stash pop</code></dd>
+              <dt>Undo safely</dt><dd><code>git restore file</code> · <code>git restore --staged file</code> · <code>git revert COMMIT</code></dd>
+              <dt>Advanced</dt><dd><code>git cherry-pick COMMIT</code> · <code>git tag -a v1.0.0</code> · <code>git bisect start</code></dd>
+            </dl></article>
+            <article><h2>3 · pull vs fetch vs pull --ff-only</h2><p><b>fetch</b> downloads commits and updates <code>origin/branch</code>; it does not integrate into your current branch or alter your working files.</p><p><b>pull</b> is fetch plus integration. The integration strategy can be merge, rebase or fast-forward depending on configuration/options.</p><p><b>pull --ff-only</b> updates only if the current local tip is an ancestor of the remote tip. It refuses to create a merge commit and refuses diverged history.</p><pre>{`BEHIND — fast-forward works
+A---B---C  origin/feature
+^
+local
+
+After --ff-only:
+A---B---C  local + origin/feature
+
+DIVERGED — fast-forward is impossible
+      L  local
+     /
+A---+
+     \\
+      R  origin/feature
+
+Merge:  L and R become parents of M.
+Rebase: replay L as L' on top of R (new commit ID).`}</pre></article>
+            <article><h2>4 · What ahead, behind and diverged mean</h2><ul><li><b>Up to date:</b> local and upstream point to the same commit.</li><li><b>Ahead by N:</b> local has N commits not on upstream; push may publish them.</li><li><b>Behind by N:</b> upstream has N commits absent locally; fast-forward may be possible.</li><li><b>Diverged:</b> both sides have unique commits; inspect the graph and choose merge or rebase.</li></ul><p>Use <code>git fetch</code> before trusting ahead/behind status because it refreshes remote-tracking refs.</p></article>
+            <article><h2>5 · Merge or rebase?</h2><p><b>Merge</b> preserves both histories and may create a merge commit. It is usually the safer choice for shared branch history.</p><p><b>Rebase</b> replays commits on a new base, producing a linear history but new commit IDs. Prefer it for private/unpublished work, not commits teammates already depend on.</p><p>Never use <code>--force</code> casually. If rewriting your own published branch is explicitly agreed, use <code>--force-with-lease</code>.</p></article>
+            <article><h2>6 · Recovery and destructive commands</h2><ul><li><code>git restore file</code> discards unstaged edits to that tracked file.</li><li><code>git restore --staged file</code> unstages but keeps working-tree edits.</li><li><code>git revert COMMIT</code> creates a new commit that reverses a prior commit.</li><li><code>git reset --soft|--mixed|--hard</code> moves the current branch; hard also overwrites tracked working tree/index state.</li><li><code>git clean -fd</code> deletes untracked files/directories. Preview with <code>git clean -fdn</code>; never run casually.</li><li><code>git reflog</code> helps locate previous HEAD positions after accidental movement.</li></ul><p className="arch-git-warning">For FuturePath, never use <code>git clean</code>, <code>git reset --hard</code> or <code>docker compose down -v</code> just to make the workspace look clean. Preserve <code>backups/</code> and database volumes.</p></article>
+            <article><h2>7 · FuturePath safe update workflow</h2><pre>{`cd D:\\LifeJourneyAI\\futurepath-ai
+git status
+git branch --show-current
+git fetch origin
+git status -sb
+git log --oneline --graph --decorate --all -12
+# If only behind:
+git pull --ff-only origin feature/architecture-explorer
+# Rebuild changed frontend source:
+docker compose build frontend
+docker compose up -d
+docker compose ps`}</pre><p>If status shows divergence, stop. Inspect both commit lines, preserve local work with a backup branch, then decide merge/rebase. Do not blindly pull or reset.</p></article>
+          </div>
+          <section className="arch-interview-studio"><div className="arch-interview-heading"><div><p className="arch-eyebrow">INTERVIEW DEFENCE</p><h3>Explain Git synchronization in a senior-engineer interview</h3></div><span className="arch-interview-badge">MODEL ANSWER</span></div><details className="arch-interview-question" open><summary><span>01</span> Why did git pull --ff-only fail when the local and remote branches diverged?</summary><div className="arch-answer"><strong>Model answer</strong><p>A fast-forward is possible only when the current local tip is an ancestor of the upstream tip. Divergence means both branches contain commits the other does not. Git cannot move one pointer forward without integrating histories. I fetch, inspect the graph, preserve a backup reference, then merge shared work or rebase only private commits. I avoid destructive reset because it can discard local work.</p></div></details><details className="arch-interview-question"><summary><span>02</span> Does git fetch change my current files?</summary><div className="arch-answer"><strong>Model answer</strong><p>No. Fetch downloads objects and updates remote-tracking references such as origin/feature/x. It does not move the checked-out local branch, merge commits or rewrite the working tree. I can inspect the fetched graph and choose an integration strategy afterward.</p></div></details><details className="arch-interview-question"><summary><span>03</span> How would you undo a bad commit on a shared branch?</summary><div className="arch-answer"><strong>Model answer</strong><p>I normally use git revert, which creates a new commit that reverses the change while preserving shared history. I use reset for local history editing when the commits are not shared and the consequences are understood. For a pushed shared branch, rewriting history can disrupt collaborators.</p></div></details></section>
+          <div className="arch-source-list"><SourceLink path="README.md"/><SourceLink path=".gitignore"/><SourceLink path=".github/workflows/r1-validation.yml"/></div>
+        </>}
         {section==="journey" && <><div className="arch-page-heading"><div><p className="arch-eyebrow">PRODUCT HISTORY · DECISIONS · LEARNINGS</p><h1>The FuturePath journey</h1><p>A living engineering diary of what we set out to build, what is in the product today, what we learned, and what we deliberately deferred.</p></div><StatusPill status="partial"/></div>
           <div className="arch-callout"><strong>How to read this chapter</strong><p><b>Built</b> means represented in the current repository. <b>Decision</b> captures a documented design choice. <b>Next</b> is a proposal or planned enhancement, not a delivered capability. This timeline is a curated project history, not an automatically generated Git audit log.</p></div>
           <div className="arch-journey-stats"><div><strong>R1</strong><span>Career profile foundation</span></div><div><strong>R2</strong><span>Target-role intelligence</span></div><div><strong>Now</strong><span>Architecture learning layer</span></div></div>
