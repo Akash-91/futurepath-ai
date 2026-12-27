@@ -50,3 +50,13 @@ def test_validate_extraction_rejects_empty_result():
         assert "no usable career information" in str(exc)
     else:
         raise AssertionError("Expected empty extraction to be rejected")
+
+
+
+def test_all_extracted_fact_types_include_evidence_and_confidence():
+    schema = _career_extraction_schema()
+    for field in ("experiences", "education", "skills", "projects", "certifications"):
+        item_schema = schema["properties"][field]["items"]
+        assert "evidence" in item_schema["properties"]
+        assert "confidence" in item_schema["properties"]
+        assert set(item_schema["required"]) == set(item_schema["properties"])
