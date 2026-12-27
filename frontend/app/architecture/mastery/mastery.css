@@ -97,3 +97,51 @@
 .implementation-link-grid code{font-size:.78rem;overflow-wrap:anywhere;color:#376fa5}
 .implementation-link-grid span{font-size:.9rem;line-height:1.55;color:#526174}
 @media(max-width:700px){.implementation-evidence-head{flex-direction:column}.implementation-link-grid{grid-template-columns:1fr}}
+
+
+/* Focused study workspace: remove oversized repeated book framing. */
+.mastery-hero{padding:28px 5vw 24px;align-items:center}
+.mastery-hero h1{font-size:clamp(28px,3.4vw,42px);margin:7px 0}
+.mastery-hero p:not(.mastery-kicker){font-size:14px;max-width:720px}
+.mastery-count strong{font-size:38px}
+.mastery-layout{padding-top:20px;gap:20px}
+.mastery-tree{top:12px;padding:12px}
+.mastery-tree-head{padding-bottom:9px}
+.mastery-lesson{padding:22px 28px}
+.mastery-breadcrumb{font-size:11px;margin-bottom:10px}
+.mastery-reading-heading{padding:0 0 14px}
+.mastery-reading-heading h2{font-size:clamp(22px,2.4vw,30px);margin:7px 0}
+.mastery-reading-heading p{font-size:14px}
+.study-lesson{background:#fffaF2;border:1px solid #e1d8cb;border-radius:16px;padding:clamp(18px,2.5vw,32px);color:#35475a}
+.study-context{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.study-context span{font-size:10px;font-weight:800;letter-spacing:.7px;color:#8a665d;background:#f5e8e1;border-radius:20px;padding:5px 9px}
+.study-title{border-bottom:1px solid #e7dfd4;padding-bottom:17px}
+.study-title h2{font:800 clamp(23px,2.7vw,34px)/1.16 Manrope,sans-serif;letter-spacing:-.6px;color:#17385d;margin:0 0 9px}
+.study-title p{font-size:15px;line-height:1.75;color:#526174;max-width:950px;margin:0}
+.study-section{padding:19px 0;border-bottom:1px solid #ebe3d8}
+.study-section h3,.study-questions h3,.study-sources h3{font:800 17px Manrope,sans-serif;color:#17385d;margin:0 0 11px}
+.study-section p,.study-section li{font-size:14px;line-height:1.85;color:#465667}
+.study-section ul,.study-section ol{padding-left:22px;margin:0}
+.study-section li{padding:0 0 9px 3px}
+.study-product{background:#f0f3f1;margin:0 -12px;padding:19px 12px;border-radius:10px}
+.study-risks{background:#fbf1ed;margin:0 -12px;padding:19px 12px;border-radius:10px}
+.study-flow{display:flex;align-items:stretch;gap:8px;margin-top:16px;flex-wrap:wrap}
+.study-flow>div{flex:1 1 130px;display:grid;gap:5px;padding:12px;border:1px solid #dcd5c9;border-radius:10px;background:#fffdf8}
+.study-flow b{font-size:10px;color:#d86d5c}
+.study-flow strong{font:700 13px Manrope;color:#17385d}
+.study-flow span{font-size:12px;line-height:1.5;color:#687482}
+.study-flow i{align-self:center;color:#8a867e;font-style:normal}
+.study-questions{padding:24px 0 10px}
+.study-questions-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:12px}
+.study-questions-head>div>span{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#d86d5c}
+.study-questions-head h3{font-size:21px;margin:5px 0}
+.study-questions-head p{font-size:12px;color:#687482;margin:0}
+.study-questions-head button{border:1px solid #cfc5b7;border-radius:8px;background:#fffdf8;color:#376fa5;padding:9px 12px;font-weight:700;cursor:pointer}
+.study-questions details{border:1px solid #e4dacd;border-radius:10px;margin:9px 0;background:#fffdf8}
+.study-questions summary{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:13px 15px;font-size:14px;line-height:1.6;font-weight:700;color:#2d4055;list-style:none}
+.study-questions summary::-webkit-details-marker{display:none}
+.study-questions summary b{color:#d86d5c;font-size:11px;min-width:22px}
+.study-questions details p{padding:0 18px 16px 49px;margin:0;font-size:14px;line-height:1.85;color:#526170}
+.study-sources{padding:20px 0 4px}
+.study-sources a{display:inline-block;margin:4px 8px 4px 0;padding:8px 10px;border:1px solid #dcd2c2;border-radius:8px;color:#376fa5;text-decoration:none;font-size:12px;font-weight:700}
+@media(max-width:700px){.mastery-hero{padding:26px 20px}.mastery-layout{padding:14px 12px}.study-lesson{padding:18px}.study-questions-head{align-items:flex-start;flex-direction:column}.study-flow i{display:none}.study-title h2{font-size:24px}}
