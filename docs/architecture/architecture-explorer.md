@@ -658,3 +658,177 @@ The workflow file and test scripts were inspected as source. This documentation 
 | PF-05 Quality/release pipeline | Workflow and test scripts configured | Yes, by design | No current final-head result inspected | No |
 
 **Interpretation:** “Implemented in source” means the code/configuration exists. “Automated verification configured” means the workflow contains the check. Neither means the final head commit passed. Manual acceptance remains a separate release gate.
+
+
+---
+
+# R1 — Universal Resume Intelligence: implementation deep dive
+
+**Source branch:** `feature/development-phase-1-2`  
+**UI entry:** Behind the Scenes → **R1 · Resume intelligence**  
+**Evidence rule:** statuses below describe source implementation, not a claim that the latest branch has passed CI or has been deployed locally.
+
+## Capability status at a glance
+
+| Capability | Source status | Exact boundary |
+|---|---|---|
+| PDF upload | Implemented | Extension/MIME, empty, configured size and per-user SHA-256 duplicate checks |
+| DOCX upload | Implemented | python-docx paragraph and table extraction |
+| OCR for scanned PDF pages | Partial | Best-effort PyMuPDF render + Tesseract fallback; unavailable dependencies return no OCR text |
+| Private file storage | Implemented | Local filesystem under configured root; user/resume key and path containment |
+| Resume Library | Implemented | List, metadata read, file download, archive, delete, primary selection |
+| OpenAI structured extraction | Implemented when configured | Chat Completions JSON Schema; configured model defaults to gpt-4o-mini |
+| Deterministic fallback | Implemented | Used when API key is absent; fixed heading/date patterns limit recall |
+| Evidence snippets/confidence | Implemented in extraction JSON | Not a dedicated relational evidence table |
+| Source-resume association | Implemented | Normalized records use nullable `source_resume_id` |
+| Multi-resume safe preservation | Implemented | New extraction is retained without overwriting a populated confirmed profile |
+| Automatic semantic merge/conflict engine | Not implemented | No canonical fact resolution or many-to-many evidence graph |
+| User review/edit/confirm | Implemented | Profile-level edit and explicit confirmation |
+| Per-fact accept/reject inbox | Not implemented | No independent accept/reject action for every extracted fact |
+| Extraction version history UI | Not implemented | Worker uses `r1-v1`; uniqueness is per resume/version |
+| R2 consumption | Implemented | R2 assessment uses confirmed R1 profile snapshot |
+| Stage-level observability | Partial | Job-level state/errors/timestamps only; no append-only event timeline |
+
+## 1. Ingestion boundary and upload contract
+
+The upload endpoint is `POST /resumes` in `app/main.py`. It authenticates the user before processing the file. The original filename is reduced to its basename, extension is checked against PDF/DOCX, and content type must match the extension or be `application/octet-stream`.
+
+The configured limit is `max_resume_size_mb` (default 10 MB). The endpoint reads at most limit + 1 bytes, rejects empty files (400), oversized files (413), unsupported/mismatched types (415), and duplicate content for the same user (409). SHA-256 is calculated over the uploaded bytes; duplicate detection is exact-byte equality, not semantic or fuzzy similarity.
+
+The API creates a UUID resume ID and storage key in the form `user_id/resume_id.pdf` (the suffix is currently hard-coded by `ResumeStorage.key_for`, even though DOCX uploads are accepted; the key is an opaque storage key, while the database retains the correct content type). Metadata and a queued `ProcessingJob` are written in the same DB transaction. The file is saved before commit; on storage/commit failure the transaction rolls back and the file is deleted. The Celery task is dispatched after commit. A broker dispatch failure after commit can therefore leave a queued job without a successfully dispatched message; an outbox/reconciliation mechanism is a production improvement.
+
+Every read/action is scoped by both resource ID and authenticated user ID. `ResumeStorage.path_for` resolves the path and rejects keys escaping the configured root. This is path containment, not encryption-at-rest or managed object-storage security.
+
+## 2. Resume Library API and behavior
+
+| Method | Endpoint | Behavior |
+|---|---|---|
+| POST | `/resumes` | Validate, checksum, persist and enqueue |
+| GET | `/resumes` | List active resumes; `include_archived=true` includes archived |
+| GET | `/resumes/{resume_id}` | Read owned metadata |
+| GET | `/resumes/{resume_id}/file` | Download owned original file |
+| POST | `/resumes/{resume_id}/primary` | Set one active resume as primary for the user |
+| POST | `/resumes/{resume_id}/archive` | Mark archived and clear primary flag |
+| DELETE | `/resumes/{resume_id}` | Delete DB record then stored file |
+| GET | `/resumes/{resume_id}/processing-job` | Latest job for owned resume |
+| GET | `/processing-jobs/{job_id}` | Read owned job status |
+| POST | `/processing-jobs/{job_id}/retry` | Requeue failed/cancelled job |
+
+The backend exposes a file download route, not a distinct preview API. The frontend's upload surface has historically emphasized PDF; the backend ingestion contract accepts both PDF and DOCX. Do not infer DOCX UI support from backend acceptance alone without checking the active upload input's accept attribute.
+
+Deletion commits the database deletion before deleting the file. A filesystem deletion failure can leave an orphaned file; a cleanup/reconciliation job is a future hardening item. The current storage is local filesystem storage and must be mounted durably/shared by API and worker containers; it is not S3/Azure Blob.
+
+## 3. Text extraction, layout and OCR
+
+`app/document_ingestion.py` dispatches by filename suffix/content type:
+
+- DOCX: python-docx reads non-empty paragraphs and table rows; table cells are joined with separators. The result is bounded to 120,000 characters.
+- PDF: pypdf extracts page text with `extraction_mode="layout"`, falling back to ordinary `extract_text()` for compatibility.
+- OCR fallback: if a page yields fewer than 40 characters, the code attempts PyMuPDF rendering at 2× and Tesseract OCR for that page.
+- OCR exceptions/import/runtime failures return an empty OCR result; original extracted page text is retained as fallback. The combined document is bounded to 120,000 characters.
+
+This is best-effort OCR, not a guaranteed scanned-document service. There is no persisted OCR confidence, language selection, page-level OCR audit, quality threshold or user correction UI. Layout mode helps preserve spatial reading order but cannot perfectly reconstruct arbitrary multi-column or graphical layouts.
+
+## 4. AI extraction strategy
+
+`app/resume_processing.py` builds a strict JSON Schema with `additionalProperties: false`. It covers:
+
+- headline, summary, current location and years of experience;
+- employment records, dates, current role, descriptions and achievements;
+- education, qualifications, fields of study and dates;
+- skills, category, proficiency, experience duration and last-used date;
+- projects, technologies and URLs;
+- certifications, issuer, credential identifiers and dates.
+
+When `openai_api_key` is configured, the backend sends the extracted text to `https://api.openai.com/v1/chat/completions`, using `settings.openai_model` (default `gpt-4o-mini`), temperature 0 and strict JSON Schema response format. The system prompt requests semantic section recognition, employment/date/description association, evidence snippets and 0–1 confidence, and explicitly prohibits invented facts.
+
+The model's schema compliance constrains output shape; it does not prove factual correctness. The backend parses JSON and validates that expected collections are arrays, drops non-object collection members, trims scalar text and rejects an extraction with no usable career content. This is structural validation, not a complete domain-level truth validator.
+
+If no OpenAI API key is configured, `deterministic_extract` is selected. It recognizes a fixed set of headings and month/year date patterns. It is reproducible and low-cost but has lower recall on unusual headings, complex layouts and non-standard date formats. A provider timeout, quota/HTTP error, invalid JSON or validation failure is not automatically converted to deterministic output; it enters the task error/retry path.
+
+## 5. Evidence and provenance model
+
+Each extraction is persisted in `resume_extractions` with `resume_id`, `extractor_version`, status, JSONB `extracted_data`, error details and timestamps. A unique constraint enforces one record for each resume/extractor-version pair. The current worker uses `r1-v1`.
+
+Extracted fact objects can contain `evidence` and `confidence`. Normalized career entities also retain `source_resume_id` where the model supports it: experiences, education, projects, certifications and user skills. The R1 profile response resolves those resume IDs to a user-owned filename/source map.
+
+There is no separate normalized `evidence` table in the inspected model set, and no many-to-many table connecting one canonical career fact to multiple supporting resumes. Therefore provenance today is per extraction JSON and a single source-resume reference per normalized row. It is not a full provenance graph.
+
+The `skills` table canonicalizes names using lowercase plus whitespace normalization and a unique normalized-name constraint. It does not implement broad semantic synonym/entity resolution (for example, automatically equating all variants of a technology name).
+
+## 6. Review, corrections and confirmation
+
+The R1 API returns the profile, experiences, education, projects, certifications, skills and a source-resume evidence map. Users can save corrections through `PUT /r1/career-profile` and confirm through `POST /r1/career-profile/confirm`. The confirm endpoint rejects an empty profile. A subsequent edit clears the confirmed state and requires reconfirmation.
+
+The worker protects a populated, user-confirmed profile. A subsequent resume still receives its own extraction record, but its extraction is not blindly applied over user-approved profile facts. For an unconfirmed profile, extraction persistence updates the profile and source-linked career entities.
+
+This is profile-level human review and confirmation. It is not an extraction-review inbox with per-field accept/reject, side-by-side versions, conflict adjudication or a full audit history of each correction. Those are future capabilities.
+
+## 7. Multi-resume behavior: safe preservation, not automatic merging
+
+Multiple resumes can belong to one user. Each is independently stored, checksummed, processed and associated with a versioned extraction. For a profile that already contains confirmed content, the task persists the new resume's extraction JSON and leaves the confirmed profile unchanged.
+
+That is a deliberate trust safeguard. It does not automatically deduplicate employment records across two resumes, rank contradictory dates, consolidate equivalent skills semantically, or attach multiple source references to one canonical fact. The user must review and edit the profile using the current profile workflow. A true merge engine requires explicit identity rules, field-level provenance, conflict policies and a review/acceptance UI.
+
+## 8. Persistence and relationships
+
+R1 SQLAlchemy entities:
+
+| Table | Purpose | Key relationships |
+|---|---|---|
+| `users` | Account owner | Parent of resumes/profile/evidence |
+| `resumes` | File metadata, checksum, archive/primary flags | FK `user_id` |
+| `processing_jobs` | Queue/job lifecycle | FK `user_id`, nullable `resume_id` |
+| `resume_extractions` | Versioned structured extraction | FK `resume_id`; unique resume + version |
+| `career_profiles` | One summary/profile per user | Unique FK `user_id` |
+| `experiences` | Employment facts | FK `user_id`, nullable `source_resume_id` |
+| `education` | Education facts | FK `user_id`, nullable `source_resume_id` |
+| `projects` | Project facts | FK `user_id`, nullable `source_resume_id` |
+| `certifications` | Certification facts | FK `user_id`, nullable `source_resume_id` |
+| `skills` | Shared normalized skill catalog | Unique `normalized_name` |
+| `user_skills` | User-to-skill relation and proficiency/evidence notes | FK `user_id`, `skill_id`, nullable `source_resume_id` |
+
+`career_profile_embeddings` is an embedding foundation introduced by migration 0002 and reconciled by 0003. Current R1 confirmation code computes a canonical profile snapshot hash and upserts a pending marker with model `pending-r1-foundation`, dimensions 0 and no embedding payload. This is not a populated vector index, pgvector deployment or production semantic retrieval.
+
+Alembic revision chain in the inspected repository: `0001_initial_schema` → `0002_r1_profile_confirmation_embeddings` → `0003_r1_schema_reconciliation` → `0004_r2_target_role_gap` → `0005_learning_analytics`. This is the source migration chain; the live database revision was not queried in this review.
+
+## 9. Worker lifecycle, retries and failure handling
+
+The upload endpoint commits resume metadata and a queued processing job, then dispatches `process_resume_job.delay(job_id)`. The Celery task:
+
+1. loads the job and ignores missing, succeeded or cancelled jobs;
+2. marks it running, increments attempt count and commits start time;
+3. loads the resume bytes from private storage;
+4. extracts text and calls the configured extraction strategy;
+5. persists extraction/profile data and verifies education persistence;
+6. marks success and finish time;
+7. on failure, rolls back, stores `PROCESSING_FAILED` and a bounded error message, retries with exponential countdown (60 seconds × 2^(attempt−1), capped at 900 seconds) while attempts remain below `max_attempts` (default 3), then marks terminal failure.
+
+A special education-normalization recovery path reparses the source text and attempts deterministic education recovery before consuming normal retry budget. Retry endpoint accepts only failed or cancelled jobs and re-dispatches the same job. This is not a full idempotent/outbox design; duplicate task delivery and crash windows still deserve integration testing.
+
+The `processing_jobs` row is the current operational record: status, attempts, max attempts, error code/message and lifecycle timestamps. No append-only per-stage event table or live stage trace was verified. Do not log resume text, evidence snippets, passwords, JWTs or provider secrets.
+
+## 10. R2 consumption contract
+
+R2 reads the user-scoped R1 career snapshot and requires the profile to be confirmed before creating an assessment. It stores job-description/source text and SHA-256 content hash, extracted requirements and importance/position, and an assessment with source/profile snapshot hashes and scoring version. Requirement matches are explainable classifications (strong, partial, adjacent, missing or unknown).
+
+The current R2 baseline is deterministic and evidence-oriented. It is not an LLM-based career judge or a production RAG/agent pipeline. The confirmation boundary is intentional: R2 should compare role requirements against user-reviewed career information rather than unreviewed model guesses.
+
+## 11. Source ownership map
+
+- Upload, Resume Library, download/archive/delete/primary and job status: `app/main.py`.
+- Format dispatch, DOCX/PDF parsing and OCR fallback: `app/document_ingestion.py`.
+- Private filesystem path containment: `app/storage.py`.
+- LLM schema, deterministic parser, validation, normalization and persistence: `app/resume_processing.py`.
+- Celery orchestration, confirmed-profile preservation, retry and education recovery: `app/tasks.py`.
+- Career profile read/update/confirm and evidence map: `app/r1_routes.py`, `app/r1_profile.py`.
+- SQLAlchemy schema: `app/models/core.py`, `app/models/career.py`, `app/models/r2.py`.
+- Runtime settings: `app/config.py`.
+- R1 profile presentation: `frontend/app/r1/page.tsx`, `frontend/app/welcome/page.tsx`.
+- R2 comparison: `app/r2_routes.py`, `app/r2_profile.py`.
+
+## 12. Verification evidence and remaining work
+
+Source files and migration definitions were inspected on the requested branch. The repository contains `backend/tests/r1_e2e_smoke.py`, `backend/tests/test_education_recovery.py` and `backend/tests/test_r1_profile_helpers.py`; test presence is not proof of execution. This documentation/UI update did not run pytest, Docker, migrations, browser acceptance or iPad tests.
+
+Recommended next steps: add real PostgreSQL integration tests for constraints/transactions; Redis/Celery delivery and duplicate-task tests; persist stage-level events; classify provider quota/timeout/invalid-output errors; make upload UI accept DOCX consistently; add a preview experience; add per-fact provenance and conflict-aware multi-resume review; add durable object storage and file cleanup reconciliation; and measure OCR quality.
