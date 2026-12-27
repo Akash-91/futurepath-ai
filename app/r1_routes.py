@@ -120,6 +120,26 @@ def update_r1_profile(payload: dict, request: Request, db: Session = Depends(get
 @router.post("/career-profile/confirm")
 def confirm_r1_profile(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
+    snapshot = profile_snapshot(db, user.id)
+    profile_data = snapshot["profile"]
+    has_profile_content = bool(
+        profile_data
+        and (
+            profile_data.headline
+            or profile_data.professional_summary
+            or profile_data.current_location
+            or snapshot["experiences"]
+            or snapshot["education"]
+            or snapshot["projects"]
+            or snapshot["certifications"]
+            or snapshot["skills"]
+        )
+    )
+    if not has_profile_content:
+        raise HTTPException(
+            status_code=422,
+            detail="Add or extract at least one career profile detail before confirming your profile.",
+        )
     profile = confirm_profile(db, user.id)
     snapshot = profile_snapshot(db, user.id)
     _refresh_embedding_state(db, user.id, snapshot)
