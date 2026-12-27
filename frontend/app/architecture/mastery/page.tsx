@@ -6,6 +6,7 @@ import BookReader from "./book-reader";
 import ReadingCoach from "../tools/reading-coach";
 import { domains as nestedDomains } from "./catalog";
 import { advancedTracks } from "./advanced-tracks";
+import { foundationTracks } from "./foundation-tracks";
 
 type Lesson = {
   id: string; title: string; depth: string; summary: string; why: string;
@@ -70,7 +71,7 @@ const tracks: Track[] = [
 ];
 
 // Deep curriculum additions: Python internals, dedicated indexing discipline and full system-design path.
-tracks.push(...advancedTracks);
+tracks.push(...advancedTracks, ...foundationTracks);
 
 const sourceLinks = [
   ["PostgreSQL documentation","https://www.postgresql.org/docs/current/"],
