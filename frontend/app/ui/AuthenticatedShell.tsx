@@ -10,40 +10,66 @@ type CurrentUser = {
   email?: string | null;
 };
 
+type SessionState = "checking" | "authenticated" | "unavailable";
+
 const navigation = [
   { href: "/welcome", label: "Overview", icon: "⌂", match: (path: string) => path === "/welcome" },
   { href: "/r1", label: "Career profile", icon: "▤", match: (path: string) => path === "/r1" },
   { href: "/target-roles", label: "Target roles", icon: "◎", match: (path: string) => path.startsWith("/target-roles") },
-  { href: "/architecture", label: "Architecture Explorer", icon: "◇", match: (path: string) => path.startsWith("/architecture") },
   { href: "/architecture/mastery", label: "Learning library", icon: "⌘", match: (path: string) => path.startsWith("/architecture/mastery") },
+  { href: "/architecture", label: "Architecture Explorer", icon: "◇", match: (path: string) => path.startsWith("/architecture") && !path.startsWith("/architecture/mastery") },
 ];
 
 export default function AuthenticatedShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [sessionState, setSessionState] = useState<SessionState>("checking");
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const isPublicRoute = pathname === "/" || pathname === "/register";
-  const isAuthenticatedRoute = !isPublicRoute;
 
   useEffect(() => {
-    if (!isAuthenticatedRoute) return;
+    if (isPublicRoute) return;
     let active = true;
+
     fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
       .then(async response => {
-        if (!response.ok) return null;
+        if (response.status === 401) {
+          if (active) window.location.replace("/");
+          return null;
+        }
+        if (!response.ok) {
+          throw new Error(`Session verification failed (${response.status}).`);
+        }
         return response.json();
       })
       .then(data => {
-        if (active && data) setUser(data);
+        if (active && data) {
+          setUser(data);
+          setSessionState("authenticated");
+        }
       })
       .catch(() => {
-        // Route-level unauthorized handling is implemented in PF-02.
+        if (active) setSessionState("unavailable");
       });
+
     return () => { active = false; };
-  }, [isAuthenticatedRoute]);
+  }, [isPublicRoute, pathname]);
 
   if (isPublicRoute) return <>{children}</>;
+
+  if (sessionState === "checking") {
+    return <div className="fp-session-state" role="status">Verifying your session…</div>;
+  }
+
+  if (sessionState === "unavailable") {
+    return (
+      <div className="fp-session-state" role="alert">
+        <p>FuturePath could not verify your session.</p>
+        <button type="button" onClick={() => window.location.reload()}>Try again</button>
+      </div>
+    );
+  }
 
   async function signOut() {
     try {
