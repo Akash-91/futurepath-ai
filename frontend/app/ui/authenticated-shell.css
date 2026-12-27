@@ -48,3 +48,11 @@
 .fp-status-success{background:#eaf6ef;color:#176d56}
 .fp-status-error{background:#fff0ee;color:#a52a2a}
 @media(max-width:700px){.fp-state{margin:28px 14px;padding:24px 18px}.fp-session-state{min-height:100dvh}}
+
+
+/* Architecture Explorer and Engineering Library provide their own page navigation. */
+.fp-app-shell.is-immersive-learning .fp-app-sidebar,.fp-app-shell.is-immersive-learning>.fp-app-main>.fp-app-topbar{display:none}
+.fp-app-shell.is-immersive-learning .fp-app-main{margin-left:0}
+.fp-app-shell.is-immersive-learning .fp-app-content{min-height:100vh}
+.fp-app-shell.is-immersive-learning .fp-app-content>.arch-shell{min-height:100vh}
+@media(max-width:700px){.fp-app-shell.is-immersive-learning .fp-app-content>.workspace-shell{min-height:100vh;padding:0}}
