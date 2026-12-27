@@ -163,7 +163,7 @@ def deterministic_extract(text: str) -> dict[str, Any]:
             if lines[i]: certifications.append({"name": lines[i]})
             i += 1
 
-    return {"summary": summary or text[:1000], "headline": headline, "experiences": experiences, "education": education, "skills": skills, "projects": projects, "certifications": certifications}
+    return {"summary": summary, "headline": headline, "experiences": experiences, "education": education, "skills": skills, "projects": projects, "certifications": certifications}
 
 
 def _object_schema(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
@@ -328,13 +328,13 @@ def persist_extraction(db: Session, resume: Resume, data: dict[str, Any]) -> Non
     profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user_id))
     if not profile:
         profile = CareerProfile(user_id=user_id); db.add(profile); db.flush()
-    if data.get("headline") and not profile.is_user_confirmed:
+    if data.get("headline") and (not profile.is_user_confirmed or not profile.headline):
         profile.headline = str(data["headline"])[:200]
-    if data.get("summary") and not profile.is_user_confirmed:
+    if data.get("summary") and (not profile.is_user_confirmed or not profile.professional_summary):
         profile.professional_summary = str(data["summary"])
-    if data.get("current_location") and not profile.is_user_confirmed:
+    if data.get("current_location") and (not profile.is_user_confirmed or not profile.current_location):
         profile.current_location = str(data["current_location"])[:160]
-    if data.get("years_experience") is not None and not profile.is_user_confirmed:
+    if data.get("years_experience") is not None and (not profile.is_user_confirmed or profile.years_experience is None):
         try:
             profile.years_experience = max(0, float(data["years_experience"]))
         except (TypeError, ValueError):
