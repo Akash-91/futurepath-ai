@@ -23,13 +23,11 @@ export default function AuthenticatedShell({ children }: { children: React.React
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const isWorkspaceRoute =
-    pathname === "/welcome" ||
-    pathname === "/r1" ||
-    pathname.startsWith("/target-roles");
+  const isPublicRoute = pathname === "/" || pathname === "/register";
+  const isAuthenticatedRoute = !isPublicRoute;
 
   useEffect(() => {
-    if (!isWorkspaceRoute) return;
+    if (!isAuthenticatedRoute) return;
     let active = true;
     fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
       .then(async response => {
@@ -43,9 +41,9 @@ export default function AuthenticatedShell({ children }: { children: React.React
         // Route-level unauthorized handling is implemented in PF-02.
       });
     return () => { active = false; };
-  }, [isWorkspaceRoute]);
+  }, [isAuthenticatedRoute]);
 
-  if (!isWorkspaceRoute) return <>{children}<CareerCompanion /></>;
+  if (isPublicRoute) return <>{children}</>;
 
   async function signOut() {
     try {
