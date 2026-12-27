@@ -25,15 +25,15 @@ export default function WelcomePage() {
   async function loadData() {
     setPageError("");
     try {
-      const u = await apiJson("/auth/me");
+      const u = await apiJson<User>("/auth/me");
       setUser(u);
-      const [p, r] = await Promise.all([apiJson("/r1/career-profile"), apiJson("/resumes")]);
+      const [p, r] = await Promise.all([apiJson<R1Response>("/r1/career-profile"), apiJson<Resume[]>("/resumes")]);
       const r1 = p as R1Response;
       setProfile(r1.profile ?? { is_open_to_opportunities: false });
       setConfirmed(Boolean(r1.confirmed));
       setResumes(r);
       const entries = await Promise.all(r.map(async (resume: Resume) => {
-        try { return [resume.id, await apiJson(`/resumes/${resume.id}/processing-job`)] as const; }
+        try { return [resume.id, await apiJson<Job | null>(`/resumes/${resume.id}/processing-job`)] as const; }
         catch { return [resume.id, null] as const; }
       }));
       setJobs(Object.fromEntries(entries.filter(([, job]) => job)));
