@@ -1,0 +1,33 @@
+.fp-app-shell{--fp-ink:#172b28;--fp-muted:#667873;--fp-line:#e1e9e6;--fp-green:#16866a;display:flex;min-height:100vh;background:#f4f7f6;color:var(--fp-ink)}
+.fp-app-sidebar{position:fixed;inset:0 auto 0 0;z-index:60;display:flex;width:252px;flex-direction:column;padding:25px 17px 18px;background:#fff;border-right:1px solid var(--fp-line)}
+.fp-app-brand{display:flex;align-items:center;gap:11px;padding:4px 8px 30px;font-size:17px;font-weight:800;letter-spacing:-.5px}
+.fp-app-brand i{font-style:normal;color:var(--fp-green)}
+.fp-app-brand-mark{display:grid;width:34px;height:34px;place-items:center;border-radius:11px;background:#dff4e9;color:#12654f;font-weight:900}
+.fp-app-nav-label{padding:0 10px 10px;color:#94a29d;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.fp-app-nav{display:grid;gap:5px}
+.fp-app-nav a{display:flex;align-items:center;gap:12px;padding:12px 11px;border:1px solid transparent;border-radius:10px;color:#63736e;font-size:12px;font-weight:600;transition:background .16s,border-color .16s,color .16s}
+.fp-app-nav a>span{display:grid;width:21px;place-items:center;color:#83938d;font-size:17px}
+.fp-app-nav a:hover{background:#f5f8f6;color:var(--fp-ink)}
+.fp-app-nav a.is-active{border-color:#dcece3;background:#edf7f1;color:#145d49}
+.fp-app-nav a.is-active>span{color:#16866a}
+.fp-app-sidebar-footer{display:flex;align-items:center;gap:9px;margin-top:auto;padding:14px 8px 3px;border-top:1px solid var(--fp-line);color:#82918b;font-size:10px}
+.fp-app-status-dot{width:7px;height:7px;border-radius:50%;background:#32a477;box-shadow:0 0 0 4px #e8f6ee}
+.fp-app-main{display:flex;min-width:0;min-height:100vh;flex:1;flex-direction:column;margin-left:252px}
+.fp-app-topbar{position:sticky;top:0;z-index:40;display:flex;height:66px;align-items:center;justify-content:space-between;padding:0 30px;border-bottom:1px solid var(--fp-line);background:rgba(255,255,255,.94);backdrop-filter:blur(14px)}
+.fp-app-breadcrumb{color:#82918b;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.fp-app-breadcrumb span{padding:0 8px;color:#c0cbc5}
+.fp-app-account{position:relative}
+.fp-app-account-trigger{display:flex;align-items:center;gap:9px;border:0;background:transparent;color:var(--fp-ink);cursor:pointer;font-size:11px;font-weight:700}
+.fp-app-avatar{display:grid;width:31px;height:31px;place-items:center;border-radius:50%;background:#dff4e9;color:#12654f;font-size:12px;font-weight:800}
+.fp-app-account-name{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-app-account-menu{position:absolute;top:42px;right:0;z-index:80;min-width:210px;padding:8px;border:1px solid var(--fp-line);border-radius:12px;background:#fff;box-shadow:0 12px 35px rgba(20,50,40,.12)}
+.fp-app-account-detail{padding:9px 10px;color:var(--fp-muted);font-size:10px;overflow-wrap:anywhere}
+.fp-app-account-menu button{width:100%;padding:10px;border:0;border-radius:8px;background:#f6f8f6;text-align:left;color:#a52a2a;cursor:pointer;font-size:11px;font-weight:700}
+.fp-app-content{width:100%;min-width:0;flex:1}
+.fp-app-content>.workspace-shell{min-height:calc(100vh - 66px);padding-top:22px}
+.fp-app-content .workspace-nav{display:none}
+.fp-app-mobile-toggle{display:none;border:1px solid var(--fp-line);border-radius:8px;background:white;padding:7px 10px;color:var(--fp-ink);font-size:17px}
+.fp-app-mobile-backdrop{display:none}
+@media(max-width:850px){.fp-app-sidebar{width:220px}.fp-app-main{margin-left:220px}.fp-app-topbar{padding:0 18px}}
+@media(max-width:700px){.fp-app-sidebar{width:252px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:none}.fp-app-sidebar.is-mobile-open{transform:translateX(0);box-shadow:15px 0 45px rgba(20,50,40,.12)}.fp-app-main{margin-left:0}.fp-app-topbar{height:58px;padding:0 13px}.fp-app-mobile-toggle{display:inline-grid;place-items:center}.fp-app-breadcrumb{margin-right:auto;margin-left:12px;font-size:8px}.fp-app-account-name{display:none}.fp-app-content>.workspace-shell{min-height:calc(100vh - 58px);padding:14px 10px 35px}.fp-app-mobile-backdrop{position:fixed;inset:0;z-index:50;display:block;border:0;background:rgba(12,28,22,.34)}}
+@media(prefers-reduced-motion:reduce){.fp-app-nav a,.fp-app-sidebar{transition:none}}
