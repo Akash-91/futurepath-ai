@@ -308,3 +308,353 @@ This documentation update covers PF-01 only.
 - **PF-05 — Shared-shell hardening / remaining platform acceptance:** not marked complete by this update.
 
 Do not infer completion of these workstreams from the existence of the shared shell. Each requires its own implementation review and evidence-backed acceptance record.
+
+
+---
+
+# Workstream 1 — Platform Foundation (PF-01 to PF-05)
+
+**Implementation branch:** `feature/development-phase-1-2`  
+**Delivery PR:** [#13 — Workstream 1 — Platform foundation and authenticated workspace](https://github.com/Akash-91/futurepath-ai/pull/13)  
+**Documentation basis:** source inspection of the PR head branch. This section supersedes earlier PF-01 notes in this document where the earlier description differs from the current source.
+
+## Workstream overview
+
+Workstream 1 establishes the frontend application frame and the common request/session conventions around the existing FuturePath product routes. It does not replace the R1/R2 domain APIs or the Architecture Explorer implementation.
+
+| Platform foundation | Primary source |
+|---|---|
+| PF-01 — Shared application shell | `frontend/app/layout.tsx`, `frontend/app/ui/AuthenticatedShell.tsx`, `frontend/app/ui/authenticated-shell.css`, `frontend/app/ui/CareerCompanion.tsx` |
+| PF-02 — Authentication and session handling | `frontend/proxy.ts`, `AuthenticatedShell.tsx`, `frontend/app/lib/api.ts`, `app/main.py`, `app/security.py`, `app/config.py` |
+| PF-03 — Centralized API client | `frontend/app/lib/api.ts`, `frontend/next.config.mjs`, migrated feature pages |
+| PF-04 — Reusable UI foundation | `frontend/app/ui/PageStates.tsx`, `authenticated-shell.css` |
+| PF-05 — Quality and release verification | `.github/workflows/r1-validation.yml`, `backend/tests/ui_smoke.cjs`, `backend/tests/r1_e2e_smoke.py` |
+
+## PF-01 — Shared application shell
+
+### Purpose and hosting model
+
+`frontend/app/layout.tsx` is the Next.js root layout. It imports the global stylesheet, declares FuturePath metadata, renders the document's `html` and `body`, and wraps route children in `AuthenticatedShell`.
+
+`AuthenticatedShell` is a client component. It owns the shared workspace chrome and the client-side state required for pathname-aware navigation, session verification, account-menu visibility and mobile navigation. Individual feature pages render as `children` inside the shared content region; they do not each create a separate global sidebar or account header.
+
+### Component hierarchy
+
+```text
+RootLayout — frontend/app/layout.tsx (server layout)
+└── html / body
+    └── AuthenticatedShell — client component
+        ├── Public path: "/" or "/register"
+        │   └── route children only
+        │
+        └── Workspace path
+            ├── Session gate
+            │   ├── checking → "Verifying your session…"
+            │   ├── unavailable → error + Try again
+            │   └── authenticated
+            │       └── .fp-app-shell
+            │           ├── aside.fp-app-sidebar
+            │           │   ├── FuturePath brand link
+            │           │   └── workspace navigation
+            │           └── .fp-app-main
+            │               ├── header.fp-app-topbar
+            │               │   ├── mobile drawer toggle
+            │               │   ├── workspace breadcrumb
+            │               │   └── account menu / Sign out
+            │               ├── main.fp-app-content
+            │               │   └── current route page
+            │               └── CareerCompanion
+            └── mobile backdrop (only while drawer is open)
+```
+
+### Navigation and active-route behavior
+
+The navigation model is declared centrally in `AuthenticatedShell.tsx`:
+
+| Route | Navigation label | Match rule |
+|---|---|---|
+| `/welcome` | Overview | Exact path |
+| `/r1` | Career profile | Exact path |
+| `/target-roles` | Target roles | `pathname.startsWith("/target-roles")` |
+| `/architecture/mastery` | Learning library | `pathname.startsWith("/architecture/mastery")` |
+| `/architecture` | Architecture Explorer | Starts with `/architecture` but explicitly excludes `/architecture/mastery` |
+
+The shell reads the current route with Next.js `usePathname()`. The matching anchor receives `is-active` and `aria-current="page"`. The Architecture Explorer predicate explicitly excludes the mastery subtree so that the Learning Library has its own active item. Navigation currently uses ordinary anchors rather than Next.js `Link` components; this is simple and robust but performs document navigation rather than client-side route transitions.
+
+### Account menu and logout
+
+The shell obtains the account display object from `GET /auth/me` through the centralized client. The account trigger displays the first character and username/email fallback. It toggles a small menu showing account identity and a Sign out action.
+
+Sign-out calls `POST /auth/logout` through `apiFetch`. The browser is sent to `/` in a `finally` block, so navigation occurs even if the request fails. The backend logout handler deletes the configured session cookie at path `/` and returns `{"authenticated": false}`.
+
+This source establishes a browser-cookie deletion request and subsequent navigation. It does **not** establish server-side revocation of a copied, unexpired stateless JWT; see PF-02.
+
+### Responsive navigation and styling
+
+`authenticated-shell.css` defines the shared sidebar, sticky topbar, content frame, account dropdown and mobile drawer. Desktop uses a fixed 252 px sidebar; at widths up to 850 px it becomes 220 px. At 700 px and below, the sidebar is translated off-canvas until the menu toggle opens it; a full-screen backdrop closes it, and selecting a navigation link closes the drawer.
+
+The stylesheet includes visible `:focus-visible` outlines for shell navigation/account controls and a `prefers-reduced-motion: reduce` rule that removes the shell's sidebar/navigation transitions. This is source-level styling, not evidence of keyboard or mobile-device acceptance.
+
+### Public and workspace presentation
+
+Both `frontend/proxy.ts` and the shell use the explicit public-path set `/` and `/register`. These paths bypass the workspace frame. Other page paths are treated as workspace paths: the proxy checks for a session-cookie value and the shell performs session verification before rendering the workspace chrome and route children.
+
+Existing R1, R2 and Architecture Explorer pages are hosted as route children within `.fp-app-content`. The shell does not reimplement their business logic. It provides consistent global navigation and account affordances around them.
+
+### Career Companion mounting strategy
+
+`CareerCompanion` is mounted once by the authenticated branch of `AuthenticatedShell`, after `main.fp-app-content` inside `.fp-app-main`. It is therefore absent from the public root and registration presentations. It independently reads the pathname and selects contextual copy, quick links and a pose for welcome, R1, target-role and architecture routes; other workspace paths use a generic context.
+
+The component supports local position persistence, pointer dragging, viewport clamping, pose-image preloading, opening/closing its contextual bubble and a resting state. It is a deterministic visual/navigation companion; this source does not implement an LLM conversation backend. Its image paths include thoughtful, cheerful, waving, curious, excited, listening and sleepy pose assets. Asset availability and actual rendered placement still require browser verification.
+
+## PF-02 — Authentication and session handling
+
+### Trust boundaries
+
+The platform uses two distinct checks for a protected page:
+
+1. **Next.js proxy — optimistic navigation gate:** checks only whether the configured cookie name (`futurepath_session`) is present in the incoming request.
+2. **FastAPI — authoritative authentication:** decodes and verifies the JWT, resolves the user record and rejects missing, invalid/expired or inactive users.
+
+The proxy does not decode or cryptographically validate the JWT. A stale, malformed or expired cookie can pass the proxy's presence check and must still be rejected by the backend. Protected API endpoints must continue resolving the current user independently; frontend navigation is not an API security boundary.
+
+### Protected-page request flow
+
+```text
+Browser requests /welcome (or another matched workspace page)
+        │
+        ▼
+Next.js proxy.ts
+        │
+        ├── path is "/" or "/register" ──► allow public page
+        │
+        └── workspace path
+              │
+              ├── no futurepath_session cookie
+              │       └── redirect to "/"
+              │
+              └── cookie exists (presence only)
+                      └── continue to Next.js route
+                              │
+                              ▼
+                    AuthenticatedShell
+                              │
+                              └── GET /api/auth/me
+                                      │
+                                      ▼
+                                Next.js API rewrite
+                                      │
+                                      ▼
+                                    FastAPI
+                                      │
+                           verify JWT + load active user
+                                      │
+                         ┌────────────┴─────────────┐
+                         │                          │
+                      200 user                    401 / error
+                         │                          │
+                 render shared shell          401 → redirect "/"
+                 and route children            other failure → error + retry
+```
+
+In the shell, a pathname change triggers another `/auth/me` request. The shell renders a verification status while checking and does not render the authenticated workspace until the current pathname has a successful verification result. A 401 navigates to `/`; a non-OK response or network failure is caught as an unavailable verification state with a Try again action. The current implementation does not distinguish transient network errors from other non-401 HTTP failures in that error presentation.
+
+### Login, registration and logout sequence
+
+```text
+Login UI                  Next.js /api proxy                 FastAPI
+   │                              │                             │
+   │ POST /api/auth/login         │                             │
+   │ credentials: include         │                             │
+   ├─────────────────────────────►│ rewrite /auth/login         │
+   │                              ├────────────────────────────►│
+   │                              │                       lookup user
+   │                              │                       verify password
+   │                              │                       issue JWT cookie
+   │                              │◄────────────────────────────┤
+   │◄─────────────────────────────┤ response + Set-Cookie       │
+   │ navigate to workspace        │                             │
+   │                              │                             │
+   │ GET /api/auth/me             │                             │
+   ├─────────────────────────────►│────────────────────────────►│
+   │                              │                       decode JWT
+   │                              │                       load active user
+   │◄─────────────────────────────┤◄────────────────────────────┤
+   │ render authenticated shell  │                             │
+   │                              │                             │
+   │ Sign out                     │                             │
+   │ POST /api/auth/logout        │                             │
+   ├─────────────────────────────►│────────────────────────────►│
+   │                              │                       delete cookie
+   │◄─────────────────────────────┤◄────────────────────────────┤
+   │ navigate to "/"              │                             │
+```
+
+Password login uses `POST /auth/login` with the OAuth2 password form fields. Registration uses `POST /auth/register`; both successful paths set the session cookie. Google login/callback is also present in `app/main.py` when Google client configuration is supplied. The UI login flow and registration flow are distinct from the later shell verification request.
+
+### Backend token and cookie facts
+
+- `app/security.py` hashes passwords with `pwdlib.PasswordHash.recommended()` and verifies them with the same abstraction.
+- JWTs use HS256 and carry `sub` (user identifier) and `exp` (expiry).
+- `app/config.py` supplies `jwt_secret`, `jwt_expire_minutes`, `auth_cookie_name` (default `futurepath_session`) and `cookie_secure`.
+- `app/main.py` sets the cookie as HttpOnly, SameSite=Lax, path `/`, with Secure controlled by configuration and max-age derived from JWT expiry.
+- Current-user resolution decodes the JWT, resolves the UUID-backed user and checks `is_active`.
+- The logout endpoint deletes the browser cookie. There is no token denylist or server-side per-session revocation shown in the inspected implementation.
+
+### Security limitations and explicit non-claims
+
+- Cookie presence at the proxy is not JWT validation.
+- SameSite=Lax is a cookie attribute, not proof of a complete CSRF defence. No explicit CSRF token/origin-validation mechanism was established by this source review.
+- No password-reset flow was established in the inspected files.
+- Cookie deletion is not equivalent to revoking a copied stateless JWT before its expiry.
+- Do not describe this as enterprise-grade authentication. Production hardening still includes secret management/rotation, HTTPS Secure-cookie enforcement, CSRF threat modelling and controls, login abuse/rate limiting, session revocation requirements and security testing.
+
+## PF-03 — Centralized API client
+
+### Request path
+
+Browser feature code calls `apiFetch` or `apiJson` with a relative API path. The shared client prefixes `/api`; Next.js rewrites that same-origin path to the FastAPI service.
+
+```text
+Browser page / component
+       │ apiFetch("/r1/career-profile")
+       ▼
+Same-origin request: /api/r1/career-profile
+       │
+       ▼
+Next.js rewrite in next.config.mjs
+/api/:path*  ───────────────►  http://api:8000/:path*
+       │
+       ▼
+FastAPI endpoint
+       │
+       ▼
+HTTP response / JSON
+       │
+       ▼
+apiFetch / apiJson → calling page
+```
+
+This avoids hardcoding `http://localhost:8000` in browser code. When the UI is opened from an iPad or another LAN client, `localhost` would refer to that device itself. A same-origin `/api` request stays on the host serving the frontend; the Next.js server performs the internal service-to-service rewrite to `api:8000`.
+
+### Client behavior
+
+`frontend/app/lib/api.ts` exports:
+
+- `apiFetch(path, init)`: builds the `/api` URL, forces `credentials: "include"`, defaults cache to `"no-store"` unless the caller explicitly supplies a cache mode, and returns the raw `Response`.
+- `apiJson<T>(path, init)`: calls `apiFetch`, parses JSON defensively, and throws `ApiError` for non-2xx responses. It extracts a string `detail` when available and otherwise uses an HTTP-status message.
+- `ApiError`: carries `status` and `detail`. A fetch/network failure is normalized to status `0` and a user-facing service-connectivity message.
+
+The client centralizes credential and cache defaults, but callers still decide how to present errors and whether to parse non-JSON responses. `apiFetch` itself does not throw for HTTP 4xx/5xx; `apiJson` performs that status check.
+
+### Migrated call sites verified in source
+
+| Page / component | Usage observed |
+|---|---|
+| `LoginPage.tsx` | `apiFetch("/auth/login")` |
+| `register/page.tsx` | `apiFetch("/auth/register")` |
+| `welcome/page.tsx` | `apiJson` for current user, R1 profile, resumes, processing jobs, profile save/confirm, upload, retry and logout |
+| `r1/page.tsx` | `apiFetch` for profile read and confirmation; imports shared Loading/Empty/Error states |
+| `r1/edit/page.tsx` | `apiFetch` for profile read/update |
+| `target-roles/page.tsx` | `apiJson` for session lookup, R2 roles, source extraction and assessment; imports shared Loading/Empty states |
+| `architecture/learning-analytics/page.tsx` | `apiJson("/learning/analytics/me")` |
+
+The client also serves the shell's `/auth/me` and logout calls. The request abstraction is centralized; this does not mean every fetch in the entire frontend repository has been audited or migrated.
+
+## PF-04 — Reusable UI foundation
+
+### Shared state components
+
+`frontend/app/ui/PageStates.tsx` exports four presentation components:
+
+| Component | Contract | Source-level use verified |
+|---|---|---|
+| `LoadingState` | Title plus optional description; `role="status"`, `aria-live="polite"` | R1 profile page and Target Roles page |
+| `EmptyState` | Required title/description and optional action slot | R1 profile empty sections and Target Roles empty-list state |
+| `ErrorState` | Optional title, required description and optional retry callback; `role="alert"` | R1 profile unavailable state |
+| `StatusMessage` | Inline children with info/success/error tone; error uses `role="alert"`, other tones use `role="status"` | No usage was established in the reviewed call sites; exported component should not be described as broadly adopted |
+
+Other pages still contain page-specific alert, notice and loading markup. Reusable component availability and actual adoption are separate facts.
+
+### Shared shell quality styling
+
+The shared shell stylesheet defines responsive layout rules, visible `:focus-visible` outlines for the brand/navigation/account/mobile-toggle controls, and reduced-motion behavior for shell transitions. It also contains shared styles for the `.fp-state` state components and `.fp-status-message` tone classes.
+
+These styles improve consistency at the shell boundary. They do not prove every control across every feature page has complete keyboard support, accessible naming, focus management or reduced-motion coverage. The account dropdown currently has no explicit focus trap, Escape-key close or outside-click dismissal in the inspected shell source.
+
+### Session verification states
+
+The shell provides three session states:
+
+- `checking`: a status message while `/auth/me` is pending or while the current route has not yet been verified.
+- `authenticated`: renders the shared application frame and route children.
+- `unavailable`: an alert with a retry action for non-401 HTTP errors or network failures.
+
+A 401 is handled separately by redirecting to the public root. These shell-level states are not the same components as `PageStates.tsx`; they are implemented directly in `AuthenticatedShell.tsx`.
+
+## PF-05 — Quality and release verification
+
+### Workflow trigger and execution
+
+`.github/workflows/r1-validation.yml` defines a single job named `r1` on `ubuntu-24.04`. Push triggers include `main`, `feature/architecture-explorer` and `feature/development-phase-1-2`. Pull-request triggers target `main` and `feature/architecture-explorer`; PR #13 targets `main`, so it matches the pull-request trigger. A manual `workflow_dispatch` trigger is also configured.
+
+### Automated pipeline stages
+
+| Stage | Workflow action | What it establishes if the run passes |
+|---|---|---|
+| Checkout/runtime | Checkout action; Python 3.12 setup | Repository source and Python runtime are prepared |
+| Backend dependencies | `pip install -r backend/requirements.txt` | Python test/runtime dependencies install |
+| CI environment | Writes a CI `.env` with PostgreSQL database/user/password values | Compose services receive test DB configuration |
+| Frontend validation | `npm install`, `npm run lint`, `NEXT_PUBLIC_API_BASE_URL=/api npm run build` | Frontend lint and production compilation pass |
+| Image build | `docker compose build api frontend` | API and frontend images build |
+| Backend unit tests | `docker compose run --rm api python -m pytest -q /app/tests` | Backend test suite passes in the API container |
+| Compose startup | `docker compose up -d` | Services declared by Compose are started |
+| Migration verification | `alembic upgrade head`, then `alembic current` | Fresh CI database migrates to the latest revision and reports current revision |
+| API health | Retried `GET http://localhost:8000/health` | API health endpoint responds successfully |
+| Frontend route smoke | Retried HTTP requests to `/welcome`, `/target-roles`, `/architecture/learning-analytics` | Those frontend routes respond over HTTP; this is not full authenticated browser validation |
+| Browser UI smoke | Installs Playwright Chromium and runs `backend/tests/ui_smoke.cjs` | Headless Chromium completes registration, profile save/confirmation and R2 target-role/JD extraction/assessment journey |
+| Worker readiness | Polls Compose worker logs for `ready.`; fails if worker exits or timeout occurs | Celery worker reaches its logged ready state |
+| R1 API/worker acceptance | Runs `backend/tests/r1_e2e_smoke.py` against the Compose stack | HTTPX acceptance covers registration, logout/login, resume upload and async processing, profile evidence/edit/confirmation and further R1 checks in the script |
+| Failure diagnostics | Captures Compose status and API/worker logs on failure | Failure context is retained in workflow output |
+| Teardown | `docker compose down -v` in CI `if: always()` step | CI resources/volumes are removed after the job; this is isolated ephemeral CI, not a local developer command |
+
+The explicit Docker image build step builds `api` and `frontend`. The workflow then starts the Compose services and separately waits for the worker. Do not rewrite this as an explicit `docker compose build worker` step unless the workflow is changed.
+
+### What the browser and API acceptance actually cover
+
+The Playwright smoke script creates a unique account through the registration UI, verifies navigation to Welcome, saves and confirms a profile, creates a target role, submits a job description, extracts requirements and runs a role comparison. It checks for expected assessment output and browser page errors.
+
+The HTTPX R1 acceptance script runs against the live API/worker stack. It checks API health and anonymous denial for a protected R2 endpoint, registration, logout/login, PDF resume upload, asynchronous job completion, extracted profile evidence, partial profile update and explicit confirmation. Consult the current script for the remainder of its assertions; the workflow command invokes the full script.
+
+These are CI automated checks. The workflow does not, by itself, prove manual laptop or iPad acceptance, visual correctness at all breakpoints, real-user browser compatibility, full session-revocation semantics or production readiness.
+
+### Verification status for this documentation update
+
+The workflow file and test scripts were inspected as source. This documentation task did not execute the workflow or inspect a completed run result. PR #13 was observed as **open and draft** at the time of review; its PR description states that a prior run failed during frontend validation and a newer run was in progress. Therefore:
+
+- Pipeline stages: **configured in source**.
+- Current final-head CI pass: **not verified by this documentation update**.
+- Local Docker build/runtime: **not verified**.
+- Manual desktop acceptance: **not verified**.
+- iPad/LAN URL acceptance: **not verified**.
+
+## Platform-level architecture decisions and trade-offs
+
+1. **Cookie-presence proxy + backend JWT validation:** the proxy gives an early redirect for requests with no cookie, while the backend remains authoritative. This avoids duplicating cryptographic/session logic in the Next.js proxy, but allows a stale cookie to reach the frontend before backend verification rejects it.
+2. **Same-origin API path:** browser code targets `/api`, and the Next.js server rewrites internally to the API service. This avoids device-localhost errors and centralizes browser credentials, but makes the Next.js server/rewrite part of the request path.
+3. **Client-side session verification:** the shell obtains current-user display data and gates the workspace render in the browser. This creates a visible verification state and keeps the root layout independent of server-side session reads, but protected backend APIs must remain independently secured.
+4. **Shared shell composition:** R1, R2 and BTS pages are children of one shell, reducing duplicated navigation and account UI. Route exceptions and navigation predicates therefore become central configuration that must be maintained.
+5. **Reusable state primitives:** common loading/empty/error/status components reduce repeated UI patterns, but adoption is incremental; existing page-specific states remain until migrated.
+6. **CI plus manual acceptance:** automated checks make core flows repeatable, while desktop/iPad checks remain separate because viewport, browser, touch and LAN behavior cannot be inferred from a green unit-test result.
+
+## PF-01 to PF-05 evidence ledger
+
+| Workstream | Implemented in source | Automated verification configured | Current pass verified here | Manual desktop/iPad verified here |
+|---|---|---|---|---|
+| PF-01 Shared shell | Yes | Indirectly through build/browser smoke | No | No |
+| PF-02 Authentication/session | Yes | API acceptance includes auth flows; browser UI smoke uses registration | No current final-head result inspected | No |
+| PF-03 Central API client | Yes | Build and journeys exercise migrated call sites | No current final-head result inspected | No |
+| PF-04 Reusable UI foundation | Yes; adoption varies by component | Build and browser journey | No current final-head result inspected | No |
+| PF-05 Quality/release pipeline | Workflow and test scripts configured | Yes, by design | No current final-head result inspected | No |
+
+**Interpretation:** “Implemented in source” means the code/configuration exists. “Automated verification configured” means the workflow contains the check. Neither means the final head commit passed. Manual acceptance remains a separate release gate.
