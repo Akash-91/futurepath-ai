@@ -1,25 +1,13 @@
 'use client';
 
 import { useEffect, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+import { apiJson } from "../lib/api";
+import { EmptyState, LoadingState } from "../ui/PageStates";
 
 type TargetRole = { id: string; title: string; seniority?: string | null; location?: string | null; work_mode?: string | null };
 type Requirement = { text: string; skill: string | null; importance: string };
 type Match = { requirement: string; skill: string | null; importance: string; classification: string; score: number; rationale: string };
 type Assessment = { id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; scoring_version: string; matches: Match[] };
-
-async function apiJson(path: string, init?: RequestInit) {
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, { ...init, credentials: "include" });
-  } catch {
-    throw new Error("Cannot reach the FuturePath API. Check that Docker Compose is running.");
-  }
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : `Request failed (${response.status})`);
-  return data;
-}
 
 export default function TargetRolesPage() {
   const [roles, setRoles] = useState<TargetRole[]>([]);
@@ -88,7 +76,7 @@ export default function TargetRolesPage() {
     finally { setBusy(false); }
   }
 
-  if (loading) return <main className="workspace-shell"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Loading target roles</h1></div></main>;
+  if (loading) return <LoadingState title="Loading target roles" description="Retrieving your saved roles and requirements." />;
 
   return <main className="workspace-shell">
     <div className="workspace-container">
@@ -108,11 +96,11 @@ export default function TargetRolesPage() {
         <section className="workspace-card">
           <p className="card-kicker">01 · TARGET ROLE</p>
           <h2 className="r2-card-title">Choose your direction</h2>
-          {roles.length > 0 && <label className="r2-field">Existing target role
+          {roles.length > 0 ? <label className="r2-field">Existing target role
             <select value={roleId} onChange={e => { setRoleId(e.target.value); setAssessment(null); setRequirements([]); }} className="r2-control">
               {roles.map(role => <option key={role.id} value={role.id}>{role.title}</option>)}
             </select>
-          </label>}
+          </label> : <EmptyState title="No target roles yet" description="Create your first target role to start comparing job requirements with your confirmed career profile." />}
           <form onSubmit={createRole} className="r2-form">
             <label className="r2-field">New target role title
               <input className="r2-control" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Senior QA Automation Engineer" maxLength={200} required />
