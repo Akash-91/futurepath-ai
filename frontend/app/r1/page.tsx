@@ -30,9 +30,16 @@ export default function R1Page() {
 
   async function confirm() {
     setConfirming(true); setMessage('');
-    const response = await apiFetch('/r1/career-profile/confirm', { method: 'POST' });
-    if (!response.ok) { setMessage('Could not confirm the profile.'); setConfirming(false); return; }
-    await load(); setMessage('Career profile confirmed. Future resume processing will not overwrite confirmed data.'); setConfirming(false);
+    try {
+      const response = await apiFetch('/r1/career-profile/confirm', { method: 'POST' });
+      if (!response.ok) throw new Error('Could not confirm the profile.');
+      await load();
+      setMessage('Career profile confirmed. Future resume processing will not overwrite confirmed data.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not confirm the profile.');
+    } finally {
+      setConfirming(false);
+    }
   }
 
   if (loading) return <LoadingState title="Loading career profile" description="Retrieving your confirmed career information and evidence." />;
