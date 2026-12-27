@@ -200,7 +200,7 @@ def _career_extraction_schema() -> dict[str, Any]:
             "description": nullable_string,
             "achievements": {"type": ["array", "null"], "items": {"type": "string"}},
         })},
-        "education": {"type": "array", "items": _object_schema({
+        "education": {"type": "array", "items": _fact_schema({
             "institution": {"type": "string"},
             "qualification": nullable_string,
             "field_of_study": nullable_string,
@@ -209,7 +209,7 @@ def _career_extraction_schema() -> dict[str, Any]:
             "grade": nullable_string,
             "description": nullable_string,
         })},
-        "skills": {"type": "array", "items": _object_schema({
+        "skills": {"type": "array", "items": _fact_schema({
             "name": {"type": "string"},
             "category": nullable_string,
             "proficiency_level": {"type": ["integer", "null"]},
@@ -217,7 +217,7 @@ def _career_extraction_schema() -> dict[str, Any]:
             "last_used_date": date_value,
             "evidence_notes": nullable_string,
         })},
-        "projects": {"type": "array", "items": _object_schema({
+        "projects": {"type": "array", "items": _fact_schema({
             "name": {"type": "string"},
             "role": nullable_string,
             "description": nullable_string,
@@ -226,7 +226,7 @@ def _career_extraction_schema() -> dict[str, Any]:
             "start_date": date_value,
             "end_date": date_value,
         })},
-        "certifications": {"type": "array", "items": _object_schema({
+        "certifications": {"type": "array", "items": _fact_schema({
             "name": {"type": "string"},
             "issuing_organization": nullable_string,
             "credential_id": nullable_string,
