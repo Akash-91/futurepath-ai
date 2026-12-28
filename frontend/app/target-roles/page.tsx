@@ -44,7 +44,7 @@ export default function TargetRolesPage() {
   }, [showDeletedRoles]);
 
   const loadSources = useCallback(async () => {
-    if (!roleId) { setSources([]); return; }
+    if (!roleId) { setSources([]); setAssessmentHistory([]); return; }
     const data = await apiJson<RoleSource[]>(`/r2/target-roles/${roleId}/sources?include_archived=true`);
     setSources(data);
     const history = await apiJson<AssessmentHistoryItem[]>(`/r2/target-roles/${roleId}/assessments`);
