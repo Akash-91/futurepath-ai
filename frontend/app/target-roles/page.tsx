@@ -355,7 +355,7 @@ export default function TargetRolesPage() {
       <div className="r2-layout">
         <section className="workspace-card">
           <p className="card-kicker">01 · TARGET ROLE</p>
-          <h2 className="r2-card-title">Choose your direction</h2><p className="r2-role-intro">Start with a role that matches your background, or type the role you want to grow into.</p>
+          <h2 className="r2-card-title">अपनी करियर दिशा चुनें</h2><p className="r2-role-intro">Start with a role that matches your background, or type the role you want to grow into.</p>
           <label className="r2-field">Existing target role
             <select value={roleId} onChange={e => { setRoleId(e.target.value); setAssessment(null); setRequirements([]); setActiveSourceId(""); setRequirementsConfirmed(false); setActions([]); }} className="r2-control">
               <option value="">Select a target role</option>
