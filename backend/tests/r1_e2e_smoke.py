@@ -229,17 +229,44 @@ def main() -> None:
         )
         assert source_response.status_code == 201, source_response.text
         assert source_response.json()["requirement_count"] == 5
+
+        # Requirements must be reviewed and explicitly confirmed before matching.
+        blocked_assessment = client.post(f"/r2/target-roles/{role_id}/assessments")
+        assert blocked_assessment.status_code == 409, blocked_assessment.text
+        extracted = client.get(
+            f"/r2/target-roles/{role_id}/sources/{source_response.json()['source_id']}/requirements"
+        )
+        assert extracted.status_code == 200, extracted.text
+        reviewed_requirements = extracted.json()["requirements"]
+        reviewed_requirements[0]["text"] = "Python engineering experience required"
+        confirmed_requirements = client.post(
+            f"/r2/target-roles/{role_id}/sources/{source_response.json()['source_id']}/confirm-requirements",
+            json={"requirements": reviewed_requirements},
+        )
+        assert confirmed_requirements.status_code == 200, confirmed_requirements.text
+        assert confirmed_requirements.json()["confirmed"] is True
+
         assessment_response = client.post(f"/r2/target-roles/{role_id}/assessments")
         assert assessment_response.status_code == 201, assessment_response.text
         assessment = assessment_response.json()
         classifications = [item["classification"] for item in assessment["matches"]]
-        assert classifications.count("strong") >= 2, assessment
+        assert classifications.count("matched") >= 2, assessment
         assert "missing" in classifications, assessment
-        assert "adjacent" in classifications, assessment
+        assert "partial" in classifications, assessment
         assert "unknown" in classifications, assessment
         assert assessment["source_content_hash"] == source_response.json()["content_hash"]
         retrieved_assessment = client.get(f"/r2/assessments/{assessment['id']}")
         assert retrieved_assessment.status_code == 200, retrieved_assessment.text
+
+        actions_response = client.get(f"/r2/assessments/{assessment['id']}/actions")
+        assert actions_response.status_code == 200, actions_response.text
+        actions = actions_response.json()
+        assert actions and any(action["action_type"] == "learning" for action in actions), actions
+        assert any(action["action_type"] == "project" for action in actions), actions
+        action_update = client.patch(f"/r2/actions/{actions[0]['id']}", json={"status": "in_progress"})
+        assert action_update.status_code == 200 and action_update.json()["status"] == "in_progress", action_update.text
+        assessment_history = client.get(f"/r2/target-roles/{role_id}/assessments")
+        assert assessment_history.status_code == 200 and len(assessment_history.json()) == 1, assessment_history.text
 
         # A second account must not be able to read the first user's target role.
         other = httpx.Client(base_url=BASE_URL, timeout=20)
