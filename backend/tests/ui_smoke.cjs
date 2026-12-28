@@ -27,7 +27,7 @@ async function main() {
     await page.getByRole("button", { name: "Confirm reviewed profile" }).click();
     await page.getByText("Profile confirmed ✓").waitFor();
 
-    await page.getByRole("link", { name: "Target role analysis" }).click();
+    await page.getByRole("link", { name: "Target roles" }).click();
     await page.waitForURL("**/target-roles");
     await page.getByRole("heading", { name: "Understand your role gap." }).waitFor();
 
