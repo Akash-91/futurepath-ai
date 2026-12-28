@@ -53,8 +53,19 @@ async function main() {
     await page.getByRole("heading", { name: "Your next practical steps" }).waitFor();
     await page.getByRole("heading", { name: "Previous comparisons" }).waitFor();
 
+    // Add a newer posting, then deliberately reopen the older posting. The
+    // assessment must be tied to the source shown in the review workspace.
+    await page.getByLabel("Source label (optional)").fill("Newer Browser posting");
+    await page.getByLabel("Paste job description").fill("Requirements\\n- Go and Kubernetes experience required");
+    await page.getByRole("button", { name: /Extract requirements/ }).click();
+    await page.getByLabel("Requirement").first().waitFor();
+    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await page.getByText(/Reviewing: Browser smoke job/).waitFor();
+    await page.getByRole("button", { name: /Compare with my confirmed profile/ }).click();
+    await page.getByText("Assessed job description: Browser smoke job.").waitFor();
+
     if (failures.length) throw new Error(`Browser page errors: ${failures.join("; ")}`);
-    process.stdout.write("BROWSER UI PASS: registration, profile save/confirmation, target-role creation, JD extraction and assessment.\\n");
+    process.stdout.write("BROWSER UI PASS: registration, profile confirmation, multi-source R2 review, explicit source assessment and action plan.\\n");
   } finally {
     await browser.close();
   }
