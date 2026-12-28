@@ -1,12 +1,13 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, or_
 
 from .celery_app import celery_app
 from .db.session import SessionLocal
 from .education_persistence import ensure_education_persisted
 from .education_recovery import recover_education_from_text
-from .models.core import ProcessingJob, Resume
+from .models.core import OutboxEvent, ProcessingJob, Resume
+from .outbox import enqueue_processing_job
 from .models.career import CareerProfile, Certification, Education, Experience, Project, ResumeExtraction, UserSkill
 from .resume_processing import create_extraction_run, deterministic_extract, llm_extract, process_resume, persist_extraction
 from .document_ingestion import extract_document_text
@@ -17,7 +18,7 @@ from .storage import resume_storage
 def process_resume_job(self, job_id: str):
     db = SessionLocal()
     try:
-        job = db.get(ProcessingJob, job_id)
+        job = db.scalar(select(ProcessingJob).where(ProcessingJob.id == job_id).with_for_update())
         if not job or job.status in {"succeeded", "cancelled", "running"}:
             return
         job.status = "running"
@@ -125,5 +126,108 @@ def process_resume_job(self, job_id: str):
             job.finished_at = datetime.now(timezone.utc)
             db.commit()
             raise
+    finally:
+        db.close()
+
+
+
+@celery_app.task(name="app.tasks.dispatch_outbox")
+def dispatch_outbox():
+    """Publish pending outbox events; duplicate publication is safe at the job claim boundary."""
+    db = SessionLocal()
+    dispatched = 0
+    try:
+        now = datetime.now(timezone.utc)
+        events = db.scalars(
+            select(OutboxEvent)
+            .where(OutboxEvent.status == "pending", OutboxEvent.available_at <= now)
+            .order_by(OutboxEvent.created_at)
+            .limit(50)
+            .with_for_update(skip_locked=True)
+        ).all()
+        for event in events:
+            try:
+                job_id = event.payload.get("job_id")
+                if not job_id:
+                    raise ValueError("Outbox event is missing job_id")
+                process_resume_job.apply_async(args=[job_id], task_id=str(event.id))
+                event.status = "dispatched"
+                event.dispatched_at = datetime.now(timezone.utc)
+                event.attempts += 1
+                event.last_error = None
+                dispatched += 1
+            except Exception as exc:
+                event.attempts += 1
+                event.last_error = str(exc)[:1000]
+                event.available_at = datetime.now(timezone.utc) + timedelta(
+                    seconds=min(15 * (2 ** min(event.attempts - 1, 8)), 3600)
+                )
+        db.commit()
+        return {"dispatched": dispatched}
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.tasks.recover_processing_jobs")
+def recover_processing_jobs():
+    """Recover jobs stranded by worker death or a lost broker delivery."""
+    db = SessionLocal()
+    recovered = 0
+    try:
+        now = datetime.now(timezone.utc)
+        stale_running_before = now - timedelta(minutes=30)
+        stale_queued_before = now - timedelta(minutes=5)
+        stale_running = db.scalars(
+            select(ProcessingJob)
+            .where(
+                ProcessingJob.status == "running",
+                ProcessingJob.started_at < stale_running_before,
+            )
+            .with_for_update(skip_locked=True)
+        ).all()
+        for job in stale_running:
+            if job.attempt_count < job.max_attempts:
+                job.status = "queued"
+                job.started_at = None
+                job.available_at = now
+                job.error_code = "WORKER_LEASE_EXPIRED"
+                job.error_message = "Worker did not complete within the recovery window; job re-queued."
+                enqueue_processing_job(db, job)
+            else:
+                job.status = "failed"
+                job.finished_at = now
+                job.error_code = "WORKER_LEASE_EXPIRED"
+                job.error_message = "Maximum attempts reached after worker lease expiry."
+            recovered += 1
+
+        stale_queued = db.scalars(
+            select(ProcessingJob)
+            .where(
+                ProcessingJob.status == "queued",
+                ProcessingJob.created_at < stale_queued_before,
+            )
+            .with_for_update(skip_locked=True)
+        ).all()
+        for job in stale_queued:
+            recent_event = db.scalar(
+                select(OutboxEvent.id).where(
+                    OutboxEvent.event_key.like(f"resume.process:{job.id}:%"),
+                    or_(
+                        OutboxEvent.status == "pending",
+                        OutboxEvent.dispatched_at >= now - timedelta(minutes=5),
+                    ),
+                ).limit(1)
+            )
+            if not recent_event:
+                enqueue_processing_job(db, job)
+                recovered += 1
+        db.commit()
+        return {"recovered": recovered}
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
