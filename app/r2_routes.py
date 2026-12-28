@@ -173,10 +173,13 @@ def create_target_role(payload: dict, request: Request, db: Session = Depends(ge
 
 
 @router.get("/target-roles")
-def list_target_roles(request: Request, db: Session = Depends(get_db)):
+def list_target_roles(request: Request, include_deleted: bool = False, db: Session = Depends(get_db)):
     user = current_user(request, db)
-    roles = db.scalars(select(TargetRole).where(TargetRole.user_id == user.id, TargetRole.deleted_at.is_(None)).order_by(TargetRole.created_at.desc())).all()
-    return [{"id": str(x.id), "title": x.title, "seniority": x.seniority, "location": x.location, "work_mode": x.work_mode, "is_active": x.is_active} for x in roles]
+    query = select(TargetRole).where(TargetRole.user_id == user.id)
+    if not include_deleted:
+        query = query.where(TargetRole.deleted_at.is_(None))
+    roles = db.scalars(query.order_by(TargetRole.created_at.desc())).all()
+    return [{"id": str(x.id), "title": x.title, "seniority": x.seniority, "location": x.location, "work_mode": x.work_mode, "is_active": x.is_active, "deleted_at": x.deleted_at} for x in roles]
 
 
 @router.get("/target-roles/{role_id}")
