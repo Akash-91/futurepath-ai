@@ -110,7 +110,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
         </nav>
         <div className="fp-app-sidebar-footer">
           <span className="fp-app-status-dot" />
-          <span>Career intelligence workspace</span>
+          <span>Artificial Intelligence Workspace</span>
         </div>
       </aside>
 
