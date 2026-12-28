@@ -66,7 +66,16 @@ export default function R1HistoryPage() {
     });
   }, [router]);
 
-  useEffect(() => { void load().catch(error => setMessage(error instanceof Error ? error.message : 'Could not load extraction history.')); }, [load]);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      void load().catch(error => {
+        if (active) setMessage(error instanceof Error ? error.message : 'Could not load extraction history.');
+      });
+    });
+    return () => { active = false; };
+  }, [load]);
 
   async function viewRun(runId: string) {
     setBusy(runId); setMessage(''); setComparison(null);
