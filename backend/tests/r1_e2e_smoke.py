@@ -259,6 +259,13 @@ def main() -> None:
         assert "missing" in classifications, assessment
         assert "partial" in classifications, assessment
         assert "unknown" in classifications, assessment
+        matched_with_evidence = next(
+            item for item in assessment["matches"] if item["matched_user_skill_id"]
+        )
+        evidence_snapshot = matched_with_evidence["evidence_snapshot"]
+        assert evidence_snapshot, matched_with_evidence
+        assert evidence_snapshot["user_skill_id"] == matched_with_evidence["matched_user_skill_id"]
+        assert evidence_snapshot["skill_name"], evidence_snapshot
         assert assessment["source_content_hash"] == source_response.json()["content_hash"]
         retrieved_assessment = client.get(f"/r2/assessments/{assessment['id']}")
         assert retrieved_assessment.status_code == 200, retrieved_assessment.text
@@ -406,6 +413,38 @@ def main() -> None:
         restored_role = client.post(f"/r2/target-roles/{role_id}/restore")
         assert restored_role.status_code == 200, restored_role.text
 
+        # Removing a matched skill from the live R1 profile must not erase the
+        # evidence snapshot retained by an earlier immutable R2 assessment.
+        profile_before_skill_removal = client.get("/r1/career-profile")
+        assert profile_before_skill_removal.status_code == 200, profile_before_skill_removal.text
+        profile_data = profile_before_skill_removal.json()
+        removed_skill_id = evidence_snapshot["user_skill_id"]
+        retained_skills = [skill for skill in profile_data["skills"] if skill["id"] != removed_skill_id]
+        assert len(retained_skills) == len(profile_data["skills"]) - 1
+        profile_edit = client.put(
+            "/r1/career-profile",
+            json={
+                "profile": profile_data["profile"],
+                "experiences": profile_data["experiences"],
+                "education": profile_data["education"],
+                "projects": profile_data["projects"],
+                "certifications": profile_data["certifications"],
+                "skills": retained_skills,
+            },
+        )
+        assert profile_edit.status_code == 200, profile_edit.text
+        assert profile_edit.json()["confirmed"] is False
+        profile_reconfirmed = client.post("/r1/career-profile/confirm")
+        assert profile_reconfirmed.status_code == 200, profile_reconfirmed.text
+        historical_after_profile_edit = client.get(f"/r2/assessments/{assessment['id']}")
+        assert historical_after_profile_edit.status_code == 200, historical_after_profile_edit.text
+        historical_match = next(
+            item for item in historical_after_profile_edit.json()["matches"]
+            if item["requirement_id"] == matched_with_evidence["requirement_id"]
+        )
+        assert historical_match["matched_user_skill_id"] is None
+        assert historical_match["evidence_snapshot"] == evidence_snapshot
+
         # A later resume must create new evidence without overwriting confirmed user data.
         second_resume = upload_resume(
             client,
@@ -546,6 +585,7 @@ def main() -> None:
                 "r2_requirement_review_confirmation": "passed",
                 "r2_evidence_based_assessment": "passed",
                 "r2_immutable_assessment_snapshots": "passed",
+                "r2_evidence_snapshot_immutability": "passed",
                 "r2_explicit_source_selection": "passed",
                 "r2_career_action_progress": "passed",
                 "r2_assessment_history": "passed",
