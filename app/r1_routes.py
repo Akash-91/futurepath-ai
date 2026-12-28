@@ -247,6 +247,23 @@ def review_career_fact_evidence(evidence_id: UUID, payload: dict, request: Reque
     if note is not None and (not isinstance(note, str) or len(note) > 2000):
         raise HTTPException(status_code=422, detail="Review note must be a string of at most 2000 characters.")
 
+    if action == "accepted" and evidence.fact_entity_id and evidence.fact_entity_type:
+        accepted_models = {
+            "experience": Experience,
+            "education": Education,
+            "user_skill": UserSkill,
+            "project": Project,
+            "certification": Certification,
+        }
+        accepted_model = accepted_models.get(evidence.fact_entity_type)
+        if accepted_model:
+            accepted_entity = db.scalar(select(accepted_model).where(
+                accepted_model.id == evidence.fact_entity_id,
+                accepted_model.user_id == user.id,
+            ))
+            if accepted_entity and hasattr(accepted_entity, "is_user_managed"):
+                accepted_entity.is_user_managed = True
+
     if action == "corrected":
         corrected = payload.get("corrected_fact")
         if not isinstance(corrected, dict):
