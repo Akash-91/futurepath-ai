@@ -20,6 +20,9 @@ export default function TargetRolesPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [sources, setSources] = useState<RoleSource[]>([]);
   const [showDeletedRoles, setShowDeletedRoles] = useState(false);
+  const [editingRoleId, setEditingRoleId] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editSeniority, setEditSeniority] = useState("");
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,7 +34,7 @@ export default function TargetRolesPage() {
     await apiJson("/auth/me");
     const data = await apiJson<TargetRole[]>(`/r2/target-roles?include_deleted=${showDeletedRoles}`);
     setRoles(data);
-    setRoleId(current => data.some(role => role.id === current) ? current : (data[0]?.id ?? ""));
+    setRoleId(current => data.some(role => role.id === current && !role.deleted_at) ? current : (data.find(role => !role.deleted_at)?.id ?? ""));
   }, [showDeletedRoles]);
 
   const loadSources = useCallback(async () => {
@@ -135,6 +138,23 @@ export default function TargetRolesPage() {
     finally { setBusy(false); }
   }
 
+
+  async function saveRoleEdit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingRoleId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiJson(`/r2/target-roles/${editingRoleId}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: editTitle, seniority: editSeniority }),
+      });
+      setEditingRoleId("");
+      await loadRoles();
+      setNotice("Target role updated.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to update target role."); }
+    finally { setBusy(false); }
+  }
+
   async function setRoleActive(role: TargetRole, active: boolean) {
     setBusy(true); setError("");
     try {
@@ -203,11 +223,12 @@ export default function TargetRolesPage() {
           <label className="r2-field">Existing target role
             <select value={roleId} onChange={e => { setRoleId(e.target.value); setAssessment(null); setRequirements([]); }} className="r2-control">
               <option value="">Select a target role</option>
-              {roles.map(role => <option key={role.id} value={role.id}>{role.title}{role.is_active ? "" : " · archived"}</option>)}
+              {roles.filter(role => !role.deleted_at).map(role => <option key={role.id} value={role.id}>{role.title}{role.is_active ? "" : " · archived"}</option>)}
             </select>
           </label>
           <label className="r2-field"><input type="checkbox" checked={showDeletedRoles} onChange={e => setShowDeletedRoles(e.target.checked)} /> Show deleted roles</label>
-          {roles.map(role => <div className="r2-source-row" key={role.id}><span>{role.title}</span><div>{role.deleted_at ? <button type="button" onClick={() => restoreRole(role.id)} disabled={busy}>Restore</button> : <><button type="button" onClick={() => setRoleActive(role, !role.is_active)} disabled={busy}>{role.is_active ? "Archive" : "Restore"}</button><button type="button" onClick={() => deleteRole(role)} disabled={busy}>Delete</button></>}</div></div>)}
+          {roles.map(role => <div className="r2-source-row" key={role.id}><span>{role.title}{role.deleted_at ? " · deleted" : ""}</span><div>{role.deleted_at ? <button type="button" onClick={() => restoreRole(role.id)} disabled={busy}>Restore</button> : <><button type="button" onClick={() => { setEditingRoleId(role.id); setEditTitle(role.title); setEditSeniority(role.seniority ?? ""); }} disabled={busy}>Edit</button><button type="button" onClick={() => setRoleActive(role, !role.is_active)} disabled={busy}>{role.is_active ? "Archive" : "Restore"}</button><button type="button" onClick={() => deleteRole(role)} disabled={busy}>Delete</button></>}</div></div>)}
+          {editingRoleId && <form onSubmit={saveRoleEdit} className="r2-form"><label className="r2-field">Edit target role title<input className="r2-control" value={editTitle} onChange={e => setEditTitle(e.target.value)} maxLength={200} required /></label><label className="r2-field">Seniority<input className="r2-control" value={editSeniority} onChange={e => setEditSeniority(e.target.value)} maxLength={80} /></label><div><button className="save-button" type="submit" disabled={busy}>Save changes</button><button className="ghost-button" type="button" onClick={() => setEditingRoleId("")}>Cancel</button></div></form>}
           {roles.length === 0 && <EmptyState title="No target roles yet" description="Create your first target role to start comparing job requirements with your confirmed career profile." />}
           <form onSubmit={createRole} className="r2-form">
             <label className="r2-field">New target role title
