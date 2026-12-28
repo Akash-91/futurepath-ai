@@ -759,6 +759,16 @@ The user sees:
 
 The score is not a hiring probability. Unknown requirements are excluded from the known-requirement denominator.
 
+### R2 assessment provenance
+
+Each assessment records three separate provenance values:
+
+- raw job-description `source_content_hash`;
+- user-reviewed `requirements_snapshot_hash`;
+- confirmed candidate `profile_snapshot_hash`.
+
+Each `RequirementMatch` stores the exact requirement wording, normalized skill and importance used at assessment time. Later edits to the source affect only future assessments. Migrations `0014_r2_career_actions` and `0015_r2_assessment_snapshots` persist action tracking and immutable requirement snapshots.
+
 ---
 
 # 20. RELEASE 3 — AI Engineering Deep Dive
