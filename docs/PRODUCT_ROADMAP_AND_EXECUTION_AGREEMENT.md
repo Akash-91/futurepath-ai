@@ -197,7 +197,11 @@ This section is a checkpoint, not a claim that the release is complete. Update i
 
 A multi-source correctness gap was identified during code inspection: the review UI could load an older job-description source, while the assessment endpoint always selected the newest active source for that role. The API and frontend now pass and validate the exact source ID under review. The workspace visibly identifies the selected source and clears the review state when that source is archived.
 
-The end-to-end acceptance script now includes two active job-description sources, explicit selection of the older source, invalid/non-owned source ID rejection, and separate R1/R2 result labels. These changes are implemented and committed; they are **not yet validated** until the updated local acceptance checks run successfully.
+The end-to-end acceptance script now includes two active job-description sources, explicit selection of the older source, malformed/empty/archived/cross-role/cross-user source ID rejection, and separate R1/R2 result labels.
+
+A second integrity issue was closed: old RequirementMatch rows previously retained a live UserSkill foreign key but not the exact skill evidence. R1 profile edits can delete that row. Migration `0016_r2_match_evidence_snapshots` now adds a JSONB snapshot of the matched skill and its user-provided evidence; the API returns it and the workspace displays it. The E2E script verifies the historical snapshot survives deletion of the live skill from the R1 profile.
+
+These changes are implemented and committed; they are **not yet validated** until the updated migration, backend and browser acceptance checks run successfully.
 
 ### Definition of done for Release 2.0
 
