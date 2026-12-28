@@ -193,6 +193,12 @@ This section is a checkpoint, not a claim that the release is complete. Update i
 - **R2:** Target-role lifecycle, job-description paste/PDF/DOCX ingestion, user requirement review/confirmation, evidence-backed gap assessment, persisted learning/project actions, action progress and assessment history are now implemented in the active branch. The migration and automated tests have been updated; validation on this latest branch is pending.
 - **R3–R6:** Roadmap only; do not start these workstreams before R2 acceptance, except for necessary design notes that do not distract from delivery.
 
+### R2 implementation hardening — 28 December 2026
+
+A multi-source correctness gap was identified during code inspection: the review UI could load an older job-description source, while the assessment endpoint always selected the newest active source for that role. The API and frontend now pass and validate the exact source ID under review. The workspace visibly identifies the selected source and clears the review state when that source is archived.
+
+The end-to-end acceptance script now includes two active job-description sources, explicit selection of the older source, invalid/non-owned source ID rejection, and separate R1/R2 result labels. These changes are implemented and committed; they are **not yet validated** until the updated local acceptance checks run successfully.
+
 ### Definition of done for Release 2.0
 
 Release 2.0 can be called accepted only when:
