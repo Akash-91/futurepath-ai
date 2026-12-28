@@ -44,7 +44,14 @@ export default function TargetRolesPage() {
   }, [roleId]);
 
   useEffect(() => {
-    void loadSources().catch(e => setError(e instanceof Error ? e.message : "Unable to load job description sources."));
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      void loadSources().catch(e => {
+        if (active) setError(e instanceof Error ? e.message : "Unable to load job description sources.");
+      });
+    });
+    return () => { active = false; };
   }, [loadSources]);
 
   useEffect(() => {
