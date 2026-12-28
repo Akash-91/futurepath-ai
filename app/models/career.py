@@ -120,13 +120,49 @@ class UserSkill(Base):
 
 class ResumeExtraction(Base):
     __tablename__ = "resume_extractions"
-    __table_args__ = (UniqueConstraint("resume_id", "extractor_version", name="uq_resume_extractions_resume_version"), CheckConstraint("status IN ('pending','succeeded','failed')", name="ck_resume_extractions_status"), Index("ix_resume_extractions_status_created", "status", "created_at"))
+    __table_args__ = (
+        UniqueConstraint("resume_id", "run_number", name="uq_resume_extractions_resume_run"),
+        CheckConstraint("status IN ('pending','succeeded','failed')", name="ck_resume_extractions_status"),
+        CheckConstraint("run_number > 0", name="ck_resume_extractions_run_number"),
+        Index("ix_resume_extractions_status_created", "status", "created_at"),
+    )
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     resume_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="CASCADE"), nullable=False)
+    run_number: Mapped[int] = mapped_column(Integer, nullable=False)
     extractor_version: Mapped[str] = mapped_column(String(60), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="pending")
     extracted_data: Mapped[dict | None] = mapped_column(JSONB)
+    source_checksum: Mapped[str | None] = mapped_column(String(64))
     error_code: Mapped[str | None] = mapped_column(String(80))
     error_message: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CareerFactEvidence(Base):
+    """Immutable extraction evidence linked to an optional canonical career fact."""
+    __tablename__ = "career_fact_evidence"
+    __table_args__ = (
+        UniqueConstraint("extraction_id", "fact_type", "fact_index", name="uq_career_fact_evidence_run_fact"),
+        CheckConstraint("fact_type IN ('experience','education','skill','project','certification')", name="ck_career_fact_evidence_type"),
+        CheckConstraint("source_match_status IN ('missing','not_checked','source_match','no_source_match')", name="ck_career_fact_evidence_source_status"),
+        CheckConstraint("review_status IN ('pending','accepted','rejected','merged')", name="ck_career_fact_evidence_review_status"),
+        CheckConstraint("confidence IS NULL OR confidence BETWEEN 0 AND 1", name="ck_career_fact_evidence_confidence"),
+        Index("ix_career_fact_evidence_user_review", "user_id", "review_status", "created_at"),
+        Index("ix_career_fact_evidence_entity", "fact_type", "fact_entity_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    resume_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="CASCADE"), nullable=False)
+    extraction_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("resume_extractions.id", ondelete="CASCADE"), nullable=False)
+    fact_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    fact_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    fact_key: Mapped[str] = mapped_column(String(500), nullable=False)
+    fact_entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    extracted_fact: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    evidence_text: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[float | None] = mapped_column(Numeric(5, 4))
+    source_match_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    review_status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="pending")
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
