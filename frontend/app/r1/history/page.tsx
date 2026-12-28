@@ -6,11 +6,13 @@ import { apiFetch } from '../../lib/api';
 type Resume = { id: string; original_filename: string; created_at: string };
 type Run = { id: string; run_number: number; status: string; created_at: string; completed_at?: string | null; fact_count: number; pending_review_count: number };
 type ResumeHistory = { resume: Resume; runs: Run[] };
-type Evidence = { id: string; fact_type: string; fact_index: number; extracted_fact: Record<string, unknown>; evidence_text?: string | null; confidence?: number | null; source_match_status: string; review_status: string };
+type Evidence = { id: string; fact_type: string; fact_index: number; fact_entity_id?: string | null; fact_entity_type?: string | null; extracted_fact: Record<string, unknown>; corrected_fact?: Record<string, unknown> | null; evidence_text?: string | null; confidence?: number | null; source_match_status: string; review_status: string; review_note?: string | null };
 
 export default function R1HistoryPage() {
   const [histories, setHistories] = useState<ResumeHistory[]>([]);
   const [selected, setSelected] = useState<Evidence[]>([]);
+  const [selectedRunId, setSelectedRunId] = useState('');
+  const [corrections, setCorrections] = useState<Record<string, string>>({});
   const [comparison, setComparison] = useState<Record<string, unknown> | null>(null);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
@@ -37,9 +39,39 @@ export default function R1HistoryPage() {
       const response = await apiFetch(`/r1/extractions/${runId}`);
       if (!response.ok) throw new Error('Could not load extraction details.');
       const body = await response.json();
+      setSelectedRunId(runId);
       setSelected(body.evidence as Evidence[]);
+      setCorrections(Object.fromEntries((body.evidence as Evidence[]).map(item => [item.id, JSON.stringify(item.extracted_fact, null, 2)])));
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not load extraction.'); }
     finally { setBusy(''); }
+  }
+
+  async function reviewEvidence(item: Evidence, action: 'accepted' | 'rejected' | 'corrected') {
+    setBusy(item.id); setMessage('');
+    try {
+      const payload: Record<string, unknown> = { action };
+      if (action === 'corrected') {
+        let corrected: unknown;
+        try { corrected = JSON.parse(corrections[item.id] || '{}'); }
+        catch { throw new Error('Correction must be valid JSON.'); }
+        if (!corrected || typeof corrected !== 'object' || Array.isArray(corrected)) {
+          throw new Error('Correction must be a JSON object.');
+        }
+        payload.corrected_fact = corrected;
+      }
+      const response = await apiFetch(`/r1/evidence/${item.id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.detail || 'Could not save evidence review.');
+      setMessage(`Evidence marked ${action}.`);
+      if (selectedRunId) await viewRun(selectedRunId);
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not save evidence review.');
+    } finally { setBusy(''); }
   }
 
   async function compareRuns(resumeId: string, runs: Run[]) {
@@ -61,7 +93,22 @@ export default function R1HistoryPage() {
       const response = await apiFetch(`/r1/resumes/${resumeId}/reprocess`, { method: 'POST' });
       const body = await response.json();
       if (!response.ok) throw new Error(body.detail || 'Could not start reprocessing.');
-      setMessage(`Reprocessing queued. Job ID: ${body.job_id}`);
+      setMessage(`Reprocessing queued. Waiting for worker completion…`);
+      const deadline = Date.now() + 90000;
+      let completed = false;
+      while (Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const jobResponse = await apiFetch(`/resumes/${resumeId}/processing-job`);
+        if (!jobResponse.ok) throw new Error('Could not read processing status.');
+        const job = await jobResponse.json();
+        if (job && ['succeeded', 'failed'].includes(job.status)) {
+          if (job.status === 'failed') throw new Error(job.error_message || 'Resume reprocessing failed.');
+          completed = true;
+          break;
+        }
+      }
+      if (!completed) throw new Error('Reprocessing is still running. Refresh the page to check its status.');
+      setMessage('Reprocessing completed. Extraction history refreshed.');
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not reprocess resume.'); }
     finally { setBusy(''); }
@@ -93,7 +140,19 @@ export default function R1HistoryPage() {
           <strong>{item.fact_type}</strong> · {item.source_match_status} · {item.review_status}
           <p>{item.evidence_text || 'No evidence snippet supplied.'}</p>
           <small>Model confidence: {item.confidence ?? 'Not provided'} (uncalibrated estimate)</small>
+          <small>Canonical link: {item.fact_entity_type && item.fact_entity_id ? `${item.fact_entity_type} · ${item.fact_entity_id}` : 'Not linked'}</small>
           <pre style={pre}>{JSON.stringify(item.extracted_fact, null, 2)}</pre>
+          {item.corrected_fact && <><strong>User correction</strong><pre style={pre}>{JSON.stringify(item.corrected_fact, null, 2)}</pre></>}
+          {item.review_status === 'pending' && <>
+            <label htmlFor={`correction-${item.id}`}>Correction JSON (edit only fields you want to change)</label>
+            <textarea id={`correction-${item.id}`} value={corrections[item.id] || '{}'} onChange={event => setCorrections(current => ({ ...current, [item.id]: event.target.value }))} style={{ ...pre, display: 'block', width: '100%', minHeight: 120, fontFamily: 'monospace' }} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button disabled={busy === item.id} onClick={() => reviewEvidence(item, 'accepted')} style={button}>Accept</button>
+              <button disabled={busy === item.id} onClick={() => reviewEvidence(item, 'rejected')} style={button}>Reject</button>
+              <button disabled={busy === item.id || !item.fact_entity_id} onClick={() => reviewEvidence(item, 'corrected')} style={button}>Save correction</button>
+            </div>
+          </>}
+          {item.review_note && <small>Review note: {item.review_note}</small>}
         </article>)}
       </section>}
       {comparison && <section style={card}><h2>Run comparison</h2><pre style={pre}>{JSON.stringify(comparison, null, 2)}</pre></section>}
