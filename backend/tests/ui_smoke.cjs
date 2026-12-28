@@ -56,7 +56,7 @@ async function main() {
     // Add a newer posting, then deliberately reopen the older posting. The
     // assessment must be tied to the source shown in the review workspace.
     await page.getByLabel("Source label (optional)").fill("Newer Browser posting");
-    await page.getByLabel("Paste job description").fill("Requirements\\n- Go and Kubernetes experience required");
+    await page.getByLabel("Paste job description").fill("Requirements\n- Go and Kubernetes experience required");
     await page.getByRole("button", { name: /Extract requirements/ }).click();
     await page.getByLabel("Requirement").first().waitFor();
     await page.getByRole("button", { name: "Review", exact: true }).click();
