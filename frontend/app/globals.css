@@ -349,3 +349,6 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 .r2-role-actions .r2-action-delete:hover{background:#fff6f5!important;border-color:#e9beba!important;color:#9d332c!important}
 .r2-role-actions button:disabled{opacity:.5!important;cursor:wait!important}
 @media(max-width:650px){.r1-page{padding:22px 14px 42px!important}.r1-page>section>section{padding:17px!important}.r1-page>section>div:first-child{align-items:flex-start!important}.r1-edit-page>section{padding:17px!important}.r1-edit-page>section>textarea{min-height:520px!important}.r2-role-row{align-items:flex-start!important;flex-direction:column!important}.r2-role-actions{width:100%!important;justify-content:flex-start!important}.r2-role-actions button{flex:1!important;min-height:36px!important}}
+
+.r1-page>section>div:first-child>div:last-child a,.r1-page>section>a:first-child{display:inline-flex!important;align-items:center!important;min-height:36px!important;padding:0 12px!important;border:1px solid #dfe9e3!important;border-radius:9px!important;background:#fff!important;color:#356b55!important}
+.r1-page>section>div:first-child>div:last-child a:hover,.r1-page>section>a:first-child:hover{border-color:#b9d5c5!important;background:#f3f8f5!important;text-decoration:none!important}
