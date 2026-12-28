@@ -82,7 +82,7 @@ All endpoints require authentication. Return 404 for resources outside the calle
 
 ## 7. Data and versioning
 
-Persist the R1 profile version/snapshot hash, role-source content hash, extraction version, skill-taxonomy version, and scoring-rule version on each assessment. An assessment is historical evidence; a later profile or job-description edit creates a new assessment rather than rewriting old results.
+Persist the R1 profile snapshot hash, raw role-source content hash, reviewed-requirements snapshot hash, extraction/taxonomy version and scoring-rule version on each assessment. Snapshot requirement text, normalized skill and importance on each RequirementMatch so later source corrections cannot rewrite historical assessments. An assessment is historical evidence; a later profile or job-description edit creates a new assessment rather than rewriting old results.
 
 Use PostgreSQL relational tables and existing Alembic workflow. Do not add pgvector solely because it appears in the roadmap. Decide on semantic retrieval only after an actual role-to-skill matching evaluation set demonstrates that exact/alias matching is insufficient.
 
@@ -126,3 +126,8 @@ Automated acceptance coverage has been extended to verify:
 - browser workflow reaches the action-plan screen.
 
 These are implementation and test-definition updates, **not yet passing validation evidence**. The latest known CI run predates this batch and failed at a stale browser navigation selector. The selector has been corrected; the workflow has not yet been rerun on this latest branch state.
+
+
+### Assessment snapshot integrity update
+
+The active implementation adds migration `0015_r2_assessment_snapshots`. Each match now stores the requirement wording, normalized skill and importance as assessed. `GapAssessment.requirements_snapshot_hash` fingerprints the complete reviewed requirement set. Editing a source after an assessment therefore affects future assessments only; historical results retain their original requirement inputs. Existing assessment rows are backfilled from their linked role requirements, while their aggregate requirements hash remains nullable because the historical reviewed set cannot be reconstructed with certainty.
