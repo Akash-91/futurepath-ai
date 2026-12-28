@@ -6,11 +6,10 @@ The `/architecture` workspace is the authenticated Behind the Scenes area for Fu
 
 ## Baseline
 
-- Base branch: `feature/career-profile-mvp`
-- Baseline commit: `b422ecebce8506a9134f2e6087b9cbbe0f202ffc`
-- Explorer branch: `feature/architecture-explorer`
+- Historical baseline at initial Architecture Explorer creation: `feature/career-profile-mvp` (`b422ecebce8506a9134f2e6087b9cbbe0f202ffc`).
+- Current development branch: `feature/development-phase-1-2`.
 
-The catalog describes the repository baseline, not a live runtime topology or health monitor. Source files remain authoritative.
+The catalog describes source-backed implementation, not a live runtime topology or health monitor. Historical baselines are retained as history; current source files and the active development branch remain authoritative.
 
 ## Current screens
 
@@ -810,9 +809,9 @@ The `processing_jobs` row is the current operational record: status, attempts, m
 
 ## 10. R2 consumption contract
 
-R2 reads the user-scoped R1 career snapshot and requires the profile to be confirmed before creating an assessment. It stores job-description/source text and SHA-256 content hash, extracted requirements and importance/position, and an assessment with source/profile snapshot hashes and scoring version. Requirement matches are explainable classifications (strong, partial, adjacent, missing or unknown).
+R2 reads the user-scoped R1 career snapshot and requires both the career profile and job-description requirements to be explicitly confirmed before creating an assessment. Requirement review supports user correction of text, skill mapping and importance. Assessments retain source/profile snapshot hashes and a scoring-rule version. User-facing classifications are matched, partial, missing and unknown.
 
-The current R2 baseline is deterministic and evidence-oriented. It is not an LLM-based career judge or a production RAG/agent pipeline. The confirmation boundary is intentional: R2 should compare role requirements against user-reviewed career information rather than unreviewed model guesses.
+R2 now creates persisted learning/project/practice actions from gap results, tracks their progress, and retains assessment history. The implementation is deterministic and evidence-oriented; it is not an LLM-based career judge or a production RAG/agent pipeline.
 
 ## 11. Source ownership map
 
@@ -825,10 +824,57 @@ The current R2 baseline is deterministic and evidence-oriented. It is not an LLM
 - SQLAlchemy schema: `app/models/core.py`, `app/models/career.py`, `app/models/r2.py`.
 - Runtime settings: `app/config.py`.
 - R1 profile presentation: `frontend/app/r1/page.tsx`, `frontend/app/welcome/page.tsx`.
-- R2 comparison: `app/r2_routes.py`, `app/r2_profile.py`.
+- R2 target roles, source lifecycle, requirement review, gap assessment and action plan: `app/r2_routes.py`, `app/models/r2.py`, `frontend/app/target-roles/page.tsx`.
 
 ## 12. Verification evidence and remaining work
 
 Source files and migration definitions were inspected on the requested branch. The repository contains `backend/tests/r1_e2e_smoke.py`, `backend/tests/test_education_recovery.py` and `backend/tests/test_r1_profile_helpers.py`; test presence is not proof of execution. This documentation/UI update did not run pytest, Docker, migrations, browser acceptance or iPad tests.
 
 Recommended next steps: add real PostgreSQL integration tests for constraints/transactions; Redis/Celery delivery and duplicate-task tests; persist stage-level events; classify provider quota/timeout/invalid-output errors; make upload UI accept DOCX consistently; add a preview experience; add per-fact provenance and conflict-aware multi-resume review; add durable object storage and file cleanup reconciliation; and measure OCR quality.
+
+
+## R2 — Career Intelligence MVP architecture update (28 December 2026)
+
+### Component flow
+
+```mermaid
+flowchart TD
+  U[Authenticated user] --> UI[Target Roles workspace]
+  UI --> API[FastAPI R2 routes]
+  API --> TR[(TargetRole)]
+  API --> RS[(RoleSource)]
+  RS --> EX[Deterministic requirement extraction]
+  EX --> RR[(RoleRequirement)]
+  UI --> REVIEW[User review and confirmation]
+  REVIEW --> RR
+  REVIEW --> CONF[requirements_confirmed_at]
+  CONF --> ASSESS[Gap assessment]
+  R1[(Confirmed R1 career profile)] --> ASSESS
+  RR --> ASSESS
+  ASSESS --> GA[(GapAssessment)]
+  ASSESS --> RM[(RequirementMatch)]
+  ASSESS --> CA[(CareerAction)]
+  UI --> PROGRESS[Action status updates]
+  PROGRESS --> CA
+  UI --> HISTORY[Assessment history]
+  HISTORY --> GA
+```
+
+### Persistence additions
+
+Migration `0014_r2_career_actions` adds `role_sources.requirements_confirmed_at` and the `career_actions` table. Career actions reference the assessment and optionally the requirement match that motivated them. User ownership is stored on every action row. Status values are constrained by API validation to `not_started`, `in_progress`, and `completed`.
+
+### API additions
+
+- Load requirements for a saved source and confirm user corrections.
+- Block assessment until the source requirements and R1 profile are confirmed.
+- List assessment history for a target role.
+- List actions for an assessment and update action status.
+
+### Current implementation boundary
+
+Matching remains deterministic with a small explicit skill taxonomy and related-skill pairs. Unknown requirements are not silently treated as missing. Learning/project actions are transparent templates, not personalized LLM outputs. RAG, embeddings, vector retrieval, job-market ingestion and agentic automation remain later-release scope.
+
+### Validation status
+
+Implementation and acceptance-test updates are committed to the active development branch. The latest known CI run predates this batch; the previous browser failure was a stale navigation selector, now corrected. Migration, R2 integration, browser workflow and local Docker validation remain pending.
