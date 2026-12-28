@@ -405,6 +405,67 @@ def _education_value(item: dict[str, Any], *keys: str) -> Any:
 
 
 
+def _resolve_canonical_fact(db: Session, resume: Resume, fact_type: str, item: dict[str, Any]):
+    """Resolve an extracted fact to its canonical user-owned record, if one exists."""
+    if fact_type == "experience":
+        query = select(Experience).where(
+            Experience.user_id == resume.user_id,
+            Experience.source_resume_id == resume.id,
+            Experience.company_name == str(item.get("company_name") or item.get("company") or "").strip()[:200],
+            Experience.job_title == str(item.get("job_title") or item.get("title") or "").strip()[:200],
+        )
+        start_date = _date(item.get("start_date"))
+        query = query.where(Experience.start_date.is_(None) if start_date is None else Experience.start_date == start_date)
+        return "experience", db.scalar(query)
+    if fact_type == "education":
+        institution = _education_value(item, "institution", "institution_name", "school", "school_name", "university", "university_name", "college", "college_name")
+        qualification = _education_value(item, "qualification", "degree", "degree_name")
+        if not institution:
+            candidate_name = _education_value(item, "name")
+            if candidate_name and qualification:
+                institution = candidate_name
+        if not institution:
+            return "education", None
+        query = select(Education).where(
+            Education.user_id == resume.user_id,
+            Education.source_resume_id == resume.id,
+            Education.institution == str(institution)[:240],
+            Education.qualification.is_(None) if not qualification else Education.qualification == str(qualification)[:160],
+        )
+        start_date = _date(item.get("start_date") or item.get("start_year"))
+        query = query.where(Education.start_date.is_(None) if start_date is None else Education.start_date == start_date)
+        return "education", db.scalar(query)
+    if fact_type == "skill":
+        normalized = normalize_skill(str(item.get("name") or ""))
+        if not normalized:
+            return "user_skill", None
+        record = db.scalar(
+            select(UserSkill)
+            .join(Skill, Skill.id == UserSkill.skill_id)
+            .where(UserSkill.user_id == resume.user_id, Skill.normalized_name == normalized)
+        )
+        return "user_skill", record
+    if fact_type == "project":
+        name = str(item.get("name") or "").strip()
+        record = db.scalar(select(Project).where(
+            Project.user_id == resume.user_id,
+            Project.source_resume_id == resume.id,
+            Project.name == name[:200],
+        )) if name else None
+        return "project", record
+    if fact_type == "certification":
+        name = str(item.get("name") or "").strip()
+        organization = item.get("issuing_organization")
+        query = select(Certification).where(
+            Certification.user_id == resume.user_id,
+            Certification.source_resume_id == resume.id,
+            Certification.name == name[:200],
+            Certification.issuing_organization.is_(None) if not organization else Certification.issuing_organization == organization,
+        )
+        return "certification", db.scalar(query) if name else None
+    return None, None
+
+
 def create_extraction_run(
     db: Session,
     resume: Resume,
@@ -454,6 +515,9 @@ def create_extraction_run(
             if source_status not in {"missing", "not_checked", "source_match", "no_source_match"}:
                 source_status = "missing" if not evidence_text else "not_checked"
             confidence = item.get("confidence")
+            entity_type, entity = _resolve_canonical_fact(
+                db, resume, fact_types[collection], item
+            )
             db.add(CareerFactEvidence(
                 user_id=resume.user_id,
                 resume_id=resume.id,
@@ -461,6 +525,8 @@ def create_extraction_run(
                 fact_type=fact_types[collection],
                 fact_index=index,
                 fact_key=fact_key,
+                fact_entity_type=entity_type,
+                fact_entity_id=entity.id if entity else None,
                 extracted_fact=item,
                 evidence_text=evidence_text,
                 confidence=confidence,
@@ -689,8 +755,8 @@ def process_resume(db: Session, job: ProcessingJob) -> None:
     if not isinstance(data, dict):
         raise ValueError("Resume extractor returned an invalid result")
 
-    extraction = create_extraction_run(db, resume, data)
     persist_extraction(db, resume, data)
+    extraction = create_extraction_run(db, resume, data)
     extraction.extracted_data = data
     extraction.status = "succeeded"
     extraction.completed_at = datetime.now(timezone.utc)
