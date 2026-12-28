@@ -8,7 +8,7 @@ const EMPTY: NotebookState = { status: "not-started", notes: "", questions: [], 
 export default function LearningNotebook({ id, title }: { id: string; title: string }) {
   const [state,setState]=useState<NotebookState>(EMPTY);
   const [ready,setReady]=useState(false);
-  useEffect(()=>{try{const raw=localStorage.getItem("futurepath-learning:"+id);if(raw)setState({...EMPTY,...JSON.parse(raw)});}catch{}setReady(true);},[id]);
+  useEffect(()=>{let active=true;queueMicrotask(()=>{if(!active)return;try{const raw=localStorage.getItem("futurepath-learning:"+id);if(raw)setState({...EMPTY,...JSON.parse(raw)});}catch{}setReady(true);});return()=>{active=false;};},[id]);
   useEffect(()=>{if(ready){try{localStorage.setItem("futurepath-learning:"+id,JSON.stringify(state));}catch{}}},[id,state,ready]);
   function addQuestion(){const q=state.draft.trim();if(!q)return;setState(s=>({...s,questions:[...s.questions,q],draft:""}));}
   function toggleRevisit(q:string){setState(s=>({...s,revisit:s.revisit.includes(q)?s.revisit.filter(x=>x!==q):[...s.revisit,q]}));}
