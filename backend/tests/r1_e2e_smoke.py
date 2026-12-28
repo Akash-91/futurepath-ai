@@ -306,6 +306,17 @@ def main() -> None:
         )
         assert reviewed_row["extracted_fact"] == experience_evidence["extracted_fact"]
         assert reviewed_row["corrected_fact"]["description"] == "User-reviewed evidence correction from R1 E2E."
+        rejected_candidate = next(
+            (row for row in evidence_rows if row["fact_type"] == "skill" and row["review_status"] == "pending"),
+            None,
+        )
+        if rejected_candidate:
+            rejected = client.post(
+                f"/r1/evidence/{rejected_candidate['id']}/review",
+                json={"action": "rejected", "note": "Rejected in automated acceptance test."},
+            )
+            assert rejected.status_code == 200, rejected.text
+            assert rejected.json()["review_status"] == "rejected"
 
         # A reprocess creates a new immutable run and does not overwrite the confirmed profile.
         reprocess = client.post(f"/r1/resumes/{first_resume}/reprocess")
@@ -339,6 +350,7 @@ def main() -> None:
                 "extraction_history": "passed",
                 "evidence_persistence": "passed",
                 "evidence_review_correction": "passed",
+                "evidence_review_rejection": "passed",
                 "reprocessing": "passed",
                 "run_comparison": "passed",
             },
