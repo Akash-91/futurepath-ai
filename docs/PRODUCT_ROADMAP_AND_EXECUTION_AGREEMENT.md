@@ -189,8 +189,8 @@ The goal is that the developer can explain and defend the system—not merely op
 
 This section is a checkpoint, not a claim that the release is complete. Update it when repository inspection and validation provide evidence.
 
-- **R1:** Core resume/profile functionality has been implemented. Full acceptance and reliability validation remain to be evidenced.
-- **R2:** Target-role lifecycle and job-description source/upload work have been started. The complete confirmation → gap analysis → actionable plan → progress workflow must be audited and finished.
+- **R1:** Core resume/profile functionality and reliability hardening are implemented. The last known CI run passed lint/build, backend unit tests, clean PostgreSQL migrations and PostgreSQL reliability tests, but failed at the browser smoke selector; the full R1 API/worker E2E step was skipped. The selector is corrected, but a successful run on the latest branch is still required.
+- **R2:** Target-role lifecycle, job-description paste/PDF/DOCX ingestion, user requirement review/confirmation, evidence-backed gap assessment, persisted learning/project actions, action progress and assessment history are now implemented in the active branch. The migration and automated tests have been updated; validation on this latest branch is pending.
 - **R3–R6:** Roadmap only; do not start these workstreams before R2 acceptance, except for necessary design notes that do not distract from delivery.
 
 ### Definition of done for Release 2.0
