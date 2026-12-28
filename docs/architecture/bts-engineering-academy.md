@@ -83,6 +83,12 @@ Current source files: `app/security.py`, `app/main.py`, `app/config.py`.
 - Test IDOR and user ownership with multiple accounts.
 - Add redacted audit/security events, dependency scanning, upload threat controls and retention/export/deletion.
 
+## R2 multi-source assessment invariant
+
+A target role can retain multiple job-description sources, including archived versions. The target-role workspace marks the source currently under review and submits its exact source ID when requesting an assessment. The API scopes that source to the authenticated user and selected target role, requires it to be active, and checks its explicit requirements-confirmation timestamp. This prevents a review of an older posting from accidentally producing an assessment against a newer posting.
+
+The R1/R2 HTTPX acceptance script now includes a regression scenario with two active sources, verifies explicit source selection, rejects malformed and non-owned source IDs, and reports R1 and R2 coverage separately. These are test definitions until the updated script has been executed successfully against the current branch.
+
 ## AI/ML status boundary
 
 R1 documents optional structured extraction, deterministic fallback, evidence/provenance, normalization and an embedding persistence foundation. JSONB embedding payload storage is not native pgvector indexing. The handbook teaches ML, embeddings, RAG and agent safety as educational/future architecture; it must not claim a production RAG or companion agent exists.
