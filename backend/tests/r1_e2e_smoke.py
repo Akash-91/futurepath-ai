@@ -272,6 +272,39 @@ def main() -> None:
         assert first_resume != second_resume
 
 
+        # A newly uploaded resume is retained as evidence while the profile is
+        # confirmed. Explicit acceptance imports one selected fact without
+        # changing the user's confirmed headline or other existing facts.
+        second_history = client.get(f"/r1/resumes/{second_resume}/extractions")
+        assert second_history.status_code == 200, second_history.text
+        second_run = second_history.json()["runs"][0]
+        second_detail = client.get(f"/r1/extractions/{second_run['id']}")
+        assert second_detail.status_code == 200, second_detail.text
+        second_experience = next(
+            (row for row in second_detail.json()["evidence"] if row["fact_type"] == "experience"),
+            None,
+        )
+        assert second_experience and not second_experience["fact_entity_id"], second_detail.json()
+        accepted = client.post(
+            f"/r1/evidence/{second_experience['id']}/review",
+            json={"action": "accepted", "note": "Explicitly imported from second resume."},
+        )
+        assert accepted.status_code == 200, accepted.text
+        assert accepted.json()["fact_entity_id"]
+        accepted_profile = client.get("/r1/career-profile")
+        assert accepted_profile.status_code == 200
+        accepted_data = accepted_profile.json()
+        assert any(
+            row["company_name"] == "Different Company"
+            for row in accepted_data["experiences"]
+        ), accepted_data["experiences"]
+        assert accepted_data["profile"]["headline"] == revised_headline
+        duplicate_review = client.post(
+            f"/r1/evidence/{second_experience['id']}/review",
+            json={"action": "rejected"},
+        )
+        assert duplicate_review.status_code == 409, duplicate_review.text
+
         # Cross-resume conflict discovery is user-scoped and available even when
         # there are currently no conflicting records.
         conflicts_response = client.get("/r1/career-profile/conflicts")
@@ -353,10 +386,12 @@ def main() -> None:
                 "profile_correction": "passed",
                 "profile_confirmation": "passed",
                 "confirmed_profile_protection": "passed",
+                "explicit_second_resume_import": "passed",
                 "extraction_history": "passed",
                 "evidence_persistence": "passed",
                 "evidence_review_correction": "passed",
                 "evidence_review_rejection": "passed",
+                "review_decision_is_one_time": "passed",
                 "reprocessing": "passed",
                 "run_comparison": "passed",
                 "multi_resume_conflict_discovery": "passed",
