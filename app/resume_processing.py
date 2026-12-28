@@ -2,6 +2,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from datetime import date, datetime, timezone
 from typing import Any
 
@@ -241,8 +242,9 @@ def _career_extraction_schema() -> dict[str, Any]:
 
 
 def _normalize_evidence_text(value: str) -> str:
-    """Normalize whitespace and punctuation for tolerant source-evidence checks."""
-    return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
+    """Normalize Unicode, whitespace and punctuation for literal source matching."""
+    normalized = unicodedata.normalize("NFKC", value).casefold()
+    return re.sub(r"[^\\w]+", " ", normalized, flags=re.UNICODE).strip()
 
 
 def validate_extraction(
@@ -252,7 +254,7 @@ def validate_extraction(
     """Validate model output before it can enter persistence/business logic.
 
     Confidence is an uncalibrated model estimate, not a probability. Evidence
-    is retained with a verification status rather than silently trusted.
+    is retained with a literal source-match status, not treated as semantic proof.
     """
     if not isinstance(data, dict):
         raise ValueError("Resume extraction response must be a JSON object")
@@ -280,7 +282,11 @@ def validate_extraction(
                     raise ValueError(
                         f"Resume extraction field '{field}' item {index} has invalid confidence"
                     )
-                if not math.isfinite(confidence) or not 0 <= confidence <= 1:
+                try:
+                    valid_confidence = math.isfinite(confidence) and 0 <= confidence <= 1
+                except OverflowError:
+                    valid_confidence = False
+                if not valid_confidence:
                     raise ValueError(
                         f"Resume extraction field '{field}' item {index} confidence must be between 0 and 1"
                     )
@@ -305,9 +311,9 @@ def validate_extraction(
             else:
                 normalized_evidence = _normalize_evidence_text(item["evidence"])
                 item["evidence_status"] = (
-                    "verified"
+                    "source_match"
                     if normalized_evidence and normalized_evidence in normalized_source
-                    else "unverified"
+                    else "no_source_match"
                 )
             validated_items.append(item)
 

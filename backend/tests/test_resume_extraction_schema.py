@@ -99,8 +99,8 @@ def test_validate_extraction_checks_evidence_against_source_text():
         ],
     }, source_text="Built   Spring Boot services for payments.")
 
-    assert result["skills"][0]["evidence_status"] == "verified"
-    assert result["skills"][1]["evidence_status"] == "unverified"
+    assert result["skills"][0]["evidence_status"] == "source_match"
+    assert result["skills"][1]["evidence_status"] == "no_source_match"
     assert result["skills"][2]["evidence_status"] == "missing"
 
 
@@ -118,3 +118,28 @@ def test_confidence_schema_declares_zero_to_one_bounds():
         confidence = schema["properties"][field]["items"]["properties"]["confidence"]
         assert confidence["minimum"] == 0
         assert confidence["maximum"] == 1
+
+
+
+def test_validate_extraction_evidence_matching_supports_unicode_and_normalization():
+    result = validate_extraction({
+        "summary": "Engineer",
+        "skills": [{"name": "Kubernetes", "evidence": "Doświadczenie: ŻÓŁĆ"}],
+    }, source_text="Doświadczenie — zółć")
+    assert result["skills"][0]["evidence_status"] == "source_match"
+
+
+def test_validate_extraction_rejects_extremely_large_integer_confidence():
+    with pytest.raises(ValueError, match="confidence"):
+        validate_extraction({
+            "summary": "Engineer",
+            "experiences": [{"company_name": "Example", "confidence": 10 ** 10000}],
+        })
+
+
+def test_validate_extraction_does_not_call_literal_match_semantic_verification():
+    result = validate_extraction({
+        "summary": "Engineer",
+        "skills": [{"name": "Java", "evidence": "Java"}],
+    }, source_text="Java appears in a list of job requirements.")
+    assert result["skills"][0]["evidence_status"] == "source_match"
