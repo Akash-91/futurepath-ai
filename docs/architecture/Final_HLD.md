@@ -748,25 +748,16 @@ Important:
 
 # 19. R2 Output
 
-Example:
+The user sees:
 
-```text
-Target Role: Solution Architect
+- overall known-requirement fit and scoring version;
+- mapped and unknown requirement counts;
+- matched / partial / missing / unknown classifications;
+- the confirmed R1 evidence and rationale behind each result;
+- prioritized learning, practice and project actions;
+- persisted action progress and previous assessment history.
 
-Strong:
-✓ Kubernetes
-✓ Java
-✓ Distributed Systems
-
-Partial:
-~ Cloud Architecture
-
-Gap:
-✗ Event-driven Architecture
-
-Priority:
-HIGH
-```
+The score is not a hiring probability. Unknown requirements are excluded from the known-requirement denominator.
 
 ---
 
@@ -978,6 +969,26 @@ R4 focuses on making a candidate's resume more relevant to a specific target rol
 ---
 
 # 28. RELEASE 6 — Application Automation and Feedback Loop
+
+R6 application workflow:
+
+```text
+Relevant Job Selected
+       ↓
+Candidate Evidence + ATS-Ready Resume
+       ↓
+Application Packet Preparation
+       ↓
+User Review and Explicit Approval
+       ↓
+Supported Portal/API Submission
+       ↓
+Application Status Tracking
+       ↓
+Follow-up / Interview Workflow
+```
+
+Submission must use officially supported APIs or permitted workflows. The user remains in control of final submission; the system must not bypass portal protections or apply without authorization.
 
 ```text
 Recommendation
