@@ -410,7 +410,7 @@ def _resolve_canonical_fact(db: Session, resume: Resume, fact_type: str, item: d
     if fact_type == "experience":
         query = select(Experience).where(
             Experience.user_id == resume.user_id,
-            Experience.source_resume_id == resume.id,
+            Experience.is_superseded.is_(False),
             Experience.company_name == str(item.get("company_name") or item.get("company") or "").strip()[:200],
             Experience.job_title == str(item.get("job_title") or item.get("title") or "").strip()[:200],
         )
@@ -428,7 +428,7 @@ def _resolve_canonical_fact(db: Session, resume: Resume, fact_type: str, item: d
             return "education", None
         query = select(Education).where(
             Education.user_id == resume.user_id,
-            Education.source_resume_id == resume.id,
+            Education.is_superseded.is_(False),
             Education.institution == str(institution)[:240],
             Education.qualification.is_(None) if not qualification else Education.qualification == str(qualification)[:160],
         )
@@ -449,7 +449,7 @@ def _resolve_canonical_fact(db: Session, resume: Resume, fact_type: str, item: d
         name = str(item.get("name") or "").strip()
         record = db.scalar(select(Project).where(
             Project.user_id == resume.user_id,
-            Project.source_resume_id == resume.id,
+            Project.is_superseded.is_(False),
             Project.name == name[:200],
         )) if name else None
         return "project", record
@@ -458,7 +458,7 @@ def _resolve_canonical_fact(db: Session, resume: Resume, fact_type: str, item: d
         organization = item.get("issuing_organization")
         query = select(Certification).where(
             Certification.user_id == resume.user_id,
-            Certification.source_resume_id == resume.id,
+            Certification.is_superseded.is_(False),
             Certification.name == name[:200],
             Certification.issuing_organization.is_(None) if not organization else Certification.issuing_organization == organization,
         )
@@ -546,7 +546,7 @@ def _upsert_source_fact(
 ) -> Any:
     query = select(model_cls).where(
         model_cls.user_id == resume.user_id,
-        model_cls.source_resume_id == resume.id,
+        model_cls.is_superseded.is_(False),
     )
     for field, value in identity.items():
         column = getattr(model_cls, field)
