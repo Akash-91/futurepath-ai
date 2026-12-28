@@ -507,3 +507,8 @@
 
 /* Keep the Architecture Explorer sidebar layout independent of the floating companion. */
 .arch-sidebar{overflow-y:auto;overscroll-behavior:contain}
+
+/* Architecture-specific search toolbar below the shared FuturePath engineering header. */
+.arch-toolbar{display:flex;justify-content:flex-end;align-items:center;padding:14px 36px 0;background:#f4f6f2}
+.arch-toolbar .arch-search{width:min(420px,100%);height:38px;background:#fff;border:1px solid #e1e9e6;border-radius:9px}
+@media(max-width:760px){.arch-toolbar{padding:12px 14px 0}.arch-toolbar .arch-search{width:100%}}
