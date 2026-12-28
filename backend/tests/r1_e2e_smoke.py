@@ -262,6 +262,23 @@ def main() -> None:
         assert assessment["source_content_hash"] == source_response.json()["content_hash"]
         retrieved_assessment = client.get(f"/r2/assessments/{assessment['id']}")
         assert retrieved_assessment.status_code == 200, retrieved_assessment.text
+        assert assessment["requirements_snapshot_hash"], assessment
+
+        # Editing the source after an assessment must not rewrite its historical requirement snapshot.
+        original_requirement = assessment["matches"][0]["requirement"]
+        revised_source_requirements = client.get(
+            f"/r2/target-roles/{role_id}/sources/{source_response.json()['source_id']}/requirements"
+        ).json()["requirements"]
+        revised_source_requirements[0]["text"] = "Revised wording for a future assessment only"
+        revise_source = client.post(
+            f"/r2/target-roles/{role_id}/sources/{source_response.json()['source_id']}/confirm-requirements",
+            json={"requirements": revised_source_requirements},
+        )
+        assert revise_source.status_code == 200, revise_source.text
+        immutable_assessment = client.get(f"/r2/assessments/{assessment['id']}")
+        assert immutable_assessment.status_code == 200, immutable_assessment.text
+        assert immutable_assessment.json()["matches"][0]["requirement"] == original_requirement
+        assert immutable_assessment.json()["requirements_snapshot_hash"] == assessment["requirements_snapshot_hash"]
 
         actions_response = client.get(f"/r2/assessments/{assessment['id']}/actions")
         assert actions_response.status_code == 200, actions_response.text
