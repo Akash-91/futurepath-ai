@@ -41,7 +41,17 @@ export default function R1HistoryPage() {
       const body = await response.json();
       setSelectedRunId(runId);
       setSelected(body.evidence as Evidence[]);
-      setCorrections(Object.fromEntries((body.evidence as Evidence[]).map(item => [item.id, JSON.stringify(item.extracted_fact, null, 2)])));
+      const editable: Record<string, string[]> = {
+        experience: ['company_name', 'job_title', 'employment_type', 'location', 'start_date', 'end_date', 'is_current', 'description', 'achievements'],
+        education: ['institution', 'qualification', 'field_of_study', 'start_date', 'end_date', 'grade', 'description'],
+        skill: ['proficiency_level', 'years_experience', 'last_used_date', 'evidence_notes'],
+        project: ['name', 'role', 'description', 'technologies', 'project_url', 'start_date', 'end_date'],
+        certification: ['name', 'issuing_organization', 'credential_id', 'credential_url', 'issue_date', 'expiry_date', 'does_not_expire'],
+      };
+      setCorrections(Object.fromEntries((body.evidence as Evidence[]).map(item => [
+        item.id,
+        JSON.stringify(Object.fromEntries(Object.entries(item.extracted_fact).filter(([key]) => (editable[item.fact_type] || []).includes(key))), null, 2),
+      ])));
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not load extraction.'); }
     finally { setBusy(''); }
   }
