@@ -48,7 +48,6 @@ export default function ResumeLibraryPage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const response = await apiFetch(`/resumes?include_archived=${includeArchived}`);
       if (response.status === 401) {
@@ -202,7 +201,7 @@ export default function ResumeLibraryPage() {
             </div>
             <div className="rl-controls">
               <label className="rl-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search filenames…" aria-label="Search resumes" /></label>
-              <label className="rl-archive-toggle"><input type="checkbox" checked={includeArchived} onChange={event => setIncludeArchived(event.target.checked)} /> Include archived</label>
+              <label className="rl-archive-toggle"><input type="checkbox" checked={includeArchived} onChange={event => { setLoading(true); setIncludeArchived(event.target.checked); }} /> Include archived</label>
             </div>
           </div>
 
