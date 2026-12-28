@@ -341,6 +341,9 @@ def retry_job(job_id: UUID, request: Request, db: Session = Depends(get_db)):
     if job.status not in {"failed", "cancelled"}: raise HTTPException(status_code=409, detail="Only failed or cancelled jobs can be retried.")
     job.status = "queued"; job.error_code = None; job.error_message = None; job.finished_at = None
     job.started_at = None
+    job.claim_token = None
+    job.lease_expires_at = None
+    job.dispatch_generation += 1
     enqueue_processing_job(db, job)
     db.commit(); db.refresh(job)
     return job
