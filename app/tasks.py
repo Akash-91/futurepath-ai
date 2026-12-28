@@ -8,7 +8,7 @@ from .education_persistence import ensure_education_persisted
 from .education_recovery import recover_education_from_text
 from .models.core import ProcessingJob, Resume
 from .models.career import CareerProfile, Certification, Education, Experience, Project, ResumeExtraction, UserSkill
-from .resume_processing import deterministic_extract, llm_extract, process_resume, persist_extraction
+from .resume_processing import create_extraction_run, deterministic_extract, llm_extract, process_resume, persist_extraction
 from .document_ingestion import extract_document_text
 from .storage import resume_storage
 
@@ -51,11 +51,7 @@ def process_resume_job(self, job_id: str):
                 content = resume_storage.read(resume.storage_key)
                 text = extract_document_text(content, resume.original_filename, resume.content_type)
                 data = llm_extract(text)
-                extraction = db.scalar(select(ResumeExtraction).where(ResumeExtraction.resume_id == resume.id, ResumeExtraction.extractor_version == "r1-v1"))
-                if not extraction:
-                    extraction = ResumeExtraction(resume_id=resume.id, extractor_version="r1-v1", status="pending")
-                    db.add(extraction)
-                    db.flush()
+                extraction = create_extraction_run(db, resume, data)
                 extraction.extracted_data = data
                 extraction.status = "succeeded"
                 extraction.completed_at = datetime.now(timezone.utc)
@@ -71,8 +67,7 @@ def process_resume_job(self, job_id: str):
                     extraction = db.scalar(
                         select(ResumeExtraction).where(
                             ResumeExtraction.resume_id == resume.id,
-                            ResumeExtraction.extractor_version == "r1-v1",
-                        )
+                        ).order_by(ResumeExtraction.run_number.desc()).limit(1)
                     )
                     if extraction and extraction.extracted_data:
                         ensure_education_persisted(db, resume, extraction.extracted_data)
@@ -104,11 +99,7 @@ def process_resume_job(self, job_id: str):
                                 extraction_data = deterministic_extract(text)
                             extraction_data["education"] = recovered_education
                             persist_extraction(db, resume, extraction_data)
-                            extraction = db.scalar(select(ResumeExtraction).where(ResumeExtraction.resume_id == resume.id, ResumeExtraction.extractor_version == "r1-v1"))
-                            if not extraction:
-                                extraction = ResumeExtraction(resume_id=resume.id, extractor_version="r1-v1", status="pending")
-                                db.add(extraction)
-                                db.flush()
+                            extraction = create_extraction_run(db, resume, extraction_data)
                             extraction.extracted_data = extraction_data
                             extraction.status = "succeeded"
                             extraction.completed_at = datetime.now(timezone.utc)

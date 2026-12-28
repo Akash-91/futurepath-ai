@@ -8,12 +8,12 @@ from typing import Any
 
 import httpx
 from pypdf import PdfReader
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .config import settings
 from .db.session import SessionLocal
-from .models.career import CareerProfile, Education, Experience, Project, Certification, Skill, UserSkill, ResumeExtraction
+from .models.career import CareerProfile, Education, Experience, Project, Certification, Skill, UserSkill, ResumeExtraction, CareerFactEvidence
 from .models.core import ProcessingJob, Resume
 from .storage import resume_storage
 from .document_ingestion import extract_document_text
@@ -404,6 +404,73 @@ def _education_value(item: dict[str, Any], *keys: str) -> Any:
     return value
 
 
+
+def create_extraction_run(
+    db: Session,
+    resume: Resume,
+    data: dict[str, Any],
+) -> ResumeExtraction:
+    """Create an immutable extraction run and persist its fact-level evidence."""
+    latest_run = db.scalar(
+        select(func.max(ResumeExtraction.run_number)).where(
+            ResumeExtraction.resume_id == resume.id
+        )
+    ) or 0
+    extraction = ResumeExtraction(
+        resume_id=resume.id,
+        run_number=latest_run + 1,
+        extractor_version="r1-v1",
+        source_checksum=resume.checksum_sha256,
+        status="pending",
+    )
+    db.add(extraction)
+    db.flush()
+
+    fact_fields = {
+        "experiences": ("company_name", "job_title", "start_date"),
+        "education": ("institution", "qualification", "start_date"),
+        "skills": ("name",),
+        "projects": ("name",),
+        "certifications": ("name", "issuing_organization"),
+    }
+    fact_types = {
+        "experiences": "experience",
+        "education": "education",
+        "skills": "skill",
+        "projects": "project",
+        "certifications": "certification",
+    }
+    for collection, identity_fields in fact_fields.items():
+        for index, item in enumerate(data.get(collection) or []):
+            if not isinstance(item, dict):
+                continue
+            identity = {
+                field: str(item.get(field) or "").strip().casefold()
+                for field in identity_fields
+            }
+            fact_key = json.dumps(identity, sort_keys=True, separators=(",", ":"))
+            evidence_text = item.get("evidence")
+            source_status = item.get("evidence_status")
+            if source_status not in {"missing", "not_checked", "source_match", "no_source_match"}:
+                source_status = "missing" if not evidence_text else "not_checked"
+            confidence = item.get("confidence")
+            db.add(CareerFactEvidence(
+                user_id=resume.user_id,
+                resume_id=resume.id,
+                extraction_id=extraction.id,
+                fact_type=fact_types[collection],
+                fact_index=index,
+                fact_key=fact_key,
+                extracted_fact=item,
+                evidence_text=evidence_text,
+                confidence=confidence,
+                source_match_status=source_status,
+                review_status="pending",
+            ))
+    db.flush()
+    return extraction
+
+
 def persist_extraction(db: Session, resume: Resume, data: dict[str, Any]) -> None:
     user_id = resume.user_id
     profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user_id))
@@ -515,26 +582,7 @@ def process_resume(db: Session, job: ProcessingJob) -> None:
     if not isinstance(data, dict):
         raise ValueError("Resume extractor returned an invalid result")
 
-    extraction = db.scalar(
-        select(ResumeExtraction).where(
-            ResumeExtraction.resume_id == resume.id,
-            ResumeExtraction.extractor_version == "r1-v1",
-        )
-    )
-    if not extraction:
-        extraction = ResumeExtraction(
-            resume_id=resume.id,
-            extractor_version="r1-v1",
-            status="pending",
-        )
-        db.add(extraction)
-        db.flush()
-    else:
-        extraction.status = "pending"
-        extraction.error_code = None
-        extraction.error_message = None
-        extraction.completed_at = None
-
+    extraction = create_extraction_run(db, resume, data)
     persist_extraction(db, resume, data)
     extraction.extracted_data = data
     extraction.status = "succeeded"
