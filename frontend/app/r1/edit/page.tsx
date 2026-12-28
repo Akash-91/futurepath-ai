@@ -37,7 +37,7 @@ export default function R1EditPage() {
     } finally { setSaving(false); }
   }
 
-  return <main style={{ minHeight: '100vh', padding: 40, background: '#f7f5ef', fontFamily: 'Arial, sans-serif', color: '#17241f' }}>
+  return <main className="r1-page r1-edit-page">
     <section style={{ maxWidth: 1000, margin: '0 auto', background: 'white', padding: 28, borderRadius: 16 }}>
       <a href="/r1" style={{ color: 'inherit' }}>← Career Profile</a>
       <h1>Edit Career Profile</h1>
