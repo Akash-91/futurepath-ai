@@ -177,6 +177,13 @@ export default function TargetRolesPage() {
     try {
       await apiFetch(`/r2/target-roles/${roleId}/sources/${sourceId}`, { method: "DELETE" });
       await loadSources();
+      if (activeSourceId === sourceId) {
+        setActiveSourceId("");
+        setRequirements([]);
+        setRequirementsConfirmed(false);
+        setAssessment(null);
+        setActions([]);
+      }
       setNotice("Job description archived. Existing assessments are retained.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to archive job description."); }
     finally { setBusy(false); }
@@ -245,10 +252,14 @@ export default function TargetRolesPage() {
   }
 
   async function runAssessment() {
-    if (!roleId) return;
+    if (!roleId || !activeSourceId || !requirementsConfirmed) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await apiJson<Assessment>(`/r2/target-roles/${roleId}/assessments`, { method: "POST" });
+      const result = await apiJson<Assessment>(`/r2/target-roles/${roleId}/assessments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source_id: activeSourceId }),
+      });
       const actionRows = await apiJson<CareerAction[]>(`/r2/assessments/${result.id}/actions`);
       setAssessment(result);
       setActions(actionRows);
