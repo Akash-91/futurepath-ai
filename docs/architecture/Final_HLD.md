@@ -225,10 +225,23 @@ Distributed architecture is introduced only when measurable architectural pressu
 
 | Release | Product Question | Main Capability |
 |---|---|---|
-| R1 | What do we know about me? | Career profile |
-| R2 | What am I missing for a target role? | Gap analysis |
-| R3 | What does the market demand and what should I learn? | Market + learning intelligence |
-| R4 | How can FuturePath continuously guide my career? | Continuous intelligence |
+| R1 | What do we know about me? | Career profile foundation |
+| R2 | What am I missing for a target role, and what should I do next? | Career intelligence MVP |
+| R3 | How do we build advanced AI capabilities? | Embeddings, semantic search, vector database, RAG, AI/ML, evaluation and agentic AI |
+| R4 | How can I improve my resume for a target job? | ATS analysis and resume optimization |
+| R5 | Which real jobs are relevant to me? | Job-market integrations, discovery and matching |
+| R6 | How can I manage and automate applications? | Application preparation, user-approved automation and tracking |
+
+### Release numbering alignment
+
+This roadmap is the current product-scope authority. Some detailed sections later in this HLD were drafted under an earlier release numbering. Preserve their technical ideas, but interpret them using this current mapping:
+
+- **R3 AI Engineering:** embeddings, semantic retrieval, vector storage, RAG, evaluation, learning-resource retrieval and agentic workflows. The technical material in the RAG sections remains relevant to R3.
+- **R4 ATS and resume optimization:** job-specific resume analysis, evidence-backed keyword/skill alignment, resume variants and cover-letter support. This is a new product scope to detail when R4 begins.
+- **R5 Job Market Intelligence:** job-description ingestion at scale, supported job-source integrations, market demand, role clusters, job discovery and matching. Earlier market-intelligence sections are future R5 material, not current R3 scope.
+- **R6 Application Automation:** user-approved application preparation, form/workflow automation, application tracking and follow-up. Earlier agent, MCP, event and service-evolution designs are candidate implementation patterns for R6 where justified.
+
+Do not start R3–R6 implementation before R2 acceptance. This crosswalk changes product release sequencing; it does not claim that those future capabilities are implemented.
 
 ---
 
