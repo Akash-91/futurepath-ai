@@ -6,10 +6,14 @@ import { apiFetch } from '../../lib/api';
 type Resume = { id: string; original_filename: string; created_at: string };
 type Run = { id: string; run_number: number; status: string; created_at: string; completed_at?: string | null; fact_count: number; pending_review_count: number };
 type ResumeHistory = { resume: Resume; runs: Run[] };
+type ConflictCandidate = { id: string; source_resume_id: string; source_filename?: string | null; values: Record<string, unknown> };
+type Conflict = { fact_type: string; identity: unknown[]; candidates: ConflictCandidate[] };
 type Evidence = { id: string; fact_type: string; fact_index: number; fact_entity_id?: string | null; fact_entity_type?: string | null; extracted_fact: Record<string, unknown>; corrected_fact?: Record<string, unknown> | null; evidence_text?: string | null; confidence?: number | null; source_match_status: string; review_status: string; review_note?: string | null };
 
 export default function R1HistoryPage() {
   const [histories, setHistories] = useState<ResumeHistory[]>([]);
+  const [conflicts, setConflicts] = useState<Conflict[]>([]);
+  const [canonicalChoices, setCanonicalChoices] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<Evidence[]>([]);
   const [selectedRunId, setSelectedRunId] = useState('');
   const [corrections, setCorrections] = useState<Record<string, string>>({});
@@ -29,6 +33,20 @@ export default function R1HistoryPage() {
       return { resume, runs: history.runs as Run[] };
     }));
     setHistories(values);
+    const conflictResponse = await apiFetch('/r1/career-profile/conflicts');
+    if (!conflictResponse.ok) throw new Error('Could not load cross-resume conflicts.');
+    const conflictBody = await conflictResponse.json();
+    setConflicts(conflictBody.conflicts as Conflict[]);
+    setCanonicalChoices(current => {
+      const next = { ...current };
+      for (const conflict of conflictBody.conflicts as Conflict[]) {
+        const key = `${conflict.fact_type}:${JSON.stringify(conflict.identity)}`;
+        if (!next[key] || !conflict.candidates.some(candidate => candidate.id === next[key])) {
+          next[key] = conflict.candidates[0]?.id || '';
+        }
+      }
+      return next;
+    });
   }
 
   useEffect(() => { load().catch(error => setMessage(error.message)); }, []);
@@ -54,6 +72,27 @@ export default function R1HistoryPage() {
       ])));
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not load extraction.'); }
     finally { setBusy(''); }
+  }
+
+  async function resolveConflict(conflict: Conflict) {
+    const key = `${conflict.fact_type}:${JSON.stringify(conflict.identity)}`;
+    const canonicalId = canonicalChoices[key];
+    const duplicateIds = conflict.candidates.map(candidate => candidate.id).filter(id => id !== canonicalId);
+    if (!canonicalId || duplicateIds.length === 0) return;
+    setBusy(key); setMessage('');
+    try {
+      const response = await apiFetch('/r1/career-profile/conflicts/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fact_type: conflict.fact_type, canonical_id: canonicalId, duplicate_ids: duplicateIds }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.detail || 'Could not reconcile career facts.');
+      setMessage('Conflict resolved. The selected fact is now canonical; duplicate entries are retained as superseded provenance.');
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not reconcile career facts.');
+    } finally { setBusy(''); }
   }
 
   async function reviewEvidence(item: Evidence, action: 'accepted' | 'rejected' | 'corrected') {
@@ -144,6 +183,24 @@ export default function R1HistoryPage() {
           <button disabled={busy === run.id} onClick={() => viewRun(run.id)} style={linkButton}>{busy === run.id ? 'Loading…' : 'View evidence'}</button>
         </div>)}
       </section>)}
+      <section style={card}>
+        <h2>Cross-resume reconciliation</h2>
+        <p>Review facts that appear in more than one resume with differing details. Choose the canonical record; complementary fields are merged and conflicting values remain as in your selected record.</p>
+        {conflicts.length === 0 ? <p>No cross-resume conflicts detected.</p> : conflicts.map(conflict => {
+          const key = `${conflict.fact_type}:${JSON.stringify(conflict.identity)}`;
+          return <article key={key} style={runStyle}>
+            <strong>{conflict.fact_type}</strong> · {conflict.candidates.length} candidate records
+            {conflict.candidates.map(candidate => <div key={candidate.id} style={{ margin: '10px 0', padding: 10, background: '#f7f5ef', borderRadius: 8 }}>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input type="radio" name={key} checked={canonicalChoices[key] === candidate.id} onChange={() => setCanonicalChoices(current => ({ ...current, [key]: candidate.id }))} />
+                <strong>{candidate.source_filename || 'Unknown resume'}</strong>
+              </label>
+              <pre style={pre}>{JSON.stringify(candidate.values, null, 2)}</pre>
+            </div>)}
+            <button disabled={busy === key} onClick={() => resolveConflict(conflict)} style={button}>Keep selected and reconcile duplicates</button>
+          </article>;
+        })}
+      </section>
       {selected.length > 0 && <section style={card}>
         <h2>Fact-level evidence</h2>
         {selected.map(item => <article key={item.id} style={runStyle}>
