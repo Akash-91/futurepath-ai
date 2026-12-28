@@ -18,6 +18,7 @@ export default function TargetRolesPage() {
   const [roleId, setRoleId] = useState("");
   const [title, setTitle] = useState("");
   const [suggestedRoles, setSuggestedRoles] = useState<string[]>([]);
+  const [selectedSuggestedRole, setSelectedSuggestedRole] = useState("");
   const [seniority, setSeniority] = useState("Mid-level");
   const [sourceText, setSourceText] = useState("");
   const [sourceLabel, setSourceLabel] = useState("");
@@ -333,14 +334,14 @@ export default function TargetRolesPage() {
           {roles.length === 0 && <EmptyState title="No target roles yet" description="Create your first target role to start comparing job requirements with your confirmed career profile." />}
           <form onSubmit={createRole} className="r2-form">
             <label className="r2-field">Suggested roles from your resume
-              <select className="r2-control" value="" onChange={e => { if (e.target.value) setTitle(e.target.value); }}>
+              <select className="r2-control" value={selectedSuggestedRole} onChange={e => { setSelectedSuggestedRole(e.target.value); if (e.target.value) setTitle(e.target.value); }}>
                 <option value="">Choose a suggested role (optional)</option>
                 {suggestedRoles.map(role => <option key={role} value={role}>{role}</option>)}
               </select>
               <small>Suggestions come from roles extracted into your R1 career profile. You can also enter any role manually below.</small>
             </label>
             <label className="r2-field">Or enter a target role manually
-              <input className="r2-control" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Solution Architect" maxLength={200} required />
+              <input className="r2-control" value={title} onChange={e => { setTitle(e.target.value); setSelectedSuggestedRole(""); }} placeholder="e.g. Solution Architect" maxLength={200} required />
             </label>
             <label className="r2-field">Seniority
               <select className="r2-control" value={seniority} onChange={e => setSeniority(e.target.value)}>
