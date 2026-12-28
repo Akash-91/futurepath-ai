@@ -24,8 +24,14 @@ async function main() {
 
     await page.getByLabel("Headline").fill("Browser smoke-test profile");
     await page.getByRole("button", { name: /Save career profile/ }).click();
+    await page.getByText("Saved successfully ✓", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Confirm reviewed profile" }).click();
-    await page.getByText("Profile confirmed ✓").waitFor();
+    await Promise.race([
+      page.getByText("Profile confirmed ✓", { exact: true }).waitFor(),
+      page.getByRole("alert").waitFor().then(async () => {
+        throw new Error(`Profile confirmation failed: ${await page.getByRole("alert").innerText()}`);
+      }),
+    ]);
 
     await page.getByRole("link", { name: "Target roles", exact: true }).click();
     await page.waitForURL("**/target-roles");
