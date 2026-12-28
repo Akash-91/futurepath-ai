@@ -643,104 +643,106 @@ Answer:
 
 R2 adds:
 
-- target role
-- target capability model
-- job description ingestion
-- requirement extraction
-- skill normalization
-- exact matching
-- semantic matching
-- gap scoring
-- evidence-backed explanations
-- prioritized recommendations
-- role comparison
+- target-role create, edit, archive, restore and delete lifecycle
+- job-description paste and PDF/DOCX ingestion
+- deterministic requirement extraction with source traceability
+- user review/correction and explicit requirement confirmation
+- versioned starter skill aliases and explicit related-skill rules
+- deterministic gap scoring against confirmed R1 profile evidence
+- matched / partial / missing / unknown classifications
+- evidence-backed explanations and immutable assessment history
+- prioritized learning, practice and practical-project actions
+- persisted action progress tracking
+
+Semantic retrieval, embeddings, vector databases and RAG are intentionally reserved for R3.
 
 ---
 
 # 16. R2 Architecture
 
 ```text
-                  R1 Career Profile
+                 Confirmed R1 Profile
                          │
                          ▼
-                  ┌──────────────┐
-                  │ Target Role  │
-                  └──────┬───────┘
+ Target Role + Job Description (pasted / PDF / DOCX)
                          │
                          ▼
-                ┌──────────────────┐
-                │ Requirement      │
-                │ Extraction       │
-                └────────┬─────────┘
+              Deterministic Extraction
                          │
                          ▼
-                ┌──────────────────┐
-                │ Skill             │
-                │ Normalization     │
-                └────────┬─────────┘
+           User Review / Correction / Confirm
+                         │
+                         ▼
+              Explicit Skill Normalization
+                         │
+                         ▼
+              Deterministic Gap Engine
+                         │
+                         ▼
+       Matched / Partial / Missing / Unknown
                          │
              ┌───────────┴───────────┐
              ▼                       ▼
-       Exact Matching        Semantic Matching
-             │                       │
-             └───────────┬───────────┘
-                         ▼
-                 ┌──────────────┐
-                 │ Gap Engine   │
-                 └──────┬───────┘
-                        ▼
-                Prioritized Gaps
+     Evidence Explanation      Prioritized Actions
+                                     │
+                                     ▼
+                             Progress Tracking
 ```
 
 ---
 
 # 17. R2 Matching Model
 
-R2 should not rely on an LLM alone.
+R2 deliberately uses a transparent deterministic baseline. It does not claim semantic similarity.
 
 Use:
 
 ```text
-Exact Identity
+Exact / Alias Skill Identity
       +
-Semantic Similarity
+Explicit Related-Skill Rules
       +
 Deterministic Scoring
       +
-Evidence
+Confirmed R1 Evidence
 ```
 
 Example:
 
 ```text
 Target: Kubernetes
+User: Kubernetes
+→ matched
 
-User:
-Kubernetes → exact match
+Target: Playwright
+User: Selenium
+→ partial (explicitly related tools)
 
-Target:
-Distributed Systems
+Target: Azure
+User: no confirmed cloud skill
+→ missing
 
-User:
-Kafka + Kubernetes + system design
-→ semantic adjacency
+Target: proprietary platform Zeta
+User: no reliable taxonomy mapping
+→ unknown
 ```
+
+Semantic similarity and embedding-based matching are R3 capabilities, and should be introduced only with an evaluation set that demonstrates measurable improvement over this baseline.
 
 ---
 
 # 18. R2 Gap Categories
 
-```text
-Strong Match
-Partial Match
-Adjacent Skill
-Missing Skill
-Unknown Evidence
-```
+| Classification | Meaning |
+|---|---|
+| matched | Confirmed profile evidence directly demonstrates the requirement |
+| partial | Related or overlapping confirmed evidence exists, but does not fully demonstrate it |
+| missing | No confirmed profile skill demonstrates the mapped requirement |
+| unknown | Requirement is not mapped with adequate confidence and needs manual review |
 
 Important:
 
-> Unknown evidence does not automatically mean the user does not possess the skill.
+> Unknown does not mean missing. The user can correct or map a requirement before confirming it.
 
 ---
 
