@@ -45,7 +45,20 @@ export default function R1Page() {
     setData(await response.json() as R1);
   }, [router]);
 
-  useEffect(() => { void load().catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Could not load R1 profile.')).finally(() => setLoading(false)); }, [load]);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      void load()
+        .catch((error: unknown) => {
+          if (active) setMessage(error instanceof Error ? error.message : 'Could not load R1 profile.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    });
+    return () => { active = false; };
+  }, [load]);
 
   async function confirm() {
     setConfirming(true); setMessage('');
