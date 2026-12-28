@@ -43,7 +43,7 @@ async function main() {
     await page.getByRole("button", { name: /Compare with my confirmed profile/ }).click();
     await page.getByRole("heading", { name: "Your evidence-backed match" }).waitFor();
     await page.getByText("missing", { exact: true }).waitFor();
-    await page.getByText("unknown", { exact: true }).waitFor();
+    await page.getByText("unknown", { exact: true }).first().waitFor();
     await page.getByRole("heading", { name: "Your next practical steps" }).waitFor();
     await page.getByRole("heading", { name: "Previous comparisons" }).waitFor();
 
