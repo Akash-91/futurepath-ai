@@ -878,3 +878,16 @@ Matching remains deterministic with a small explicit skill taxonomy and related-
 ### Validation status
 
 Implementation and acceptance-test updates are committed to the active development branch. The latest known CI run predates this batch; the previous browser failure was a stale navigation selector, now corrected. Migration, R2 integration, browser workflow and local Docker validation remain pending.
+
+
+## R2 — Immutable assessment input snapshots
+
+R2 now distinguishes three inputs that must remain independently auditable:
+
+1. Raw job-description source: `RoleSource.content_hash`.
+2. User-reviewed requirement interpretation: `GapAssessment.requirements_snapshot_hash`.
+3. Confirmed candidate profile: `GapAssessment.profile_snapshot_hash`.
+
+Every `RequirementMatch` stores the exact requirement text, normalized skill and importance used during scoring. A user may correct a source and confirm it again, but an existing assessment remains unchanged; only a new assessment uses the revised requirement set. Migration `0015_r2_assessment_snapshots` adds these snapshot columns and backfills existing match rows from their linked requirements.
+
+This preserves reproducibility and prevents the UI from showing a historical score beside newly edited requirement text. The E2E acceptance test covers this behavior. Execution on the latest branch remains pending.
