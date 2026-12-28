@@ -1,11 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { apiFetch } from '../lib/api';
 import { EmptyState, ErrorState, LoadingState } from '../ui/PageStates';
 
 type Evidence = { id: string; filename: string };
-type Item = Record<string, any>;
+type Item = {
+  id?: string;
+  headline?: string | null;
+  professional_summary?: string | null;
+  job_title?: string | null;
+  company_name?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  is_current?: boolean;
+  description?: string | null;
+  source_resume_id?: string | null;
+  qualification?: string | null;
+  institution?: string | null;
+  evidence_notes?: string | null;
+  name?: string | null;
+  category?: string | null;
+  issuing_organization?: string | null;
+};
 type R1 = { confirmed: boolean; profile: Item | null; experiences: Item[]; education: Item[]; projects: Item[]; certifications: Item[]; skills: Item[]; evidence: Record<string, Evidence> };
 
 function EvidenceBadge({ id, evidence }: { id?: string | null; evidence: Record<string, Evidence> }) {
@@ -14,19 +32,20 @@ function EvidenceBadge({ id, evidence }: { id?: string | null; evidence: Record<
 }
 
 export default function R1Page() {
+  const router = useRouter();
   const [data, setData] = useState<R1 | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     const response = await apiFetch('/r1/career-profile');
-    if (response.status === 401) { window.location.href = '/'; return; }
+    if (response.status === 401) { router.push('/'); return; }
     if (!response.ok) throw new Error('Could not load R1 profile');
-    setData(await response.json());
-  }
+    setData(await response.json() as R1);
+  }, [router]);
 
-  useEffect(() => { load().catch(e => setMessage(e.message)).finally(() => setLoading(false)); }, []);
+  useEffect(() => { void load().catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Could not load R1 profile.')).finally(() => setLoading(false)); }, [load]);
 
   async function confirm() {
     setConfirming(true); setMessage('');
@@ -43,7 +62,7 @@ export default function R1Page() {
   }
 
   if (loading) return <LoadingState title="Loading career profile" description="Retrieving your confirmed career information and evidence." />;
-  if (!data) return <ErrorState title="Career profile unavailable" description={message || 'We could not load your profile.'} onRetry={() => { setLoading(true); load().catch(e => setMessage(e.message)).finally(() => setLoading(false)); }} />;
+  if (!data) return <ErrorState title="Career profile unavailable" description={message || 'We could not load your profile.'} onRetry={() => { setLoading(true); void load().catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Could not load R1 profile.')).finally(() => setLoading(false)); }} />;
   const p = data.profile ?? {};
 
   return <main style={{ minHeight: '100vh', padding: '42px 24px', background: '#f7f5ef', color: '#17241f', fontFamily: 'Arial, sans-serif' }}>
