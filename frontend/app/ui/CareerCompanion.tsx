@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 type Pose = "thoughtful" | "cheerful" | "waving" | "curious" | "excited" | "listening" | "sleepy";
@@ -182,7 +183,7 @@ export default function CareerCompanion() {
         title="Drag to move · Click to chat · Double-click to rest"
         style={{ cursor: isDragging ? "grabbing" : "grab" }}
       >
-        <img src={poseAssets[activePose]} alt="FuturePath companion" draggable={false} loading="eager" decoding="async" />
+        <Image src={poseAssets[activePose]} alt="FuturePath companion" fill sizes="(max-width: 700px) 88px, 154px" draggable={false} priority />
         {!resting && <span className="career-companion-sparkle" aria-hidden="true">✧</span>}
         {resting && <span className="fp-companion-zzz" aria-hidden="true">zZ</span>}
       </button>
