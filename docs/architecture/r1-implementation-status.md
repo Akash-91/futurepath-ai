@@ -1,7 +1,7 @@
 # FuturePath AI — R1 Implementation Status
 
 **Release:** R1 — Career Profile Intelligence  
-**Status:** **R1 complete locally and ready for R2**  
+**Status:** **Core implementation complete; formal release acceptance pending**  
 **Purpose:** Operational acceptance record. The companion `r1-complete-implementation.md` contains the detailed implementation history and engineering narrative.
 
 ## R1 goal
@@ -151,7 +151,7 @@ All R1 acceptance criteria are now implemented:
 - [x] Later resume processing cannot silently overwrite confirmed profile data.
 - [x] Embedding foundation is established without prematurely locking the project to a vector dimension/index.
 
-**R1 is complete. R2 can now begin.**
+**R1 core implementation is complete. Formal R1 release acceptance remains pending CI and full local end-to-end validation. R2 development is proceeding on the agreed branch; this does not imply R1 release sign-off.**
 
 ## Explicit R2 boundary
 
