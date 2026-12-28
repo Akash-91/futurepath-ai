@@ -125,7 +125,13 @@ export default function AuthenticatedShell({ children }: { children: React.React
           >
             {mobileNavOpen ? "×" : "☰"}
           </button>
-          <div className="fp-app-breadcrumb">FUTUREPATH <span>/</span> WORKSPACE</div>
+          <div className="fp-app-breadcrumb">FUTUREPATH <span>/</span> {isImmersiveLearningRoute ? "ENGINEERING" : "WORKSPACE"}</div>
+          {isImmersiveLearningRoute && (
+            <nav className="fp-technical-nav" aria-label="Engineering workspace">
+              <Link href="/architecture" className={pathname === "/architecture" ? "is-active" : ""}>Behind the Scenes</Link>
+              <Link href="/architecture/mastery" className={pathname.startsWith("/architecture/mastery") ? "is-active" : ""}>Technical Mastery Library</Link>
+            </nav>
+          )}
           <div className="fp-app-account">
             <button
               type="button"
