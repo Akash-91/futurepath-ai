@@ -11,7 +11,10 @@ from .config import settings
 from .db import get_db
 from .models.core import ProcessingJob, Resume, User
 from .r1_profile import confirm_profile, profile_snapshot, save_user_corrections
-from .models.career import CareerFactEvidence, ResumeExtraction
+from .models.career import (
+    CareerFactEvidence, ResumeExtraction, Experience, Education, UserSkill,
+    Project, Certification,
+)
 from .tasks import process_resume_job
 from .security import decode_access_token
 
@@ -192,25 +195,98 @@ def compare_resume_extractions(
             CareerFactEvidence.extraction_id == run_id,
             CareerFactEvidence.user_id == user.id,
         )).all())
+        grouped = {}
+        for row in rows:
+            grouped.setdefault((row.fact_type, row.fact_key), []).append(row.extracted_fact)
+        # Exclude array position; canonical sorting keeps duplicate identities stable.
         return {
-            (row.fact_type, row.fact_key, row.fact_index): row.extracted_fact
-            for row in rows
+            key: sorted(values, key=lambda value: json.dumps(value, sort_keys=True, separators=(",", ":"), default=str))
+            for key, values in grouped.items()
         }
 
     before = facts_for(from_run)
     after = facts_for(to_run)
-    before_keys, after_keys = set(before), set(after)
+    added, removed, changed = [], [], []
+    for key in sorted(set(before) | set(after)):
+        old_values, new_values = before.get(key, []), after.get(key, [])
+        common = min(len(old_values), len(new_values))
+        for index in range(common):
+            if old_values[index] != new_values[index]:
+                changed.append({"fact_type": key[0], "fact_key": key[1], "before": old_values[index], "after": new_values[index]})
+        for value in new_values[common:]:
+            added.append({"fact_type": key[0], "fact_key": key[1], "fact": value})
+        for value in old_values[common:]:
+            removed.append({"fact_type": key[0], "fact_key": key[1], "fact": value})
     return {
         "resume_id": str(resume.id),
         "from_run": {"id": str(from_run), "run_number": by_id[from_run].run_number},
         "to_run": {"id": str(to_run), "run_number": by_id[to_run].run_number},
-        "added": [{"fact_type": key[0], "fact_key": key[1], "fact": after[key]} for key in sorted(after_keys - before_keys)],
-        "removed": [{"fact_type": key[0], "fact_key": key[1], "fact": before[key]} for key in sorted(before_keys - after_keys)],
-        "changed": [
-            {"fact_type": key[0], "fact_key": key[1], "before": before[key], "after": after[key]}
-            for key in sorted(before_keys & after_keys)
-            if before[key] != after[key]
-        ],
+        "added": added, "removed": removed, "changed": changed,
+    }
+
+
+@router.post("/evidence/{evidence_id}/review")
+def review_career_fact_evidence(evidence_id: UUID, payload: dict, request: Request, db: Session = Depends(get_db)):
+    """Record a user decision while preserving the original extraction snapshot."""
+    user = current_user(request, db)
+    evidence = db.scalar(select(CareerFactEvidence).where(
+        CareerFactEvidence.id == evidence_id,
+        CareerFactEvidence.user_id == user.id,
+    ))
+    if not evidence:
+        raise HTTPException(status_code=404, detail="Career fact evidence not found.")
+    if evidence.review_status != "pending":
+        raise HTTPException(status_code=409, detail="This evidence has already been reviewed.")
+    action = payload.get("action") if isinstance(payload, dict) else None
+    if action not in {"accepted", "rejected", "corrected"}:
+        raise HTTPException(status_code=422, detail="Action must be accepted, rejected or corrected.")
+    note = payload.get("note")
+    if note is not None and (not isinstance(note, str) or len(note) > 2000):
+        raise HTTPException(status_code=422, detail="Review note must be a string of at most 2000 characters.")
+
+    if action == "corrected":
+        corrected = payload.get("corrected_fact")
+        if not isinstance(corrected, dict):
+            raise HTTPException(status_code=422, detail="corrected_fact must be an object.")
+        if not evidence.fact_entity_id or not evidence.fact_entity_type:
+            raise HTTPException(status_code=409, detail="This extracted fact is not linked to a canonical profile fact.")
+        models = {
+            "experience": (Experience, {"company_name", "job_title", "employment_type", "location", "start_date", "end_date", "is_current", "description", "achievements"}),
+            "education": (Education, {"institution", "qualification", "field_of_study", "start_date", "end_date", "grade", "description"}),
+            "user_skill": (UserSkill, {"proficiency_level", "years_experience", "last_used_date", "evidence_notes"}),
+            "project": (Project, {"name", "role", "description", "technologies", "project_url", "start_date", "end_date"}),
+            "certification": (Certification, {"name", "issuing_organization", "credential_id", "credential_url", "issue_date", "expiry_date", "does_not_expire"}),
+        }
+        model_info = models.get(evidence.fact_entity_type)
+        if not model_info:
+            raise HTTPException(status_code=422, detail="Unsupported canonical fact type.")
+        model, allowed_fields = model_info
+        entity = db.scalar(select(model).where(model.id == evidence.fact_entity_id, model.user_id == user.id))
+        if not entity:
+            raise HTTPException(status_code=404, detail="Linked career fact not found.")
+        for field, value in corrected.items():
+            if field not in allowed_fields:
+                raise HTTPException(status_code=422, detail=f"Field '{field}' cannot be corrected here.")
+            if field in {"start_date", "end_date", "last_used_date", "issue_date", "expiry_date"} and value is not None:
+                try:
+                    value = date.fromisoformat(str(value)[:10])
+                except ValueError as exc:
+                    raise HTTPException(status_code=422, detail=f"Field '{field}' must be an ISO date.") from exc
+            setattr(entity, field, value)
+        if hasattr(entity, "is_user_managed"):
+            entity.is_user_managed = True
+        evidence.corrected_fact = corrected
+    evidence.review_status = action
+    evidence.review_note = note
+    evidence.reviewed_by = user.id
+    evidence.reviewed_at = datetime.now(timezone.utc)
+    db.commit()
+    return {
+        "evidence_id": str(evidence.id),
+        "review_status": evidence.review_status,
+        "reviewed_at": evidence.reviewed_at,
+        "fact_entity_type": evidence.fact_entity_type,
+        "fact_entity_id": str(evidence.fact_entity_id) if evidence.fact_entity_id else None,
     }
 
 
