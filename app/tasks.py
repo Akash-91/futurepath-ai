@@ -8,7 +8,8 @@ from .education_persistence import ensure_education_persisted
 from .education_recovery import recover_education_from_text
 from .models.core import ProcessingJob, Resume
 from .models.career import CareerProfile, Certification, Education, Experience, Project, ResumeExtraction, UserSkill
-from .resume_processing import deterministic_extract, llm_extract, process_resume, persist_extraction\nfrom .document_ingestion import extract_document_text
+from .resume_processing import deterministic_extract, llm_extract, process_resume, persist_extraction
+from .document_ingestion import extract_document_text
 from .storage import resume_storage
 
 
@@ -93,7 +94,7 @@ def process_resume_job(self, job_id: str):
                     profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == job.user_id))
                     if resume and not (profile and profile.is_user_confirmed):
                         content = resume_storage.read(resume.storage_key)
-                        text = extract_pdf_text(content)
+                        text = extract_document_text(content, resume.original_filename, resume.content_type)
                         recovered_education = recover_education_from_text(text)
                         if not recovered_education:
                             recovered_education = deterministic_extract(text).get("education", [])
