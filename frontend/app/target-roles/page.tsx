@@ -338,7 +338,7 @@ export default function TargetRolesPage() {
                 <option value="">Choose a suggested role (optional)</option>
                 {suggestedRoles.map(role => <option key={role} value={role}>{role}</option>)}
               </select>
-              <small>Suggestions come from roles extracted into your R1 career profile. You can also enter any role manually below.</small>
+              <small>{suggestedRoles.length > 0 ? "Suggestions come from roles extracted into your R1 career profile. You can also enter any role manually below." : "No target-role suggestions were extracted from this resume. Enter a role manually below."}</small>
             </label>
             <label className="r2-field">Or enter a target role manually
               <input className="r2-control" value={title} onChange={e => { setTitle(e.target.value); setSelectedSuggestedRole(""); }} placeholder="e.g. Solution Architect" maxLength={200} required />
