@@ -285,10 +285,10 @@ def resolve_career_fact_conflict(payload: dict, request: Request, db: Session = 
     """Keep a user-selected canonical fact, merge complementary values and supersede duplicates."""
     user = current_user(request, db)
     specs = {
-        "experience": (Experience, ("employment_type", "location", "end_date", "is_current", "description", "achievements")),
-        "education": (Education, ("field_of_study", "end_date", "grade", "description")),
-        "project": (Project, ("role", "description", "technologies", "project_url", "start_date", "end_date")),
-        "certification": (Certification, ("credential_id", "credential_url", "issue_date", "expiry_date", "does_not_expire")),
+        "experience": (Experience, ("employment_type", "location", "end_date", "is_current", "description", "achievements"), ("company_name", "job_title", "start_date")),
+        "education": (Education, ("field_of_study", "end_date", "grade", "description"), ("institution", "qualification", "start_date")),
+        "project": (Project, ("role", "description", "technologies", "project_url", "start_date", "end_date"), ("name",)),
+        "certification": (Certification, ("credential_id", "credential_url", "issue_date", "expiry_date", "does_not_expire"), ("name", "issuing_organization")),
     }
     fact_type = payload.get("fact_type") if isinstance(payload, dict) else None
     spec = specs.get(fact_type)
@@ -301,7 +301,7 @@ def resolve_career_fact_conflict(payload: dict, request: Request, db: Session = 
         raise HTTPException(status_code=422, detail="canonical_id and duplicate_ids must be valid UUIDs.")
     if not duplicate_ids or canonical_id in duplicate_ids or len(set(duplicate_ids)) != len(duplicate_ids):
         raise HTTPException(status_code=422, detail="Choose one canonical fact and one or more distinct duplicates.")
-    model, merge_fields = spec
+    model, merge_fields, identity_fields = spec
     ids = [canonical_id, *duplicate_ids]
     rows = list(db.scalars(select(model).where(
         model.id.in_(ids),
@@ -312,6 +312,13 @@ def resolve_career_fact_conflict(payload: dict, request: Request, db: Session = 
     if set(by_id) != set(ids):
         raise HTTPException(status_code=404, detail="One or more career facts were not found for this user.")
     canonical = by_id[canonical_id]
+    def identity(row):
+        return tuple(
+            (value.isoformat() if isinstance(value, date) else value.strip().casefold() if isinstance(value, str) else value)
+            for value in (getattr(row, field) for field in identity_fields)
+        )
+    if any(identity(by_id[duplicate_id]) != identity(canonical) for duplicate_id in duplicate_ids):
+        raise HTTPException(status_code=422, detail="Only facts with the same identity can be reconciled.")
     for duplicate_id in duplicate_ids:
         duplicate = by_id[duplicate_id]
         for field in merge_fields:
