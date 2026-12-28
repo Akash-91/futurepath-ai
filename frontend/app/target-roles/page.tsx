@@ -12,6 +12,42 @@ type Match = { requirement_id: string; requirement: string; skill: string | null
 type CareerAction = { id: string; action_type: string; skill: string; title: string; description: string; priority: string; status: "not_started" | "in_progress" | "completed" };
 type Assessment = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; scoring_version: string; matches: Match[] };
 type AssessmentHistoryItem = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; created_at: string };
+type CareerProfileForSuggestions = {
+  profile?: { headline?: string | null; professional_summary?: string | null; target_roles?: string[] | null };
+  experiences?: Array<{ job_title?: string | null; company_name?: string | null; description?: string | null }>;
+  skills?: Array<{ name?: string | null; category?: string | null }>;
+};
+
+function deriveSuggestedRoles(data: CareerProfileForSuggestions): string[] {
+  const profile = data.profile ?? {};
+  const experienceText = (data.experiences ?? []).flatMap(item => [item.job_title, item.company_name, item.description]).filter(Boolean).join(" ");
+  const skillText = (data.skills ?? []).flatMap(item => [item.name, item.category]).filter(Boolean).join(" ");
+  const evidence = [profile.headline, profile.professional_summary, experienceText, skillText].filter(Boolean).join(" ").toLowerCase();
+  const extracted = (profile.target_roles ?? []).filter((value): value is string => typeof value === "string" && value.trim().length > 0).map(value => value.trim());
+  const candidates = [
+    { title: "Senior Java Backend Engineer", terms: ["java", "spring", "microservices", "kafka", "redis", "jpa", "hibernate"] },
+    { title: "Lead Backend Engineer", terms: ["java", "spring", "backend", "microservices", "technical lead", "mentoring", "architecture"] },
+    { title: "Solution Architect", terms: ["architecture", "system design", "microservices", "integration", "cloud", "solution"] },
+    { title: "Cloud Solutions Architect", terms: ["azure", "aws", "gcp", "cloud", "kubernetes", "docker", "terraform"] },
+    { title: "Platform Engineer", terms: ["kubernetes", "docker", "terraform", "devops", "ci/cd", "platform", "observability"] },
+    { title: "Senior Software Engineer", terms: ["software engineer", "software developer", "full stack", "application development", "engineering"] },
+    { title: "Engineering Manager", terms: ["engineering manager", "team lead", "people management", "delivery lead"] }
+  ];
+  const ranked = candidates.map(candidate => ({ ...candidate, score: candidate.terms.reduce((score, term) => score + (evidence.includes(term) ? 1 : 0), 0) }))
+    .filter(candidate => candidate.score > 0).sort((a, b) => b.score - a.score);
+  const output: string[] = [];
+  for (const role of [...extracted, ...ranked.map(item => item.title)]) {
+    if (!output.some(item => item.toLowerCase() === role.toLowerCase())) output.push(role);
+    if (output.length === 4) break;
+  }
+  const fallbackTitle = (data.experiences ?? []).find(item => item.job_title?.trim())?.job_title?.trim();
+  for (const role of [fallbackTitle, "Senior Software Engineer", "Backend Engineer", "Solution Architect"]) {
+    if (role && !output.some(item => item.toLowerCase() === role.toLowerCase())) output.push(role);
+    if (output.length === 4) break;
+  }
+  return output;
+}
+
 
 export default function TargetRolesPage() {
   const [roles, setRoles] = useState<TargetRole[]>([]);
@@ -43,13 +79,10 @@ export default function TargetRolesPage() {
     await apiJson("/auth/me");
     const [data, careerProfile] = await Promise.all([
       apiJson<TargetRole[]>(`/r2/target-roles?include_deleted=${showDeletedRoles}`),
-      apiJson<{ profile?: { target_roles?: string[] | null } }>("/r1/career-profile"),
+      apiJson<CareerProfileForSuggestions>("/r1/career-profile"),
     ]);
     setRoles(data);
-    const extractedRoles = (careerProfile.profile?.target_roles ?? [])
-      .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
-      .map(value => value.trim());
-    setSuggestedRoles(Array.from(new Set(extractedRoles)));
+    setSuggestedRoles(deriveSuggestedRoles(careerProfile));
     setRoleId(current => data.some(role => role.id === current && !role.deleted_at) ? current : (data.find(role => !role.deleted_at)?.id ?? ""));
   }, [showDeletedRoles]);
 
@@ -321,7 +354,7 @@ export default function TargetRolesPage() {
       <div className="r2-layout">
         <section className="workspace-card">
           <p className="card-kicker">01 · TARGET ROLE</p>
-          <h2 className="r2-card-title">Choose your direction</h2>
+          <h2 className="r2-card-title">Choose your direction</h2><p className="r2-role-intro">Start with a role that matches your background, or type the role you want to grow into.</p>
           <label className="r2-field">Existing target role
             <select value={roleId} onChange={e => { setRoleId(e.target.value); setAssessment(null); setRequirements([]); setActiveSourceId(""); setRequirementsConfirmed(false); setActions([]); }} className="r2-control">
               <option value="">Select a target role</option>
@@ -333,15 +366,24 @@ export default function TargetRolesPage() {
           {editingRoleId && <form onSubmit={saveRoleEdit} className="r2-form"><label className="r2-field">Edit target role title<input className="r2-control" value={editTitle} onChange={e => setEditTitle(e.target.value)} maxLength={200} required /></label><label className="r2-field">Seniority<input className="r2-control" value={editSeniority} onChange={e => setEditSeniority(e.target.value)} maxLength={80} /></label><div><button className="save-button" type="submit" disabled={busy}>Save changes</button><button className="ghost-button" type="button" onClick={() => setEditingRoleId("")}>Cancel</button></div></form>}
           {roles.length === 0 && <EmptyState title="No target roles yet" description="Create your first target role to start comparing job requirements with your confirmed career profile." />}
           <form onSubmit={createRole} className="r2-form">
-            <label className="r2-field">Suggested roles from your resume
-              <select className="r2-control" value={selectedSuggestedRole} onChange={e => { setSelectedSuggestedRole(e.target.value); if (e.target.value) setTitle(e.target.value); }}>
-                <option value="">Choose a suggested role (optional)</option>
-                {suggestedRoles.map(role => <option key={role} value={role}>{role}</option>)}
-              </select>
-              <small>{suggestedRoles.length > 0 ? "Suggestions come from roles extracted into your R1 career profile. You can also enter any role manually below." : "No target-role suggestions were extracted from this resume. Enter a role manually below."}</small>
-            </label>
-            <label className="r2-field">Or enter a target role manually
-              <input className="r2-control" value={title} onChange={e => { setTitle(e.target.value); setSelectedSuggestedRole(""); }} placeholder="e.g. Solution Architect" maxLength={200} required />
+            <div className="r2-role-suggestions">
+              <div className="r2-suggestion-heading">
+                <div><span className="r2-suggestion-eyebrow">PERSONALISED STARTING POINTS</span><strong>Roles that may fit your experience</strong></div>
+                <small>Based on your extracted skills, headline and work history. These are suggestions—not a decision about your career.</small>
+              </div>
+              <div className="r2-suggestion-grid">
+                {suggestedRoles.map((role, index) => (
+                  <button className={selectedSuggestedRole === role ? "r2-suggestion-card is-selected" : "r2-suggestion-card"} type="button" key={role}
+                    onClick={() => { setSelectedSuggestedRole(role); setTitle(role); }} aria-pressed={selectedSuggestedRole === role}>
+                    <span className="r2-suggestion-number">0{index + 1}</span><strong>{role}</strong>
+                    <small>{selectedSuggestedRole === role ? "Selected — ready to create" : "Use this role"}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="r2-field r2-manual-role">Or write your own target role
+              <input className="r2-control" value={title} onChange={e => { setTitle(e.target.value); setSelectedSuggestedRole(""); }} placeholder="Type any role, e.g. Principal Backend Engineer" maxLength={200} required />
+              <small>You can edit a suggestion above or enter a completely different role here.</small>
             </label>
             <label className="r2-field">Seniority
               <select className="r2-control" value={seniority} onChange={e => setSeniority(e.target.value)}>
