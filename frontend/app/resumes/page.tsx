@@ -119,6 +119,15 @@ export default function ResumeLibraryPage() {
         const payload = await response.json().catch(() => ({}));
         throw new Error(typeof payload.detail === 'string' ? payload.detail : `Could not ${action} resume.`);
       }
+      if (action === 'primary') {
+        const updated = await response.json() as Resume;
+        // The API guarantees one primary resume per user. Update the list in one
+        // state transition so the previous primary badge is removed immediately.
+        setResumes(current => current.map(item => ({
+          ...item,
+          is_primary: item.id === updated.id,
+        })));
+      }
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : `Could not ${action} resume.`);
@@ -231,7 +240,7 @@ export default function ResumeLibraryPage() {
                   </div>
                   <div className="rl-card-actions">
                     <button className="rl-action" type="button" onClick={() => void download(resume)} disabled={busyAction !== null} aria-label={`Download ${resume.original_filename}`}>↓ Download</button>
-                    {!resume.is_archived && !resume.is_primary && <button className="rl-action" type="button" onClick={() => void mutate(resume, 'primary')} disabled={busyAction !== null}>Set primary</button>}
+                    {!resume.is_archived && !resume.is_primary && <button className="rl-action" type="button" onClick={() => void mutate(resume, 'primary')} disabled={busyAction !== null}>Make primary</button>}
                     {!resume.is_archived && <button className="rl-action" type="button" onClick={() => void mutate(resume, 'archive')} disabled={busyAction !== null}>Archive</button>}
                     <button className="rl-action danger" type="button" onClick={() => void mutate(resume, 'delete')} disabled={busyAction !== null}>Delete</button>
                   </div>
