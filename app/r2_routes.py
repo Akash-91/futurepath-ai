@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -417,7 +417,7 @@ def list_role_sources(role_id: UUID, request: Request, include_archived: bool = 
 
 
 @router.post("/target-roles/{role_id}/sources/upload", status_code=201)
-async def upload_role_source(role_id: UUID, request: Request, file: UploadFile = File(...), source_label: str | None = None, db: Session = Depends(get_db)):
+async def upload_role_source(role_id: UUID, request: Request, file: UploadFile = File(...), source_label: str | None = Form(default=None), db: Session = Depends(get_db)):
     user = current_user(request, db)
     _owned_role(db, user, role_id)
     filename = Path(file.filename or "").name

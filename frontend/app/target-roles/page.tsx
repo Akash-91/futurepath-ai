@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch, apiJson } from "../lib/api";
 import { EmptyState, LoadingState } from "../ui/PageStates";
 
-type TargetRole = { id: string; title: string; seniority?: string | null; location?: string | null; work_mode?: string | null; is_active?: boolean }; 
+type TargetRole = { id: string; title: string; seniority?: string | null; location?: string | null; work_mode?: string | null; is_active?: boolean; deleted_at?: string | null }; 
 type RoleSource = { id: string; source_label: string | null; original_filename: string | null; content_type: string | null; file_size_bytes: number | null; content_hash: string; is_active: boolean; created_at: string };
 type Requirement = { text: string; skill: string | null; importance: string };
 type Match = { requirement: string; skill: string | null; importance: string; classification: string; score: number; rationale: string };
@@ -31,7 +31,7 @@ export default function TargetRolesPage() {
     await apiJson("/auth/me");
     const data = await apiJson<TargetRole[]>(`/r2/target-roles?include_deleted=${showDeletedRoles}`);
     setRoles(data);
-    if (data.length) setRoleId(current => data.some(role => role.id === current) ? current : data[0].id);
+    setRoleId(current => data.some(role => role.id === current) ? current : (data[0]?.id ?? ""));
   }, [showDeletedRoles]);
 
   const loadSources = useCallback(async () => {
@@ -203,11 +203,11 @@ export default function TargetRolesPage() {
           <label className="r2-field">Existing target role
             <select value={roleId} onChange={e => { setRoleId(e.target.value); setAssessment(null); setRequirements([]); }} className="r2-control">
               <option value="">Select a target role</option>
-              {roles.filter(role => !showDeletedRoles || true).map(role => <option key={role.id} value={role.id}>{role.title}{role.is_active ? "" : " · archived"}</option>)}
+              {roles.map(role => <option key={role.id} value={role.id}>{role.title}{role.is_active ? "" : " · archived"}</option>)}
             </select>
           </label>
           <label className="r2-field"><input type="checkbox" checked={showDeletedRoles} onChange={e => setShowDeletedRoles(e.target.checked)} /> Show deleted roles</label>
-          {roles.filter(role => showDeletedRoles ? true : role.is_active !== false).map(role => <div className="r2-source-row" key={role.id}><span>{role.title}</span><div>{role.deleted_at ? <button type="button" onClick={() => restoreRole(role.id)} disabled={busy}>Restore</button> : <><button type="button" onClick={() => setRoleActive(role, !role.is_active)} disabled={busy}>{role.is_active ? "Archive" : "Restore"}</button><button type="button" onClick={() => deleteRole(role)} disabled={busy}>Delete</button></>}</div></div>)}
+          {roles.map(role => <div className="r2-source-row" key={role.id}><span>{role.title}</span><div>{role.deleted_at ? <button type="button" onClick={() => restoreRole(role.id)} disabled={busy}>Restore</button> : <><button type="button" onClick={() => setRoleActive(role, !role.is_active)} disabled={busy}>{role.is_active ? "Archive" : "Restore"}</button><button type="button" onClick={() => deleteRole(role)} disabled={busy}>Delete</button></>}</div></div>)}
           {roles.length === 0 && <EmptyState title="No target roles yet" description="Create your first target role to start comparing job requirements with your confirmed career profile." />}
           <form onSubmit={createRole} className="r2-form">
             <label className="r2-field">New target role title
