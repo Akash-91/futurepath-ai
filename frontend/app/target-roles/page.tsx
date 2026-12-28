@@ -9,7 +9,7 @@ type RoleSource = { id: string; source_label: string | null; original_filename: 
 type Requirement = { id: string; text: string; skill: string | null; importance: string };
 type Match = { requirement_id: string; requirement: string; skill: string | null; importance: string; classification: string; score: number; rationale: string };
 type CareerAction = { id: string; action_type: string; skill: string; title: string; description: string; priority: string; status: "not_started" | "in_progress" | "completed" };
-type Assessment = { id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; scoring_version: string; matches: Match[] };
+type Assessment = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; scoring_version: string; matches: Match[] };
 type AssessmentHistoryItem = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; created_at: string };
 
 export default function TargetRolesPage() {
@@ -384,6 +384,7 @@ export default function TargetRolesPage() {
           <div><strong>{assessment.scoring_version}</strong><span>Scoring rule</span></div>
         </div>
         <div className="r2-requirements">{assessment.matches.map((match, index) => <div className="r2-requirement" key={index}><div><strong>{match.skill ?? "Unmapped requirement"}</strong><p>{match.requirement}</p><small>{match.rationale}</small></div><span className={`r2-tag ${match.classification}`}>{match.classification}</span></div>)}</div>
+        <p className="r2-footnote">Assessed job description: {sources.find(source => source.id === assessment.source_id)?.source_label || sources.find(source => source.id === assessment.source_id)?.original_filename || "Saved job description"}.</p>
         <p className="r2-footnote">This is a transparent comparison of confirmed profile evidence, not a hiring probability. The score excludes unknown requirements and uses the versioned rule shown above.</p>
       </section>}
       {assessment && <section className="workspace-card r2-results">
@@ -397,7 +398,7 @@ export default function TargetRolesPage() {
       {assessmentHistory.length > 0 && <section className="workspace-card r2-results">
         <div className="card-top"><div><p className="card-kicker">ASSESSMENT HISTORY</p><h2 className="r2-card-title">Previous comparisons</h2></div><span className="card-count">{assessmentHistory.length}</span></div>
         <div className="r2-requirements">{assessmentHistory.map(item => <div className="r2-source-row" key={item.id}>
-          <span><strong>{item.overall_score === null ? "Score unavailable" : item.overall_score + "% known-skill fit"}</strong><small>{new Date(item.created_at).toLocaleString()} · {item.known_requirement_count} mapped · {item.unknown_requirement_count} unknown</small></span>
+          <span><strong>{item.overall_score === null ? "Score unavailable" : item.overall_score + "% known-skill fit"}</strong><small>{sources.find(source => source.id === item.source_id)?.source_label || sources.find(source => source.id === item.source_id)?.original_filename || "Job description"} · {new Date(item.created_at).toLocaleString()} · {item.known_requirement_count} mapped · {item.unknown_requirement_count} unknown</small></span>
           <button type="button" onClick={() => viewPastAssessment(item.id)} disabled={busy}>View</button>
         </div>)}</div>
       </section>}
