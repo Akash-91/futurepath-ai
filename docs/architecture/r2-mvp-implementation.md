@@ -30,7 +30,7 @@
 - Public classifications are `matched`, `partial`, `missing`, and `unknown`.
 - Unknown requirements are excluded from the known-requirement score and counted separately.
 - Required requirements carry more weight than preferred requirements.
-- Assessment records preserve source-content hash, confirmed-profile snapshot hash, reviewed-requirements snapshot hash, scoring version, match classifications and explanations. Each RequirementMatch stores the requirement text, normalized skill and importance as assessed, so later edits to a source cannot rewrite historical results.
+- Assessment records preserve source-content hash, confirmed-profile snapshot hash, reviewed-requirements snapshot hash, scoring version, match classifications and explanations. Each RequirementMatch stores the requirement text, normalized skill and importance as assessed, plus a JSONB snapshot of the matched confirmed R1 skill (skill name/category, proficiency, years, last-used date, evidence notes and source-resume reference). Later edits or deletion of the live profile skill cannot erase the evidence shown by an old assessment.
 - Each assessment is immutable; subsequent assessments create new history entries.
 
 ### Actionable career plan
@@ -58,7 +58,7 @@ Every resource operation must remain scoped to the authenticated user. Cross-use
 
 ## Database change
 
-Migration `0014_r2_career_actions` follows `0013_r2_source_lifecycle`. It adds the job-source requirement-confirmation timestamp and the persisted `career_actions` table with ownership, assessment, requirement-match references, priority and progress status. Migration `0015_r2_assessment_snapshots` adds immutable requirement fields to each assessment match and a reviewed-requirements snapshot hash.
+Migration `0014_r2_career_actions` follows `0013_r2_source_lifecycle`. It adds the job-source requirement-confirmation timestamp and the persisted `career_actions` table with ownership, assessment, requirement-match references, priority and progress status. Migration `0015_r2_assessment_snapshots` adds immutable requirement fields to each assessment match and a reviewed-requirements snapshot hash. Migration `0016_r2_match_evidence_snapshots` adds and backfills the matched R1 evidence snapshot as JSONB; existing matches are backfilled where the referenced user-skill row still exists.
 
 ## Deliberate MVP limits
 
