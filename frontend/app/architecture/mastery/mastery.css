@@ -187,3 +187,8 @@
 .mastery-study-method .study-flow i{text-align:center;color:#8b8b83;font-style:normal}
 @media(max-width:760px){.mastery-study-method .study-flow{grid-template-columns:1fr 18px 1fr;}.mastery-study-method .study-flow>i:nth-of-type(2){display:none}.mastery-study-method .study-flow>div:nth-of-type(3){grid-column:1}.mastery-study-method .study-flow>i:nth-of-type(3){grid-column:2}.mastery-study-method .study-flow>div:nth-of-type(4){grid-column:3}}
 @media(max-width:460px){.mastery-study-method .study-flow{display:flex;flex-direction:column;align-items:stretch}.mastery-study-method .study-flow>i{transform:rotate(90deg)}}
+
+.mastery-top .mastery-home-link{margin-right:auto;margin-left:20px;color:#17385d;font:800 14px Manrope,sans-serif;letter-spacing:-.3px}
+.mastery-top .mastery-home-link b{color:#d86d5c}
+.mastery-top .mastery-back-link{white-space:nowrap}
+@media(max-width:700px){.mastery-top .mastery-home-link{margin-left:10px}.mastery-top{gap:10px}.mastery-top>span{display:none}}
