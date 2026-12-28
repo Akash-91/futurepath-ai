@@ -1,5 +1,6 @@
 """End-to-end R1 acceptance smoke test for a fresh CI Compose stack."""
 import time
+from uuid import uuid4
 
 import httpx
 
@@ -102,9 +103,15 @@ def main() -> None:
         finally:
             anonymous.close()
 
+        # Use a fresh identity for every run so the test is repeatable against
+        # a persistent local/CI database without deleting existing test data.
+        run_id = uuid4().hex[:12]
+        test_username = f"ci_r1_{run_id}"
+        test_email = f"ci-r1-{run_id}@example.com"
+
         registered = client.post(
             "/auth/register",
-            json={"username": USERNAME, "email": EMAIL, "password": PASSWORD},
+            json={"username": test_username, "email": test_email, "password": PASSWORD},
         )
         assert registered.status_code == 201, registered.text
         user_id = registered.json()["id"]
@@ -114,7 +121,7 @@ def main() -> None:
         logged_out.raise_for_status()
         login = client.post(
             "/auth/login",
-            data={"username": USERNAME, "password": PASSWORD},
+            data={"username": test_username, "password": PASSWORD},
         )
         assert login.status_code == 200, login.text
         assert login.json()["user"]["id"] == user_id
@@ -237,11 +244,12 @@ def main() -> None:
         # A second account must not be able to read the first user's target role.
         other = httpx.Client(base_url=BASE_URL, timeout=20)
         try:
+            other_run_id = uuid4().hex[:12]
             other_registration = other.post(
                 "/auth/register",
                 json={
-                    "username": "ci_r2_other_user",
-                    "email": "ci-r2-other@example.com",
+                    "username": f"ci_r2_other_{other_run_id}",
+                    "email": f"ci-r2-other-{other_run_id}@example.com",
                     "password": PASSWORD,
                 },
             )
@@ -302,6 +310,10 @@ def main() -> None:
                 "profile_correction": "passed",
                 "profile_confirmation": "passed",
                 "confirmed_profile_protection": "passed",
+                "extraction_history": "passed",
+                "evidence_persistence": "passed",
+                "reprocessing": "passed",
+                "run_comparison": "passed",
             },
         )
 
