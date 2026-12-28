@@ -50,7 +50,7 @@ export default function R1Page() {
     <section style={{ maxWidth: 1050, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
         <div><div style={{ letterSpacing: 2, fontSize: 12 }}>FUTUREPATH AI · R1</div><h1 style={{ margin: '8px 0' }}>Career Profile</h1><p style={{ margin: 0 }}>AI-extracted facts are evidence; your confirmed corrections are authoritative.</p></div>
-        <a href="/welcome" style={{ color: 'inherit' }}>Back to dashboard</a>
+        <div style={{ display: 'flex', gap: 14 }}><a href="/r1/history" style={{ color: 'inherit' }}>Extraction history</a><a href="/r1/edit" style={{ color: 'inherit' }}>Edit profile</a><a href="/welcome" style={{ color: 'inherit' }}>Back to dashboard</a></div>
       </div>
 
       <section style={card}>
