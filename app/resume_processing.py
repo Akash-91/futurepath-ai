@@ -60,23 +60,39 @@ def _clean_line(value: str) -> str:
     return re.sub(r"\s+", " ", value.replace("\x7f", "")).strip(" -•\t")
 
 
+_RESUME_DATE_TOKEN = r"(?:[A-Za-z]{3,9}\s+\d{4}|\d{1,2}[/-]\d{4}|\d{4}[/-]\d{1,2}|\d{4})"
+_RESUME_DATE_RANGE = re.compile(
+    rf"(?P<start>{_RESUME_DATE_TOKEN})\s*(?:-|to|–|—)\s*(?P<end>Present|Current|{_RESUME_DATE_TOKEN})",
+    re.I,
+)
+
+
+def _parse_resume_date(value: Any) -> date | None:
+    if value is None:
+        return None
+    raw = str(value).strip()
+    if not raw or raw.casefold() in {"present", "current", "ongoing", "now"}:
+        return None
+    try:
+        return date.fromisoformat(raw[:10])
+    except ValueError:
+        pass
+    from datetime import datetime
+    for fmt in ("%b %Y", "%B %Y", "%m/%Y", "%m-%Y", "%Y/%m", "%Y-%m", "%Y"):
+        try:
+            return datetime.strptime(raw, fmt).date().replace(day=1)
+        except ValueError:
+            continue
+    return None
+
+
 def _parse_date_range(value: str) -> tuple[date | None, date | None, bool]:
-    normalized = value.replace("–", "-").replace("—", "-")
-    match = re.search(r"(?P<start>(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4})\s*-\s*(?P<end>(?:Present|Current|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}))", normalized, re.I)
+    match = _RESUME_DATE_RANGE.search(value)
     if not match:
         return None, None, False
-    from datetime import datetime
-    def parse_month(value: str) -> date | None:
-        if value.lower() in {"present", "current"}:
-            return None
-        for fmt in ("%b %Y", "%B %Y"):
-            try:
-                return datetime.strptime(value.title(), fmt).date()
-            except ValueError:
-                pass
-        return None
     end_text = match.group("end")
-    return parse_month(match.group("start")), parse_month(end_text), end_text.lower() in {"present", "current"}
+    is_current = end_text.casefold() in {"present", "current"}
+    return _parse_resume_date(match.group("start")), _parse_resume_date(end_text), is_current
 
 
 def deterministic_extract(text: str) -> dict[str, Any]:
@@ -128,7 +144,7 @@ def deterministic_extract(text: str) -> dict[str, Any]:
                 start_date, end_date, is_current = _parse_date_range(m.group(1))
                 i += 1; description = []
                 while i < len(lines) and upper[i] not in {"EDUCATION", "PROJECTS", "CERTIFICATIONS", "ACHIEVEMENTS"}:
-                    if re.search(r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}\s*[–—-]\s*", lines[i], re.I): break
+                    if _RESUME_DATE_RANGE.search(lines[i]): break
                     description.append(lines[i]); i += 1
                 if company and title:
                     experiences.append({"company_name": company, "job_title": title, "location": location, "start_date": start_date.isoformat() if start_date else None, "end_date": end_date.isoformat() if end_date else None, "is_current": is_current, "description": " ".join(description) or None})
@@ -353,7 +369,9 @@ def llm_extract(text: str) -> dict[str, Any]:
                     "The input may contain unusual headings, multiple columns, inconsistent formatting, "
                     "and repeated sections. Infer section meaning semantically, not by requiring fixed headings. "
                     "Extract every distinct employment, education, skill, project and certification record. "
-                    "Associate each employer, title, date range and description carefully. "
+                    Associate each employer, title, date range and description carefully. "
+                    "Return dates as ISO 8601 YYYY-MM-DD. For month/year-only dates use the first day of that month; for year-only dates use January 1. "
+                    "For Present or Current, set is_current=true and end_date=null. "
                     "Never invent facts, dates, proficiency levels, years of experience or achievements. "
                     "Use null when a field is not explicitly supported. Preserve achievement wording and metrics. "
                     "Do not treat job requirements or examples as candidate experience. "
@@ -380,8 +398,7 @@ def llm_extract(text: str) -> dict[str, Any]:
 
 def _date(value: Any) -> date | None:
     if not value: return None
-    try: return date.fromisoformat(str(value)[:10])
-    except ValueError: return None
+    return _parse_resume_date(value)
 
 
 def normalize_skill(name: str) -> str:
