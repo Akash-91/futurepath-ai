@@ -318,7 +318,20 @@ def reprocess_resume(resume_id: UUID, request: Request, db: Session = Depends(ge
     db.add(job)
     db.commit()
     db.refresh(job)
-    process_resume_job.delay(str(job.id))
+    try:
+        process_resume_job.delay(str(job.id))
+    except Exception as exc:
+        # Never leave a committed job looking queued when the broker rejected
+        # publication. The user can retry by invoking reprocess again.
+        job.status = "failed"
+        job.error_code = "TASK_ENQUEUE_FAILED"
+        job.error_message = str(exc)[:500]
+        job.finished_at = datetime.now(timezone.utc)
+        db.commit()
+        raise HTTPException(
+            status_code=503,
+            detail="Resume processing could not be queued. Please retry shortly.",
+        ) from exc
     return {"job_id": str(job.id), "resume_id": str(resume.id), "status": job.status}
 
 
