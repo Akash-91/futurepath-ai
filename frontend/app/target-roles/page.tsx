@@ -82,7 +82,7 @@ export default function TargetRolesPage() {
       apiJson<CareerProfileForSuggestions>("/r1/career-profile"),
     ]);
     setRoles(data);
-    setSuggestedRoles(deriveSuggestedRoles(careerProfile));
+    setSuggestedRoles(deriveSuggestedRoles(careerProfile).filter(suggestion => !data.some(role => !role.deleted_at && role.title.trim().toLowerCase() === suggestion.toLowerCase())));
     setRoleId(current => data.some(role => role.id === current && !role.deleted_at) ? current : (data.find(role => !role.deleted_at)?.id ?? ""));
   }, [showDeletedRoles]);
 
@@ -130,6 +130,7 @@ export default function TargetRolesPage() {
       await loadRoles();
       setRoleId(role.id);
       setTitle("");
+      setSelectedSuggestedRole("");
       setNotice("Target role created. Add a job description to continue.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to create target role."); }
     finally { setBusy(false); }
