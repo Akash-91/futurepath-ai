@@ -31,12 +31,12 @@ def upgrade():
     )
     op.execute(
         """
-        UPDATE requirement_matches AS match
-        SET requirement_text = requirement.requirement_text,
-            normalized_skill = requirement.normalized_skill,
-            importance = requirement.importance
-        FROM role_requirements AS requirement
-        WHERE match.requirement_id = requirement.id
+        UPDATE requirement_matches AS rm
+        SET requirement_text = rr.requirement_text,
+            normalized_skill = rr.normalized_skill,
+            importance = rr.importance
+        FROM role_requirements AS rr
+        WHERE rm.requirement_id = rr.id
         """
     )
     op.alter_column("requirement_matches", "requirement_text", nullable=False)
