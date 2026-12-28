@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiJson } from "../lib/api";
 import { EmptyState, LoadingState } from "../ui/PageStates";
 
@@ -23,17 +23,17 @@ export default function TargetRolesPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function loadRoles() {
+  const loadRoles = useCallback(async () => {
     await apiJson("/auth/me");
     const data = await apiJson<TargetRole[]>("/r2/target-roles");
     setRoles(data);
-    if (!roleId && data.length) setRoleId(data[0].id);
-  }
+    if (data.length) setRoleId(current => current || data[0].id);
+  }, []);
 
   useEffect(() => {
-    loadRoles().catch(e => setError(e instanceof Error ? e.message : "Unable to load target roles."))
+    void loadRoles().catch(e => setError(e instanceof Error ? e.message : "Unable to load target roles."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [loadRoles]);
 
   async function createRole(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
