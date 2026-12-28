@@ -127,6 +127,17 @@ async def google_login(request: Request):
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
 
+@app.get("/auth/google/link")
+async def google_link(request: Request, db: Session = Depends(get_db)):
+    """Start an explicit Google-link flow for an already authenticated account."""
+    if not settings.google_client_id or not settings.google_client_secret:
+        raise HTTPException(status_code=503, detail="Google SSO is not configured on this deployment.")
+    user = get_current_user(request, db)
+    request.session["google_link_user_id"] = str(user.id)
+    redirect_uri = f"{settings.backend_url.rstrip('/')}/auth/google/callback"
+    return await oauth.google.authorize_redirect(request, redirect_uri)
+
+
 @app.get("/auth/google/callback")
 async def google_callback(request: Request, db: Session = Depends(get_db)):
     if not settings.google_client_id or not settings.google_client_secret:
@@ -135,23 +146,47 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
         token = await oauth.google.authorize_access_token(request)
         info = token.get("userinfo") or await oauth.google.userinfo(token=token)
     except Exception:
+        request.session.pop("google_link_user_id", None)
         raise HTTPException(status_code=401, detail="Google sign-in could not be verified. Please try again.")
     email, subject = (info.get("email") or "").lower().strip(), str(info.get("sub") or "").strip()
     if not email or not info.get("email_verified", False) or not subject:
+        request.session.pop("google_link_user_id", None)
         raise HTTPException(status_code=403, detail="A verified Google identity is required.")
-    user = db.scalar(select(User).where(User.auth_provider == "google", User.auth_subject == subject))
-    if not user:
-        user = db.scalar(select(User).where(User.email == email))
-    if not user:
-        base = (email.split("@")[0] or "futurepath")[:70]
-        username, suffix = base, 1
-        while db.scalar(select(User).where(User.username == username)):
-            suffix += 1; username = f"{base[:70-len(str(suffix))]}{suffix}"
-        user = User(username=username, email=email, password_hash=hash_password(secrets.token_urlsafe(48)), auth_provider="google", auth_subject=subject)
-        db.add(user)
+
+    # Linking is allowed only after an authenticated user explicitly starts the
+    # flow. Never silently convert a password account based on matching email.
+    link_user_id = request.session.pop("google_link_user_id", None)
+    if link_user_id:
+        try:
+            link_user = db.get(User, UUID(link_user_id))
+        except (ValueError, TypeError):
+            link_user = None
+        if not link_user or not link_user.is_active:
+            raise HTTPException(status_code=401, detail="The account to link is no longer available.")
+        if (link_user.email or "").lower().strip() != email:
+            raise HTTPException(status_code=409, detail="The Google account email must match the email on your FuturePath account.")
+        subject_owner = db.scalar(select(User).where(User.auth_provider == "google", User.auth_subject == subject))
+        if subject_owner and subject_owner.id != link_user.id:
+            raise HTTPException(status_code=409, detail="This Google account is already linked to another FuturePath account.")
+        link_user.auth_provider = "google"
+        link_user.auth_subject = subject
+        db.commit()
+        user = link_user
     else:
-        user.email = email; user.auth_provider = "google"; user.auth_subject = subject
-    db.commit(); db.refresh(user)
+        user = db.scalar(select(User).where(User.auth_provider == "google", User.auth_subject == subject))
+        if not user:
+            email_owner = db.scalar(select(User).where(User.email == email))
+            if email_owner:
+                raise HTTPException(status_code=409, detail="An account with this email already exists. Sign in with that account first, then use the authenticated Google-link flow.")
+            base = (email.split("@")[0] or "futurepath")[:70]
+            username, suffix = base, 1
+            while db.scalar(select(User).where(User.username == username)):
+                suffix += 1
+                username = f"{base[:70-len(str(suffix))]}{suffix}"
+            user = User(username=username, email=email, password_hash=hash_password(secrets.token_urlsafe(48)), auth_provider="google", auth_subject=subject)
+            db.add(user)
+            db.commit()
+    db.refresh(user)
     response = RedirectResponse(url=f"{settings.frontend_url.rstrip('/')}/welcome")
     set_session_cookie(response, user.id)
     return response
