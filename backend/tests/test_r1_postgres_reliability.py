@@ -1,0 +1,224 @@
+"""PostgreSQL-backed reliability tests for the R1 worker/outbox boundary.
+
+These tests run only when R1_INTEGRATION_DATABASE_URL is explicitly configured.
+CI runs them after applying Alembic migrations to its disposable PostgreSQL service.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+import os
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import delete, select, func
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine
+
+from app.education_persistence import ensure_education_persisted
+from app.job_claims import claim_processing_job
+from app.models.career import Education
+from app.models.core import OutboxEvent, ProcessingJob, Resume, User
+from app.outbox import enqueue_processing_job
+
+
+DATABASE_URL = os.getenv("R1_INTEGRATION_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not DATABASE_URL, reason="R1_INTEGRATION_DATABASE_URL is not configured")
+
+
+@pytest.fixture
+def postgres():
+    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+    factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    created = {}
+    db = factory()
+    try:
+        suffix = uuid4().hex
+        user = User(
+            username=f"r1int_{suffix}",
+            email=f"r1int_{suffix}@example.test",
+            auth_provider="local",
+            auth_subject=f"r1int_{suffix}",
+        )
+        db.add(user)
+        db.flush()
+        resume = Resume(
+            user_id=user.id,
+            original_filename="r1-integration.pdf",
+            content_type="application/pdf",
+            file_size_bytes=128,
+            storage_key=f"r1-integration/{suffix}.pdf",
+            checksum_sha256="a" * 64,
+        )
+        db.add(resume)
+        db.flush()
+        job = ProcessingJob(
+            user_id=user.id,
+            resume_id=resume.id,
+            job_type="r1_integration",
+            status="queued",
+        )
+        db.add(job)
+        db.commit()
+        created.update(user_id=user.id, resume_id=resume.id, job_id=job.id)
+    except Exception:
+        db.rollback()
+        db.close()
+        engine.dispose()
+        raise
+    finally:
+        db.close()
+
+    try:
+        yield factory, created
+    finally:
+        cleanup = factory()
+        try:
+            cleanup.execute(
+                delete(OutboxEvent).where(
+                    OutboxEvent.event_key.like(f"resume.process:{created['job_id']}:%")
+                )
+            )
+            cleanup.execute(delete(ProcessingJob).where(ProcessingJob.id == created["job_id"]))
+            cleanup.execute(delete(Resume).where(Resume.id == created["resume_id"]))
+            cleanup.execute(delete(User).where(User.id == created["user_id"]))
+            cleanup.commit()
+        finally:
+            cleanup.close()
+            engine.dispose()
+
+
+def test_outbox_enqueue_is_idempotent_for_one_generation(postgres):
+    factory, ids = postgres
+    db = factory()
+    try:
+        job = db.get(ProcessingJob, ids["job_id"])
+        first = enqueue_processing_job(db, job)
+        second = enqueue_processing_job(db, job)
+        db.commit()
+
+        assert first.id == second.id
+        assert first.event_key == f"resume.process:{job.id}:0"
+        assert db.scalar(
+            select(func.count()).select_from(OutboxEvent).where(OutboxEvent.event_key == first.event_key)
+        ) == 1
+    finally:
+        db.close()
+
+
+def test_postgres_atomic_claim_has_exactly_one_winner(postgres):
+    factory, ids = postgres
+
+    def attempt(token):
+        db = factory()
+        try:
+            result = claim_processing_job(db, ids["job_id"], token)
+            db.commit()
+            return result
+        finally:
+            db.close()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(attempt, [uuid4(), uuid4()]))
+
+    assert results.count(True) == 1
+    assert results.count(False) == 1
+
+    verify = factory()
+    try:
+        job = verify.get(ProcessingJob, ids["job_id"])
+        assert job.status == "running"
+        assert job.attempt_count == 1
+        assert job.claim_token is not None
+        assert job.lease_expires_at is not None
+    finally:
+        verify.close()
+
+
+def test_duplicate_worker_delivery_processes_job_once(postgres, monkeypatch):
+    from app import tasks
+
+    factory, ids = postgres
+    monkeypatch.setattr(tasks, "SessionLocal", factory)
+    monkeypatch.setattr(tasks, "process_resume", lambda db, job: None)
+
+    first = tasks.process_resume_job.run(str(ids["job_id"]))
+    duplicate = tasks.process_resume_job.run(str(ids["job_id"]))
+
+    verify = factory()
+    try:
+        job = verify.get(ProcessingJob, ids["job_id"])
+        assert first["status"] == "succeeded"
+        assert duplicate["status"] == "not_claimed"
+        assert job.status == "succeeded"
+        assert job.attempt_count == 1
+        assert job.claim_token is None
+        assert job.lease_expires_at is None
+    finally:
+        verify.close()
+
+
+def test_expired_worker_lease_requeues_with_new_dispatch_generation(postgres, monkeypatch):
+    from app import tasks
+
+    factory, ids = postgres
+    db = factory()
+    try:
+        job = db.get(ProcessingJob, ids["job_id"])
+        job.status = "running"
+        job.attempt_count = 1
+        job.started_at = datetime.now(timezone.utc) - timedelta(minutes=45)
+        job.claim_token = uuid4()
+        job.lease_expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+        db.commit()
+    finally:
+        db.close()
+
+    monkeypatch.setattr(tasks, "SessionLocal", factory)
+    result = tasks.recover_processing_jobs.run()
+
+    verify = factory()
+    try:
+        job = verify.get(ProcessingJob, ids["job_id"])
+        event = verify.scalar(
+            select(OutboxEvent).where(
+                OutboxEvent.event_key == f"resume.process:{job.id}:1"
+            )
+        )
+        assert result["recovered"] == 1
+        assert job.status == "queued"
+        assert job.dispatch_generation == 1
+        assert job.claim_token is None
+        assert event is not None
+        assert event.status == "pending"
+    finally:
+        verify.close()
+
+
+def test_education_postcondition_does_not_delete_user_managed_facts(postgres):
+    factory, ids = postgres
+    db = factory()
+    try:
+        resume = db.get(Resume, ids["resume_id"])
+        education = Education(
+            user_id=ids["user_id"],
+            institution="User-managed university",
+            source_resume_id=resume.id,
+            is_user_managed=True,
+            is_user_confirmed=True,
+        )
+        db.add(education)
+        db.commit()
+
+        count = ensure_education_persisted(
+            db,
+            resume,
+            {"education": [{"institution": "User-managed university"}]},
+        )
+        db.commit()
+
+        persisted = db.get(Education, education.id)
+        assert count == 1
+        assert persisted is not None
+        assert persisted.is_user_managed is True
+        assert persisted.is_user_confirmed is True
+    finally:
+        db.close()
