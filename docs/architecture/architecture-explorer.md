@@ -66,6 +66,12 @@ The target-role workspace supports multiple saved job-description sources for on
 
 Relevant implementation: `app/r2_routes.py`, `frontend/app/target-roles/page.tsx`, `backend/tests/r1_e2e_smoke.py`. Regression coverage creates two active sources and verifies that the explicitly selected older source is assessed. Test execution remains pending until the current local/browser acceptance run completes.
 
+## R2 historical evidence provenance
+
+R2 assessments now snapshot the exact confirmed R1 skill evidence used for each matched or partial requirement. The snapshot includes skill identity/category, proficiency, years of experience, last-used date, evidence notes and source-resume reference. This is separate from the live UserSkill foreign key: R1 profile editing can delete or replace that row, so the historical assessment must not depend on it remaining present.
+
+Migration `0016_r2_match_evidence_snapshots` adds the JSONB snapshot and backfills rows where the referenced skill still exists. `app/r2_routes.py` writes and returns the snapshot; `frontend/app/target-roles/page.tsx` displays it next to the rationale. Acceptance coverage verifies that deleting a matched skill from the live profile does not change the old assessment's evidence.
+
 ## Learning analytics and reading intelligence
 
 The knowledge centre now records authenticated learning visits through app/learning_routes.py and the learning_sessions table (migration 0005). ReadingCoach sends sequence-numbered active-time heartbeats, max progress and interaction counts; the API caps reported time against server-observed elapsed time. A completion check stores only a completion marker and reflection character count—not the learner's written explanation or notebook content. The personal dashboard is /architecture/learning-analytics.
