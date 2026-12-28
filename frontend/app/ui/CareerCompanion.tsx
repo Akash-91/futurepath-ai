@@ -71,8 +71,11 @@ export default function CareerCompanion() {
   useEffect(() => {
     const isLibrary = pathname.startsWith("/architecture/mastery");
     const isArchitectureExplorer = pathname === "/architecture";
-    const x = isLibrary ? Math.max(18, window.innerWidth - 190) : isArchitectureExplorer ? 24 : 38;
-    const y = isLibrary ? 86 : isArchitectureExplorer ? 12 : Math.max(90, window.innerHeight - 250);
+    const companionWidth = 82;
+    const x = isLibrary || isArchitectureExplorer
+      ? Math.max(8, Math.round(window.innerWidth * 0.70 - companionWidth))
+      : 38;
+    const y = isLibrary ? 66 : isArchitectureExplorer ? 8 : Math.max(90, window.innerHeight - 250);
     setPosition({ x, y });
     setOpen(false);
   }, [pathname]);
