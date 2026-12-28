@@ -1,9 +1,12 @@
 name: R1 validation
 
-# Run validation only when code is pushed directly to main.
-# Feature-branch pushes and pull-request events do not trigger this workflow.
+# Validate the active development branch and pull requests before release.
 on:
   push:
+    branches:
+      - main
+      - feature/development-phase-1-2
+  pull_request:
     branches:
       - main
 
