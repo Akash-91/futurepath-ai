@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { apiFetch } from '../../lib/api';
 
 export default function R1EditPage() {
+  const router = useRouter();
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
@@ -11,7 +13,7 @@ export default function R1EditPage() {
   useEffect(() => {
     apiFetch('/r1/career-profile')
       .then(async response => {
-        if (response.status === 401) { window.location.href = '/'; return null; }
+        if (response.status === 401) { router.push('/'); return null; }
         if (!response.ok) throw new Error('Could not load profile');
         return response.json();
       })
@@ -20,7 +22,7 @@ export default function R1EditPage() {
         setDraft(JSON.stringify({ profile: value.profile ?? {}, experiences: value.experiences, education: value.education, projects: value.projects, certifications: value.certifications, skills: value.skills }, null, 2));
       })
       .catch(error => setMessage(error.message));
-  }, []);
+  }, [router]);
 
   async function save() {
     setSaving(true); setMessage('');
@@ -30,8 +32,8 @@ export default function R1EditPage() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.detail || 'Could not save profile');
       setMessage('Corrections saved. Return to Career Profile and confirm when ready.');
-    } catch (error: any) {
-      setMessage(error instanceof SyntaxError ? 'Invalid JSON. Fix the JSON before saving.' : error.message);
+    } catch (error: unknown) {
+      setMessage(error instanceof SyntaxError ? 'Invalid JSON. Fix the JSON before saving.' : error instanceof Error ? error.message : 'Unable to save profile.');
     } finally { setSaving(false); }
   }
 
