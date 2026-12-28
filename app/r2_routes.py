@@ -125,7 +125,7 @@ def _assessment_payload(db: Session, assessment: GapAssessment):
         select(RequirementMatch, RoleRequirement)
         .join(RoleRequirement, RoleRequirement.id == RequirementMatch.requirement_id)
         .where(RequirementMatch.assessment_id == assessment.id, RequirementMatch.user_id == assessment.user_id)
-        .order_by(RoleRequirement.source_position)
+        .order_by(RoleRequirement.source_position, RoleRequirement.id)
     ).all()
     return {
         "id": str(assessment.id),
