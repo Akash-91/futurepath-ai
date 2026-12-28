@@ -10,6 +10,38 @@ on:
       - main
 
 jobs:
+  r1-postgres-reliability:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: futurepath
+          POSTGRES_USER: futurepath
+          POSTGRES_PASSWORD: futurepath_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U futurepath -d futurepath"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://futurepath:futurepath_ci_password@localhost:5432/futurepath
+      R1_INTEGRATION_DATABASE_URL: postgresql+psycopg://futurepath:futurepath_ci_password@localhost:5432/futurepath
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Apply all PostgreSQL migrations
+        run: alembic -c backend/alembic.ini upgrade head
+      - name: Run R1 PostgreSQL reliability integration tests
+        run: python -m pytest -q backend/tests/test_r1_postgres_reliability.py
+
   r1:
     runs-on: ubuntu-24.04
     env:
