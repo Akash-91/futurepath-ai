@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,6 +17,7 @@ from .models.core import User
 from .document_ingestion import extract_document_text
 from .r1_routes import current_user
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/r2", tags=["r2-target-role-intelligence"])
 MAX_SOURCE_CHARS = 20000
 MAX_SOURCE_FILE_BYTES = 10 * 1024 * 1024
@@ -544,7 +546,8 @@ async def upload_role_source(role_id: UUID, request: Request, file: UploadFile =
     try:
         extracted_text = extract_document_text(content, filename, file.content_type)
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Unable to extract job description text: {str(exc)[:240]}") from exc
+        logger.exception("Unable to extract uploaded R2 job description")
+        raise HTTPException(status_code=422, detail="Unable to extract job description text. Ensure the document is a readable PDF or DOCX.") from exc
     if not extracted_text.strip():
         raise HTTPException(status_code=422, detail="The uploaded document contains no extractable text.")
     if len(extracted_text) > MAX_SOURCE_CHARS:
