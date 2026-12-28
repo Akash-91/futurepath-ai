@@ -292,14 +292,36 @@ def confirm_source_requirements(role_id: UUID, source_id: UUID, payload: dict, r
 
 
 @router.post("/target-roles/{role_id}/assessments", status_code=201)
-def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends(get_db)):
+def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None = None, db: Session = Depends(get_db)):
     user = current_user(request, db)
     _owned_role(db, user, role_id)
     profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user.id))
     if not profile or not profile.is_user_confirmed:
         raise HTTPException(status_code=409, detail="Confirm your R1 career profile before creating a gap assessment.")
-    source = db.scalar(select(RoleSource).where(RoleSource.target_role_id == role_id, RoleSource.user_id == user.id, RoleSource.is_active.is_(True)).order_by(RoleSource.created_at.desc()))
+
+    # A user may keep several job-description versions for one target role.
+    # Assess the exact source currently under review instead of silently choosing
+    # whichever source happens to have the newest timestamp.
+    requested_source_id = (payload or {}).get("source_id")
+    source_query = select(RoleSource).where(
+        RoleSource.target_role_id == role_id,
+        RoleSource.user_id == user.id,
+        RoleSource.is_active.is_(True),
+    )
+    if requested_source_id:
+        try:
+            requested_source_uuid = UUID(str(requested_source_id))
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail="source_id must be a valid UUID.")
+        source_query = source_query.where(RoleSource.id == requested_source_uuid)
+    else:
+        # Backward compatibility for existing API clients; the UI always sends
+        # source_id so the user's selected document is unambiguous.
+        source_query = source_query.order_by(RoleSource.created_at.desc())
+    source = db.scalar(source_query)
     if not source:
+        if requested_source_id:
+            raise HTTPException(status_code=404, detail="Active job description source not found for this target role.")
         raise HTTPException(status_code=409, detail="Add a job description before creating an assessment.")
     if not source.requirements_confirmed_at:
         raise HTTPException(status_code=409, detail="Review and confirm the job requirements before creating an assessment.")
