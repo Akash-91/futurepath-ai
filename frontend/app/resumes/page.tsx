@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../lib/api';
-import { EmptyState, ErrorState, LoadingState } from '../ui/PageStates';
+import { ErrorState, LoadingState } from '../ui/PageStates';
+import './resume-library.css';
 
 type Resume = {
   id: string;
@@ -14,91 +15,239 @@ type Resume = {
   created_at: string;
 };
 
+type ResumeAction = 'primary' | 'archive' | 'delete';
+
+function formatFileSize(bytes: number | null): string {
+  if (!bytes || bytes <= 0) return 'Size unavailable';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Date unavailable'
+    : new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+}
+
+function fileKind(resume: Resume): string {
+  const extension = resume.original_filename.split('.').pop()?.toLowerCase();
+  if (extension === 'pdf') return 'PDF';
+  if (extension === 'docx') return 'DOCX';
+  return extension ? extension.slice(0, 5).toUpperCase() : 'FILE';
+}
+
 export default function ResumeLibraryPage() {
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [search, setSearch] = useState('');
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  async function load() {
-    const response = await apiFetch(`/resumes?include_archived=${includeArchived}`);
-    if (response.status === 401) { window.location.href = '/'; return; }
-    if (!response.ok) throw new Error('Could not load Resume Library.');
-    setResumes(await response.json());
-  }
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await apiFetch(`/resumes?include_archived=${includeArchived}`);
+      if (response.status === 401) {
+        window.location.replace('/');
+        return;
+      }
+      if (!response.ok) throw new Error('Could not load Resume Library.');
+      const payload: unknown = await response.json();
+      if (!Array.isArray(payload)) throw new Error('Resume Library returned an unexpected response.');
+      setResumes(payload as Resume[]);
+      setError('');
+    } finally {
+      setLoading(false);
+    }
+  }, [includeArchived]);
 
   useEffect(() => {
-    load().catch(e => setError(e instanceof Error ? e.message : 'Could not load resumes.'))
-      .finally(() => setLoading(false));
-  }, [includeArchived]);
+    void load().catch((cause: unknown) => {
+      setError(cause instanceof Error ? cause.message : 'Could not load resumes.');
+    });
+  }, [load]);
+
+  const visibleResumes = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    if (!query) return resumes;
+    return resumes.filter(resume => resume.original_filename.toLocaleLowerCase().includes(query));
+  }, [resumes, search]);
+
+  const primaryCount = resumes.filter(resume => resume.is_primary).length;
 
   async function upload(file?: File) {
     if (!file) return;
-    setUploading(true); setError('');
+    const validType = file.name.toLowerCase().endsWith('.pdf') || file.name.toLowerCase().endsWith('.docx');
+    if (!validType) {
+      setError('Choose a PDF or DOCX file.');
+      return;
+    }
+
+    setUploading(true);
+    setError('');
     try {
       const body = new FormData();
       body.append('file', file);
       const response = await apiFetch('/resumes', { method: 'POST', body });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.detail || 'Resume upload failed.');
+        throw new Error(typeof payload.detail === 'string' ? payload.detail : 'Resume upload failed.');
       }
       await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Resume upload failed.');
-    } finally { setUploading(false); }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Resume upload failed.');
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = '';
+    }
   }
 
-  async function mutate(id: string, action: 'primary' | 'archive' | 'delete') {
-    if (action === 'delete' && !window.confirm('Permanently delete this resume and its extraction history?')) return;
-    const response = await apiFetch(`/resumes/${id}${action === 'delete' ? '' : `/${action}`}`, { method: action === 'delete' ? 'DELETE' : 'POST' });
-    if (!response.ok) {
-      const payload = await response.json().catch(() => ({}));
-      setError(payload.detail || `Could not ${action} resume.`);
-      return;
+  async function mutate(resume: Resume, action: ResumeAction) {
+    if (action === 'delete' && !window.confirm(`Permanently delete “${resume.original_filename}” and its extraction history? This cannot be undone.`)) return;
+
+    setBusyAction(`${resume.id}:${action}`);
+    setError('');
+    try {
+      const response = await apiFetch(
+        `/resumes/${resume.id}${action === 'delete' ? '' : `/${action}`}`,
+        { method: action === 'delete' ? 'DELETE' : 'POST' },
+      );
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(typeof payload.detail === 'string' ? payload.detail : `Could not ${action} resume.`);
+      }
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : `Could not ${action} resume.`);
+    } finally {
+      setBusyAction(null);
     }
-    await load();
   }
 
   async function download(resume: Resume) {
-    const response = await apiFetch(`/resumes/${resume.id}/file`);
-    if (!response.ok) { setError('Could not download this resume.'); return; }
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url; anchor.download = resume.original_filename; anchor.click();
-    URL.revokeObjectURL(url);
+    setBusyAction(`${resume.id}:download`);
+    setError('');
+    try {
+      const response = await apiFetch(`/resumes/${resume.id}/file`);
+      if (!response.ok) throw new Error('Could not download this resume.');
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = resume.original_filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not download this resume.');
+    } finally {
+      setBusyAction(null);
+    }
   }
 
-  if (loading) return <LoadingState title="Loading Resume Library" description="Retrieving your uploaded resumes." />;
-  if (error && !resumes.length) return <ErrorState title="Resume Library unavailable" description={error} onRetry={() => { setLoading(true); load().catch(e => setError(e.message)).finally(() => setLoading(false)); }} />;
+  if (loading && !resumes.length) {
+    return <div className="resume-library"><div className="resume-library-inner rl-loading"><LoadingState title="Opening your Resume Library" description="Loading your source documents." /></div></div>;
+  }
 
-  return <main style={{ minHeight: '100vh', padding: '40px 24px', background: '#f7f5ef', color: '#17241f' }}>
-    <section style={{ maxWidth: 1050, margin: '0 auto' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div><p style={{ letterSpacing: 2, fontSize: 12 }}>FUTUREPATH AI · R1</p><h1>Resume Library</h1><p>Keep source documents, processing history and your primary resume in one place.</p></div>
-        <label style={button}>{uploading ? 'Uploading…' : 'Upload PDF / DOCX'}<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={uploading} onChange={e => { void upload(e.target.files?.[0]); e.currentTarget.value = ''; }} style={{ display: 'none' }} /></label>
-      </header>
-      <p><label><input type="checkbox" checked={includeArchived} onChange={e => setIncludeArchived(e.target.checked)} /> Include archived resumes</label></p>
-      {error && <p role="alert" style={{ color: '#a12d2d' }}>{error}</p>}
-      {!resumes.length ? <EmptyState title="No resumes found" description="Upload a PDF or DOCX resume to start building your career profile." /> :
-        <div style={{ display: 'grid', gap: 14 }}>{resumes.map(resume => <article key={resume.id} style={card}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-            <div><h2 style={{ margin: '0 0 6px' }}>{resume.original_filename}</h2><p style={{ margin: 0, opacity: .7 }}>{new Date(resume.created_at).toLocaleString()} · {resume.file_size_bytes ? `${Math.round(resume.file_size_bytes / 1024)} KB` : 'Size unavailable'}</p></div>
-            <div>{resume.is_primary && <strong>Primary resume · </strong>}{resume.is_archived && <strong>Archived</strong>}</div>
+  if (error && !resumes.length) {
+    return <div className="resume-library"><div className="resume-library-inner"><ErrorState title="Resume Library unavailable" description={error} onRetry={() => { void load().catch(cause => setError(cause instanceof Error ? cause.message : 'Could not load resumes.')); }} /></div></div>;
+  }
+
+  return (
+    <main className="resume-library">
+      <div className="resume-library-inner">
+        <nav className="rl-breadcrumb" aria-label="Breadcrumb">
+          <a href="/welcome">Workspace</a><span aria-hidden="true">/</span><span>Resume Library</span>
+        </nav>
+
+        <header className="rl-hero">
+          <div>
+            <p className="rl-eyebrow">Career data · Release 1</p>
+            <h1>Your Resume Library</h1>
+            <p className="rl-hero-copy">Keep your source documents organised. Choose a primary resume, revisit extraction history and manage the files that inform your career profile.</p>
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
-            <button style={button} onClick={() => void download(resume)}>Download</button>
-            {!resume.is_archived && !resume.is_primary && <button style={button} onClick={() => void mutate(resume.id, 'primary')}>Set primary</button>}
-            {!resume.is_archived && <button style={button} onClick={() => void mutate(resume.id, 'archive')}>Archive</button>}
-            <button style={button} onClick={() => void mutate(resume.id, 'delete')}>Delete</button>
+          <button className="rl-primary-action" type="button" onClick={() => fileInput.current?.click()} disabled={uploading}>
+            <span className="rl-upload-icon" aria-hidden="true">↑</span>
+            {uploading ? 'Uploading resume…' : 'Upload a resume'}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            disabled={uploading}
+            onChange={event => { void upload(event.currentTarget.files?.[0]); }}
+            hidden
+            aria-label="Choose a PDF or DOCX resume"
+          />
+        </header>
+
+        <section className="rl-summary" aria-label="Resume library summary">
+          <div className="rl-summary-card"><span className="rl-summary-icon" aria-hidden="true">▤</span><div><strong>{resumes.length}</strong><span>{includeArchived ? 'RESUMES IN VIEW' : 'ACTIVE RESUMES'}</span></div></div>
+          <div className="rl-summary-card"><span className="rl-summary-icon" aria-hidden="true">★</span><div><strong>{primaryCount}</strong><span>PRIMARY RESUME{primaryCount === 1 ? '' : 'S'}</span></div></div>
+          <div className="rl-summary-card"><span className="rl-summary-icon" aria-hidden="true">⌁</span><div><strong>{visibleResumes.length}</strong><span>{search.trim() ? 'MATCHING FILES' : 'FILES DISPLAYED'}</span></div></div>
+        </section>
+
+        {error && <div className="rl-alert" role="alert"><span aria-hidden="true">!</span>{error}<button type="button" onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
+
+        <section aria-labelledby="rl-files-heading">
+          <div className="rl-toolbar">
+            <div className="rl-section-heading">
+              <h2 id="rl-files-heading">Your documents</h2>
+              <p>{loading ? 'Refreshing your library…' : `${visibleResumes.length} of ${resumes.length} resumes shown`}</p>
+            </div>
+            <div className="rl-controls">
+              <label className="rl-search"><span aria-hidden="true">⌕</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search filenames…" aria-label="Search resumes" /></label>
+              <label className="rl-archive-toggle"><input type="checkbox" checked={includeArchived} onChange={event => setIncludeArchived(event.target.checked)} /> Include archived</label>
+            </div>
           </div>
-        </article>)}</div>}
-      <p style={{ marginTop: 24 }}><a href="/r1" style={{ color: 'inherit' }}>Open Career Profile →</a></p>
-    </section>
-  </main>;
+
+          {visibleResumes.length === 0 ? (
+            <div className="rl-empty">
+              <span className="rl-empty-mark" aria-hidden="true">{resumes.length ? '⌕' : '▤'}</span>
+              <h3>{resumes.length ? 'No matching resumes' : 'Your library is ready for its first resume'}</h3>
+              <p>{resumes.length ? 'Try another filename or change the archive filter.' : 'Upload a PDF or DOCX file. FuturePath can then extract career details for you to review in your Career Profile.'}</p>
+              {!resumes.length && <button className="rl-primary-action" type="button" onClick={() => fileInput.current?.click()} disabled={uploading}>↑ Upload your first resume</button>}
+            </div>
+          ) : (
+            <div className="rl-resume-list" aria-live="polite">
+              {visibleResumes.map(resume => (
+                <article className="rl-resume-card" key={resume.id}>
+                  <span className="rl-file-icon" aria-label={fileKind(resume) + ' document'}>{fileKind(resume)}</span>
+                  <div className="rl-file-main">
+                    <div className="rl-file-title-row">
+                      <span className="rl-file-title" title={resume.original_filename}>{resume.original_filename}</span>
+                      {resume.is_primary && <span className="rl-pill primary">★ Primary</span>}
+                      {resume.is_archived && <span className="rl-pill archived">Archived</span>}
+                    </div>
+                    <div className="rl-file-meta">
+                      <span>{formatDate(resume.created_at)}</span>
+                      <span>{formatFileSize(resume.file_size_bytes)}</span>
+                      <span>{fileKind(resume)} document</span>
+                    </div>
+                  </div>
+                  <div className="rl-card-actions">
+                    <button className="rl-action" type="button" onClick={() => void download(resume)} disabled={busyAction !== null} aria-label={`Download ${resume.original_filename}`}>↓ Download</button>
+                    {!resume.is_archived && !resume.is_primary && <button className="rl-action" type="button" onClick={() => void mutate(resume, 'primary')} disabled={busyAction !== null}>Set primary</button>}
+                    {!resume.is_archived && <button className="rl-action" type="button" onClick={() => void mutate(resume, 'archive')} disabled={busyAction !== null}>Archive</button>}
+                    <button className="rl-action danger" type="button" onClick={() => void mutate(resume, 'delete')} disabled={busyAction !== null}>Delete</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <footer className="rl-footer-links">
+          <a className="rl-footer-link" href="/r1">▤ Career Profile <span aria-hidden="true">→</span></a>
+          <a className="rl-footer-link" href="/r1/history">◷ Extraction history <span aria-hidden="true">→</span></a>
+          <a className="rl-footer-link" href="/architecture">◇ Architecture Explorer <span aria-hidden="true">→</span></a>
+        </footer>
+      </div>
+    </main>
+  );
 }
-
-const card: React.CSSProperties = { background: 'white', borderRadius: 16, padding: 22, boxShadow: '0 4px 24px rgba(0,0,0,.05)' };
-const button: React.CSSProperties = { display: 'inline-block', padding: '10px 14px', border: '1px solid #bdb7aa', borderRadius: 9, background: 'white', color: '#17241f', cursor: 'pointer', textDecoration: 'none' };
