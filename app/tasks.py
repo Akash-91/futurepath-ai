@@ -18,7 +18,7 @@ def process_resume_job(self, job_id: str):
     db = SessionLocal()
     try:
         job = db.get(ProcessingJob, job_id)
-        if not job or job.status in {"succeeded", "cancelled"}:
+        if not job or job.status in {"succeeded", "cancelled", "running"}:
             return
         job.status = "running"
         job.attempt_count += 1
