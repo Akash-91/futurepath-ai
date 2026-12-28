@@ -60,6 +60,12 @@ When role management is introduced, add an explicit account role (for example, `
 The source changes are committed to `feature/architecture-explorer`. Run the frontend build/lint and backend pytest suite locally before treating this change as verified.
 
 
+## R2 assessment source selection
+
+The target-role workspace supports multiple saved job-description sources for one role. During requirement review, it identifies the source currently being reviewed and passes that source ID to assessment creation. The API validates ownership, role association, active lifecycle state and confirmed requirements before creating the immutable assessment snapshot. This avoids an ambiguous "latest active source" selection when users compare multiple postings or revisions.
+
+Relevant implementation: `app/r2_routes.py`, `frontend/app/target-roles/page.tsx`, `backend/tests/r1_e2e_smoke.py`. Regression coverage creates two active sources and verifies that the explicitly selected older source is assessed. Test execution remains pending until the current local/browser acceptance run completes.
+
 ## Learning analytics and reading intelligence
 
 The knowledge centre now records authenticated learning visits through app/learning_routes.py and the learning_sessions table (migration 0005). ReadingCoach sends sequence-numbered active-time heartbeats, max progress and interaction counts; the API caps reported time against server-observed elapsed time. A completion check stores only a completion marker and reflection character count—not the learner's written explanation or notebook content. The personal dashboard is /architecture/learning-analytics.
