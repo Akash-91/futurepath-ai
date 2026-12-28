@@ -279,7 +279,33 @@ def main() -> None:
         assert len(runs_before) >= 1, runs_before
         first_run_detail = client.get(f"/r1/extractions/{runs_before[0]['id']}")
         assert first_run_detail.status_code == 200, first_run_detail.text
-        assert first_run_detail.json()["evidence"], first_run_detail.json()
+        evidence_rows = first_run_detail.json()["evidence"]
+        assert evidence_rows, first_run_detail.json()
+        experience_evidence = next(
+            (row for row in evidence_rows if row["fact_type"] == "experience"),
+            None,
+        )
+        assert experience_evidence and experience_evidence["fact_entity_id"], evidence_rows
+        review = client.post(
+            f"/r1/evidence/{experience_evidence['id']}/review",
+            json={
+                "action": "corrected",
+                "corrected_fact": {
+                    "description": "User-reviewed evidence correction from R1 E2E.",
+                },
+                "note": "Validated correction workflow.",
+            },
+        )
+        assert review.status_code == 200, review.text
+        assert review.json()["review_status"] == "corrected"
+        immutable_detail = client.get(f"/r1/extractions/{runs_before[0]['id']}")
+        immutable_detail.raise_for_status()
+        reviewed_row = next(
+            row for row in immutable_detail.json()["evidence"]
+            if row["id"] == experience_evidence["id"]
+        )
+        assert reviewed_row["extracted_fact"] == experience_evidence["extracted_fact"]
+        assert reviewed_row["corrected_fact"]["description"] == "User-reviewed evidence correction from R1 E2E."
 
         # A reprocess creates a new immutable run and does not overwrite the confirmed profile.
         reprocess = client.post(f"/r1/resumes/{first_resume}/reprocess")
@@ -312,6 +338,7 @@ def main() -> None:
                 "confirmed_profile_protection": "passed",
                 "extraction_history": "passed",
                 "evidence_persistence": "passed",
+                "evidence_review_correction": "passed",
                 "reprocessing": "passed",
                 "run_comparison": "passed",
             },
