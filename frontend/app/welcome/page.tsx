@@ -137,7 +137,7 @@ export default function WelcomePage() {
         <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<Link className="ghost-button" href="/target-roles">Target role analysis</Link><Link className="ghost-button architecture-toggle" href="/architecture">Behind the Scenes <span aria-hidden="true">↗</span></Link><button className="ghost-button" onClick={logout}>Sign out</button></div>
       </header>
 
-      {pageError && <section className="workspace-alert"><strong>We couldn&apos;t finish loading this workspace.</strong><span>{pageError}</span><button onClick={loadData}>Retry</button></section>}
+      {pageError && <section className="workspace-alert" role="alert"><strong>We couldn&apos;t finish this workspace action.</strong><span>{pageError}</span><button onClick={loadData}>Retry</button></section>}
 
       {user && <>
         <section className="workspace-hero">
@@ -174,9 +174,9 @@ export default function WelcomePage() {
             <label>Preferred work modes<input value={(profile.preferred_work_modes ?? []).join(", ")} onChange={e => setProfile({ ...profile, preferred_work_modes: e.target.value.split(",").map(v => v.trim()).filter(Boolean) })} placeholder="e.g. Remote, Hybrid" /></label>
             <label className="checkbox-row"><input type="checkbox" checked={profile.is_open_to_opportunities} onChange={e => setProfile({ ...profile, is_open_to_opportunities: e.target.checked })} /> Open to new opportunities</label>
             <div className="save-row">
-              <button className="save-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Save career profile"}<span>→</span></button>
+              <button className="save-button" type="submit" disabled={saving || confirming}>{saving ? "Saving…" : "Save career profile"}<span>→</span></button>
               {!confirmed
-                ? <button className="ghost-button" type="button" onClick={confirmProfile} disabled={confirming}>{confirming ? "Confirming…" : "Confirm reviewed profile"}</button>
+                ? <button className="ghost-button" type="button" onClick={confirmProfile} disabled={confirming || saving}>{confirming ? "Confirming…" : "Confirm reviewed profile"}</button>
                 : <span className="saved-message">Profile confirmed ✓</span>}
               {saved && <span className="saved-message">Saved successfully ✓</span>}
             </div>
