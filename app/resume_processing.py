@@ -588,8 +588,18 @@ def _upsert_source_fact(
             Experience.job_title == identity.get("job_title"),
             Experience.start_date.is_(None),
         ))
-        if record is not None and not record.is_user_managed and not record.is_user_confirmed:
-            record.start_date = identity["start_date"]
+        if record is not None:
+            # Backfill only empty fields from the same source resume. Existing user
+            # corrections and non-empty confirmed values remain authoritative.
+            if record.start_date is None:
+                record.start_date = identity["start_date"]
+            if not record.is_user_managed and not record.is_user_confirmed:
+                for field, value in values.items():
+                    setattr(record, field, value)
+            else:
+                for field, value in values.items():
+                    if getattr(record, field) is None and value is not None:
+                        setattr(record, field, value)
     if record is None:
         record = model_cls(user_id=resume.user_id, source_resume_id=resume.id, **identity, **values)
         db.add(record)
