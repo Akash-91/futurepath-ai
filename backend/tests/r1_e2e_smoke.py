@@ -263,6 +263,34 @@ def main() -> None:
         assert final_profile["profile"]["headline"] == revised_headline
         assert first_resume != second_resume
 
+
+        # Immutable extraction history, evidence persistence, comparison and reprocessing.
+        history_before = client.get(f"/r1/resumes/{first_resume}/extractions")
+        assert history_before.status_code == 200, history_before.text
+        runs_before = history_before.json()["runs"]
+        assert len(runs_before) >= 1, runs_before
+        first_run_detail = client.get(f"/r1/extractions/{runs_before[0]['id']}")
+        assert first_run_detail.status_code == 200, first_run_detail.text
+        assert first_run_detail.json()["evidence"], first_run_detail.json()
+
+        # A reprocess creates a new immutable run and does not overwrite the confirmed profile.
+        reprocess = client.post(f"/r1/resumes/{first_resume}/reprocess")
+        assert reprocess.status_code == 202, reprocess.text
+        wait_for_job(client, first_resume)
+        history_after = client.get(f"/r1/resumes/{first_resume}/extractions")
+        assert history_after.status_code == 200, history_after.text
+        runs_after = history_after.json()["runs"]
+        assert len(runs_after) == len(runs_before) + 1, runs_after
+        compare = client.get(
+            f"/r1/resumes/{first_resume}/extractions/compare",
+            params={"from_run": runs_before[0]["id"], "to_run": runs_after[0]["id"]},
+        )
+        assert compare.status_code == 200, compare.text
+        assert "added" in compare.json() and "removed" in compare.json() and "changed" in compare.json()
+        after_reprocess = client.get("/r1/career-profile")
+        assert after_reprocess.status_code == 200
+        assert after_reprocess.json()["profile"]["headline"] == revised_headline
+
         print(
             "R1 E2E PASS:",
             {
