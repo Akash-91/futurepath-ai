@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { apiJson } from "../lib/api";
 type User = { id: string; username: string; email?: string | null; is_active: boolean; auth_provider: string };
 type Profile = { headline?: string | null; professional_summary?: string | null; current_location?: string | null; preferred_locations?: string[] | null; preferred_work_modes?: string[] | null; target_roles?: string[] | null; years_experience?: number | null; is_open_to_opportunities: boolean };
@@ -9,6 +11,7 @@ type Resume = { id: string; original_filename: string; file_size_bytes?: number 
 type Job = { id: string; resume_id: string; status: string; attempt_count: number; max_attempts: number; error_message?: string | null };
 
 export default function WelcomePage() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile>({ is_open_to_opportunities: false });
   const [confirmed, setConfirmed] = useState(false);
@@ -22,8 +25,7 @@ export default function WelcomePage() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
 
-  async function loadData() {
-    setPageError("");
+  const loadData = useCallback(async () => {
     try {
       const u = await apiJson<User>("/auth/me");
       setUser(u);
@@ -37,19 +39,26 @@ export default function WelcomePage() {
         catch { return [resume.id, null] as const; }
       }));
       setJobs(entries.reduce<Record<string, Job>>((acc, [resumeId, job]) => { if (job) acc[resumeId] = job; return acc; }, {}));
+      setPageError("");
     } catch (error) {
       setPageError(error instanceof Error ? error.message : "Unable to load your career workspace.");
     }
-  }
+  }, []);
 
-  useEffect(() => { loadData().finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    void loadData().finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [loadData]);
 
   useEffect(() => {
     const active = Object.values(jobs).some(j => j.status === "queued" || j.status === "running");
     if (!active) return;
     const timer = setInterval(() => loadData().catch(() => undefined), 2500);
     return () => clearInterval(timer);
-  }, [jobs]);
+  }, [jobs, loadData]);
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setSaving(true); setSaved(false);
@@ -92,20 +101,26 @@ export default function WelcomePage() {
     catch (error) { setPageError(error instanceof Error ? error.message : "Unable to retry processing."); }
   }
 
-  async function logout() { try { await apiJson("/auth/logout", { method: "POST" }); } finally { window.location.href = "/"; } }
+  async function logout() {
+    try {
+      await apiJson("/auth/logout", { method: "POST" });
+    } finally {
+      router.push("/");
+    }
+  }
 
   if (loading) return <main className="workspace-shell fp-shell">
     <aside className="fp-side-rail">
-      <a className="fp-rail-brand" href="/"><span>F</span><b>FuturePath <i>AI</i></b></a>
+      <Link className="fp-rail-brand" href="/"><span>F</span><b>FuturePath <i>AI</i></b></Link>
       <nav aria-label="Main navigation">
-        <a className="selected" href="/welcome"><span>⌂</span>Home</a>
-        <a href="/welcome#career-profile"><span>▤</span>R1 Career Profile</a>
-        <a href="/target-roles"><span>◎</span>R2 Target Roles</a>
-        <a href="/architecture"><span>◇</span>Behind the Scenes</a>
-        <hr/><a href="/welcome#resume-workspace"><span>▧</span>Resume Workspace</a>
-        <a href="/architecture/mastery"><span>⌘</span>Learning Plan</a>
-        <a href="/architecture/tools"><span>◉</span>Interview Prep</a><hr/>
-        <a href="/architecture/learning-analytics"><span>▥</span>Learning Insights</a>
+        <Link className="selected" href="/welcome"><span>⌂</span>Home</Link>
+        <Link href="/welcome#career-profile"><span>▤</span>R1 Career Profile</Link>
+        <Link href="/target-roles"><span>◎</span>R2 Target Roles</Link>
+        <Link href="/architecture"><span>◇</span>Behind the Scenes</Link>
+        <hr/><Link href="/welcome#resume-workspace"><span>▧</span>Resume Workspace</Link>
+        <Link href="/architecture/mastery"><span>⌘</span>Learning Plan</Link>
+        <Link href="/architecture/tools"><span>◉</span>Interview Prep</Link><hr/>
+        <Link href="/architecture/learning-analytics"><span>▥</span>Learning Insights</Link>
       </nav>
       <div className="fp-rail-footer"><strong>✦ Your Career Co-Pilot</strong><p>Personalised guidance for your next move.</p></div>
     </aside>
@@ -115,11 +130,11 @@ export default function WelcomePage() {
     <div className="workspace-layout">
     <div className="workspace-container">
       <header className="workspace-nav">
-        <a className="workspace-brand" href="/" aria-label="FuturePath AI home"><span className="brand-mark"><span /></span><span>futurepath<span className="brand-ai">.ai</span></span></a>
-        <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<a className="ghost-button" href="/target-roles">Target role analysis</a><a className="ghost-button architecture-toggle" href="/architecture">Behind the Scenes <span aria-hidden="true">↗</span></a><button className="ghost-button" onClick={logout}>Sign out</button></div>
+        <Link className="workspace-brand" href="/" aria-label="FuturePath AI home"><span className="brand-mark"><span /></span><span>futurepath<span className="brand-ai">.ai</span></span></Link>
+        <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<Link className="ghost-button" href="/target-roles">Target role analysis</Link><Link className="ghost-button architecture-toggle" href="/architecture">Behind the Scenes <span aria-hidden="true">↗</span></Link><button className="ghost-button" onClick={logout}>Sign out</button></div>
       </header>
 
-      {pageError && <section className="workspace-alert"><strong>We couldn't finish loading this workspace.</strong><span>{pageError}</span><button onClick={loadData}>Retry</button></section>}
+      {pageError && <section className="workspace-alert"><strong>We couldn&apos;t finish loading this workspace.</strong><span>{pageError}</span><button onClick={loadData}>Retry</button></section>}
 
       {user && <>
         <section className="workspace-hero">
@@ -128,7 +143,7 @@ export default function WelcomePage() {
         </section>
 
         <section className="fp-reference-banner"><div><span>YOUR NEXT CHAPTER STARTS HERE</span><h2>Plan. Build. <em>Grow.</em></h2><p>Turn your experience into opportunities with structured career insights and practical next steps.</p><div className="fp-reference-pills"><span>✓ Analyse your career</span><span>◎ Find target roles</span><span>↗ Close skill gaps</span></div></div><div className="fp-reference-orbit" aria-hidden="true"><span>F</span><i>✦</i></div></section>
-        <section className="fp-reference-modules"><a href="/welcome#career-profile"><b>▤</b><strong>R1 · Career Profile</strong><p>Your verified career story, skills and experience.</p><small>Review your profile ↗</small></a><a href="/target-roles"><b>◎</b><strong>R2 · Target Roles</strong><p>Match job requirements and identify skill gaps.</p><small>Explore role intelligence ↗</small></a><a href="/architecture"><b>◇</b><strong>Behind the Scenes</strong><p>Explore system design, components and decisions.</p><small>Open engineering guide ↗</small></a></section>
+        <section className="fp-reference-modules"><Link href="/welcome#career-profile"><b>▤</b><strong>R1 · Career Profile</strong><p>Your verified career story, skills and experience.</p><small>Review your profile ↗</small></Link><Link href="/target-roles"><b>◎</b><strong>R2 · Target Roles</strong><p>Match job requirements and identify skill gaps.</p><small>Explore role intelligence ↗</small></Link><Link href="/architecture"><b>◇</b><strong>Behind the Scenes</strong><p>Explore system design, components and decisions.</p><small>Open engineering guide ↗</small></Link></section>
         <div className="workspace-grid">
           <section className="workspace-card upload-card">
             <div className="card-top"><div><p className="card-kicker">01 · RESUME EVIDENCE</p><h2>Build your profile</h2></div><span className="card-icon">↗</span></div>
