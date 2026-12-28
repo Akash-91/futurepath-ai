@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 type Pose = "thoughtful" | "cheerful" | "waving" | "curious" | "excited" | "listening" | "sleepy";
@@ -42,6 +43,7 @@ export default function CareerCompanion() {
   const [open, setOpen] = useState(false);
   const [resting, setResting] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const dragStart = useRef<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const suppressClick = useRef(false);
@@ -64,22 +66,27 @@ export default function CareerCompanion() {
   }, []);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(POSITION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Position;
-        if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
-          setPosition({
-            x: Math.max(8, Math.min(parsed.x, window.innerWidth - 70)),
-            y: Math.max(8, Math.min(parsed.y, window.innerHeight - 100)),
-          });
-          return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const saved = window.localStorage.getItem(POSITION_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as Position;
+          if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+            setPosition({
+              x: Math.max(8, Math.min(parsed.x, window.innerWidth - 70)),
+              y: Math.max(8, Math.min(parsed.y, window.innerHeight - 100)),
+            });
+            return;
+          }
         }
+      } catch {
+        window.localStorage.removeItem(POSITION_KEY);
       }
-    } catch {
-      window.localStorage.removeItem(POSITION_KEY);
-    }
-    setPosition({ x: Math.max(8, window.innerWidth - 170), y: Math.max(8, window.innerHeight - 225) });
+      setPosition({ x: Math.max(8, window.innerWidth - 170), y: Math.max(8, window.innerHeight - 225) });
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -95,6 +102,7 @@ export default function CareerCompanion() {
   const handlePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (!position || event.button !== 0) return;
     dragStart.current = { pointerX: event.clientX, pointerY: event.clientY, x: position.x, y: position.y };
+    setIsDragging(true);
     dragged.current = false;
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -119,6 +127,7 @@ export default function CareerCompanion() {
       window.localStorage.setItem(POSITION_KEY, JSON.stringify(position));
     }
     dragStart.current = null;
+    setIsDragging(false);
   };
 
   const handleClick = () => {
@@ -155,7 +164,7 @@ export default function CareerCompanion() {
           <button className="career-companion-close" onClick={() => setOpen(false)} aria-label="Dismiss companion">×</button>
           <strong>{context.title}</strong>
           <p>{context.message}</p>
-          <div className="fp-companion-actions">{context.actions.map(action => <a key={action} href={actionLinks[action] ?? "/welcome"}>{action}<span>↗</span></a>)}</div>
+          <div className="fp-companion-actions">{context.actions.map(action => <Link key={action} href={actionLinks[action] ?? "/welcome"}>{action}<span>↗</span></a>)}</div>
           <small>Visual companion · AI conversation is a separate planned workstream</small>
         </div>
       ) : null}
@@ -171,7 +180,7 @@ export default function CareerCompanion() {
         aria-expanded={open}
         aria-controls="career-companion-dialog"
         title="Drag to move · Click to chat · Double-click to rest"
-        style={{ cursor: dragStart.current ? "grabbing" : "grab" }}
+        style={{ cursor: isDragging ? "grabbing" : "grab" }}
       >
         <img src={poseAssets[activePose]} alt="FuturePath companion" draggable={false} loading="eager" decoding="async" />
         {!resting && <span className="career-companion-sparkle" aria-hidden="true">✧</span>}
