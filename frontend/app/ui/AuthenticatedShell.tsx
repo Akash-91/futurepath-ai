@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import CareerCompanion from "./CareerCompanion";
 import { apiFetch } from "../lib/api";
 import "./authenticated-shell.css";
@@ -24,6 +26,7 @@ const navigation = [
 
 export default function AuthenticatedShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
+  const router = useRouter();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [sessionState, setSessionState] = useState<SessionState>("checking");
   const [verifiedPath, setVerifiedPath] = useState<string | null>(null);
@@ -39,7 +42,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
     apiFetch("/auth/me")
       .then(async response => {
         if (response.status === 401) {
-          if (active) window.location.replace("/");
+          if (active) router.push("/");
           return null;
         }
         if (!response.ok) {
@@ -59,7 +62,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
       });
 
     return () => { active = false; };
-  }, [isPublicRoute, pathname]);
+  }, [isPublicRoute, pathname, router]);
 
   if (isPublicRoute) return <>{children}</>;
 
@@ -80,21 +83,21 @@ export default function AuthenticatedShell({ children }: { children: React.React
     try {
       await apiFetch("/auth/logout", { method: "POST" });
     } finally {
-      window.location.assign("/");
+      router.push("/");
     }
   }
 
   return (
     <div className={"fp-app-shell" + (isImmersiveLearningRoute ? " is-immersive-learning" : "")}>
       <aside className={"fp-app-sidebar" + (mobileNavOpen ? " is-mobile-open" : "")}>
-        <a className="fp-app-brand" href="/welcome" aria-label="FuturePath AI workspace">
+        <Link className="fp-app-brand" href="/welcome" aria-label="FuturePath AI workspace">
           <span className="fp-app-brand-mark">F</span>
           <span>FuturePath <i>AI</i></span>
-        </a>
+        </Link>
         <div className="fp-app-nav-label">WORKSPACE</div>
         <nav className="fp-app-nav" aria-label="Workspace navigation">
           {navigation.map(item => (
-            <a
+            <Link
               key={item.href}
               href={item.href}
               className={item.match(pathname) ? "is-active" : ""}
@@ -102,7 +105,7 @@ export default function AuthenticatedShell({ children }: { children: React.React
               onClick={() => setMobileNavOpen(false)}
             >
               <span aria-hidden="true">{item.icon}</span>{item.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="fp-app-sidebar-footer">
