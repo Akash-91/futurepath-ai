@@ -45,6 +45,7 @@ async function main() {
     await page.getByText("missing", { exact: true }).waitFor();
     await page.getByText("unknown", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Your next practical steps" }).waitFor();
+    await page.getByRole("heading", { name: "Previous comparisons" }).waitFor();
 
     if (failures.length) throw new Error(`Browser page errors: ${failures.join("; ")}`);
     process.stdout.write("BROWSER UI PASS: registration, profile save/confirmation, target-role creation, JD extraction and assessment.\n");
