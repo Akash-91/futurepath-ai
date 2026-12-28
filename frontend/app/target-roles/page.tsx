@@ -17,6 +17,7 @@ export default function TargetRolesPage() {
   const [roles, setRoles] = useState<TargetRole[]>([]);
   const [roleId, setRoleId] = useState("");
   const [title, setTitle] = useState("");
+  const [suggestedRoles, setSuggestedRoles] = useState<string[]>([]);
   const [seniority, setSeniority] = useState("Mid-level");
   const [sourceText, setSourceText] = useState("");
   const [sourceLabel, setSourceLabel] = useState("");
@@ -39,8 +40,15 @@ export default function TargetRolesPage() {
 
   const loadRoles = useCallback(async () => {
     await apiJson("/auth/me");
-    const data = await apiJson<TargetRole[]>(`/r2/target-roles?include_deleted=${showDeletedRoles}`);
+    const [data, careerProfile] = await Promise.all([
+      apiJson<TargetRole[]>(`/r2/target-roles?include_deleted=${showDeletedRoles}`),
+      apiJson<{ profile?: { target_roles?: string[] | null } }>("/r1/career-profile"),
+    ]);
     setRoles(data);
+    const extractedRoles = (careerProfile.profile?.target_roles ?? [])
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+      .map(value => value.trim());
+    setSuggestedRoles(Array.from(new Set(extractedRoles)));
     setRoleId(current => data.some(role => role.id === current && !role.deleted_at) ? current : (data.find(role => !role.deleted_at)?.id ?? ""));
   }, [showDeletedRoles]);
 
@@ -320,12 +328,19 @@ export default function TargetRolesPage() {
             </select>
           </label>
           <label className="r2-field"><input type="checkbox" checked={showDeletedRoles} onChange={e => setShowDeletedRoles(e.target.checked)} /> Show deleted roles</label>
-          {roles.map(role => <div className="r2-source-row" key={role.id}><span>{role.title}{role.deleted_at ? " · deleted" : ""}</span><div>{role.deleted_at ? <button type="button" onClick={() => restoreRole(role.id)} disabled={busy}>Restore</button> : <><button type="button" onClick={() => { setEditingRoleId(role.id); setEditTitle(role.title); setEditSeniority(role.seniority ?? ""); }} disabled={busy}>Edit</button><button type="button" onClick={() => setRoleActive(role, !role.is_active)} disabled={busy}>{role.is_active ? "Archive" : "Restore"}</button><button type="button" onClick={() => deleteRole(role)} disabled={busy}>Delete</button></>}</div></div>)}
+          {roles.map(role => <div className="r2-source-row r2-role-row" key={role.id}><span>{role.title}{role.deleted_at ? " · deleted" : ""}</span><div className="r2-role-actions">{role.deleted_at ? <button className="r2-action-restore" type="button" onClick={() => restoreRole(role.id)} disabled={busy}>Restore</button> : <><button className="r2-action-edit" type="button" onClick={() => { setEditingRoleId(role.id); setEditTitle(role.title); setEditSeniority(role.seniority ?? ""); }} disabled={busy}>Edit</button><button className="r2-action-archive" type="button" onClick={() => setRoleActive(role, !role.is_active)} disabled={busy}>{role.is_active ? "Archive" : "Restore"}</button><button className="r2-action-delete" type="button" onClick={() => deleteRole(role)} disabled={busy}>Delete</button></>}</div></div>)}
           {editingRoleId && <form onSubmit={saveRoleEdit} className="r2-form"><label className="r2-field">Edit target role title<input className="r2-control" value={editTitle} onChange={e => setEditTitle(e.target.value)} maxLength={200} required /></label><label className="r2-field">Seniority<input className="r2-control" value={editSeniority} onChange={e => setEditSeniority(e.target.value)} maxLength={80} /></label><div><button className="save-button" type="submit" disabled={busy}>Save changes</button><button className="ghost-button" type="button" onClick={() => setEditingRoleId("")}>Cancel</button></div></form>}
           {roles.length === 0 && <EmptyState title="No target roles yet" description="Create your first target role to start comparing job requirements with your confirmed career profile." />}
           <form onSubmit={createRole} className="r2-form">
-            <label className="r2-field">New target role title
-              <input className="r2-control" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Senior QA Automation Engineer" maxLength={200} required />
+            <label className="r2-field">Suggested roles from your resume
+              <select className="r2-control" value="" onChange={e => { if (e.target.value) setTitle(e.target.value); }}>
+                <option value="">Choose a suggested role (optional)</option>
+                {suggestedRoles.map(role => <option key={role} value={role}>{role}</option>)}
+              </select>
+              <small>Suggestions come from roles extracted into your R1 career profile. You can also enter any role manually below.</small>
+            </label>
+            <label className="r2-field">Or enter a target role manually
+              <input className="r2-control" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Solution Architect" maxLength={200} required />
             </label>
             <label className="r2-field">Seniority
               <select className="r2-control" value={seniority} onChange={e => setSeniority(e.target.value)}>
