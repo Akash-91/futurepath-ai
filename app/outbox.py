@@ -1,17 +1,26 @@
-from uuid import uuid4
-
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .models.core import OutboxEvent, ProcessingJob
 
 
 def enqueue_processing_job(db: Session, job: ProcessingJob) -> OutboxEvent:
-    """Persist a dispatch request in the same transaction as its processing job."""
-    db.flush()  # Materialize the ProcessingJob UUID before constructing the outbox payload.
+    """Persist one stable dispatch intent for the current job generation.
+
+    The caller owns the transaction. Repeated calls for the same generation
+    return the existing event instead of creating another dispatch intent.
+    """
+    db.flush()
+    generation = int(job.dispatch_generation or 0)
+    event_key = f"resume.process:{job.id}:{generation}"
+    existing = db.scalar(select(OutboxEvent).where(OutboxEvent.event_key == event_key))
+    if existing:
+        return existing
+
     event = OutboxEvent(
         event_type="resume.process",
-        event_key=f"resume.process:{job.id}:{uuid4()}",
-        payload={"job_id": str(job.id)},
+        event_key=event_key,
+        payload={"job_id": str(job.id), "generation": generation},
         status="pending",
     )
     db.add(event)
