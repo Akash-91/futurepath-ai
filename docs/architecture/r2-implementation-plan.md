@@ -73,7 +73,7 @@ The exact numeric weights must be defined in code constants and tests before bei
 - `POST /r2/target-roles/{role_id}/sources` and `POST /r2/target-roles/{role_id}/sources/upload` — submit pasted text or PDF/DOCX.
 - `GET /r2/target-roles/{role_id}/sources/{source_id}/requirements` — load extracted requirements for review.
 - `POST /r2/target-roles/{role_id}/sources/{source_id}/confirm-requirements` — persist user corrections and explicit confirmation.
-- `POST /r2/target-roles/{role_id}/assessments` — create assessment from a confirmed source and confirmed R1 profile.
+- `POST /r2/target-roles/{role_id}/assessments` — create an assessment from the explicitly selected active, confirmed source (`{source_id}`) and confirmed R1 profile. A missing source ID remains supported for legacy clients and selects the newest active source.
 - `GET /r2/target-roles/{role_id}/assessments` — list immutable assessment history.
 - `GET /r2/assessments/{assessment_id}` and `GET /r2/assessments/{assessment_id}/actions` — retrieve assessment and generated actions.
 - `PATCH /r2/actions/{action_id}` — update learning/project action progress.
@@ -101,6 +101,7 @@ Use PostgreSQL relational tables and existing Alembic workflow. Do not add pgvec
 - Missing and partial gaps generate persisted learning/project actions with priority and progress states.
 - Assessment history is visible and immutable; action progress is persisted.
 - Re-running after profile/source changes creates a new assessment snapshot.
+- When multiple sources exist for one role, assessment creation uses the exact source selected in the review UI; malformed, archived, cross-role and non-owned source IDs are rejected.
 - No R2 workflow can mutate R1 confirmed profile data.
 - API tests cover authentication, ownership, validation, empty profiles, and malformed descriptions.
 
