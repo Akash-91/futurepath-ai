@@ -324,6 +324,11 @@ def main() -> None:
             json={"source_id": "not-a-uuid"},
         )
         assert invalid_source_assessment.status_code == 422, invalid_source_assessment.text
+        empty_source_assessment = client.post(
+            f"/r2/target-roles/{role_id}/assessments",
+            json={"source_id": ""},
+        )
+        assert empty_source_assessment.status_code == 422, empty_source_assessment.text
         foreign_source_assessment = client.post(
             f"/r2/target-roles/{role_id}/assessments",
             json={"source_id": str(uuid4())},
