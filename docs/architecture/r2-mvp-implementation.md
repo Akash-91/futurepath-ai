@@ -29,7 +29,7 @@
 - Public classifications are `matched`, `partial`, `missing`, and `unknown`.
 - Unknown requirements are excluded from the known-requirement score and counted separately.
 - Required requirements carry more weight than preferred requirements.
-- Assessment records preserve source-content hash, confirmed-profile snapshot hash, scoring version, match classifications and explanations.
+- Assessment records preserve source-content hash, confirmed-profile snapshot hash, reviewed-requirements snapshot hash, scoring version, match classifications and explanations. Each RequirementMatch stores the requirement text, normalized skill and importance as assessed, so later edits to a source cannot rewrite historical results.
 - Each assessment is immutable; subsequent assessments create new history entries.
 
 ### Actionable career plan
@@ -57,7 +57,7 @@ Every resource operation must remain scoped to the authenticated user. Cross-use
 
 ## Database change
 
-Migration `0014_r2_career_actions` follows `0013_r2_source_lifecycle`. It adds the job-source requirement-confirmation timestamp and the persisted `career_actions` table with ownership, assessment, requirement-match references, priority and progress status.
+Migration `0014_r2_career_actions` follows `0013_r2_source_lifecycle`. It adds the job-source requirement-confirmation timestamp and the persisted `career_actions` table with ownership, assessment, requirement-match references, priority and progress status. Migration `0015_r2_assessment_snapshots` adds immutable requirement fields to each assessment match and a reviewed-requirements snapshot hash.
 
 ## Deliberate MVP limits
 
