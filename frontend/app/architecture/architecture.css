@@ -504,3 +504,10 @@
  .arch-content .arch-lld-sections details{padding:15px!important}
  .arch-lld-example{padding:15px}
 }
+
+/* Reserve the top of the Architecture Explorer sidebar for the 3D companion. */
+.arch-sidebar{overflow-y:auto;overscroll-behavior:contain}
+.arch-sidebar .arch-brand{padding-top:164px}
+@media(max-width:760px){
+ .arch-sidebar .arch-brand{padding-top:145px}
+}
