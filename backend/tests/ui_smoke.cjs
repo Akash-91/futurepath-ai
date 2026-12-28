@@ -27,7 +27,7 @@ async function main() {
     await page.getByRole("button", { name: "Confirm reviewed profile" }).click();
     await page.getByText("Profile confirmed ✓").waitFor();
 
-    await page.getByRole("link", { name: "Target roles" }).click();
+    await page.getByRole("link", { name: "Target roles", exact: true }).click();
     await page.waitForURL("**/target-roles");
     await page.getByRole("heading", { name: "Understand your role gap." }).waitFor();
 
@@ -48,7 +48,7 @@ async function main() {
     await page.getByRole("heading", { name: "Previous comparisons" }).waitFor();
 
     if (failures.length) throw new Error(`Browser page errors: ${failures.join("; ")}`);
-    process.stdout.write("BROWSER UI PASS: registration, profile save/confirmation, target-role creation, JD extraction and assessment.\n");
+    process.stdout.write("BROWSER UI PASS: registration, profile save/confirmation, target-role creation, JD extraction and assessment.\\n");
   } finally {
     await browser.close();
   }
