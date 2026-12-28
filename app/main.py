@@ -19,7 +19,8 @@ from .models.core import User, Resume, ProcessingJob
 from .models.career import CareerProfile, ResumeExtraction
 from .schemas import CareerProfileRequest, CareerProfileResponse, ProcessingJobResponse, RegisterRequest, ResumeResponse, UserResponse
 from .security import create_access_token, decode_access_token, hash_password, verify_password
-from .storage import resume_storage\nfrom .document_ingestion import extract_document_text
+from .storage import resume_storage
+from .document_ingestion import extract_document_text
 from .tasks import process_resume_job
 from .architecture_routes import router as architecture_router
 from .learning_routes import router as learning_router
