@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .db import get_db
 from .models.career import CareerProfile, Skill, UserSkill, Experience, Education, Project, Certification
-from .models.r2 import GapAssessment, RequirementMatch, RoleRequirement, RoleSource, TargetRole
+from .models.r2 import CareerAction, GapAssessment, RequirementMatch, RoleRequirement, RoleSource, TargetRole
 from .models.core import User
 from .document_ingestion import extract_document_text
 from .r1_routes import current_user
@@ -234,8 +234,58 @@ def create_role_source(role_id: UUID, payload: dict, request: Request, db: Sessi
         "content_hash": source.content_hash,
         "requirement_count": len(requirements),
         "unknown_count": sum(1 for _, skill, _, _ in requirements if skill is None),
-        "requirements": [{"text": t, "skill": s, "importance": i} for t, s, i, _ in requirements],
+        "requirements": [{"id": str(row.id), "text": row.requirement_text, "skill": row.normalized_skill, "importance": row.importance} for row in db.scalars(select(RoleRequirement).where(RoleRequirement.source_id == source.id, RoleRequirement.user_id == user.id).order_by(RoleRequirement.source_position)).all()],
+        "requirements_confirmed_at": source.requirements_confirmed_at,
     }
+
+
+@router.get("/target-roles/{role_id}/sources/{source_id}/requirements")
+def list_source_requirements(role_id: UUID, source_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    _owned_role(db, user, role_id)
+    source = db.scalar(select(RoleSource).where(RoleSource.id == source_id, RoleSource.target_role_id == role_id, RoleSource.user_id == user.id))
+    if not source:
+        raise HTTPException(status_code=404, detail="Job description source not found.")
+    rows = db.scalars(select(RoleRequirement).where(RoleRequirement.source_id == source.id, RoleRequirement.user_id == user.id).order_by(RoleRequirement.source_position)).all()
+    return {
+        "source_id": str(source.id),
+        "requirements_confirmed_at": source.requirements_confirmed_at,
+        "requirements": [{"id": str(row.id), "text": row.requirement_text, "skill": row.normalized_skill, "importance": row.importance} for row in rows],
+    }
+
+
+@router.post("/target-roles/{role_id}/sources/{source_id}/confirm-requirements")
+def confirm_source_requirements(role_id: UUID, source_id: UUID, payload: dict, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    _owned_role(db, user, role_id)
+    source = db.scalar(select(RoleSource).where(RoleSource.id == source_id, RoleSource.target_role_id == role_id, RoleSource.user_id == user.id, RoleSource.is_active.is_(True)))
+    if not source:
+        raise HTTPException(status_code=404, detail="Active job description source not found.")
+    submitted = payload.get("requirements")
+    if not isinstance(submitted, list) or not submitted:
+        raise HTTPException(status_code=422, detail="At least one reviewed requirement is required.")
+    existing = db.scalars(select(RoleRequirement).where(RoleRequirement.source_id == source.id, RoleRequirement.user_id == user.id)).all()
+    by_id = {str(row.id): row for row in existing}
+    submitted_ids = [str(item.get("id") or "") for item in submitted if isinstance(item, dict)]
+    if len(submitted_ids) != len(submitted) or len(set(submitted_ids)) != len(existing) or set(submitted_ids) != set(by_id):
+        raise HTTPException(status_code=422, detail="Submit every extracted requirement exactly once.")
+    for item in submitted:
+        row = by_id[str(item["id"])]
+        text_value = str(item.get("text") or "").strip()
+        skill_value = str(item.get("skill") or "").strip() or None
+        importance = str(item.get("importance") or "required").strip().lower()
+        if not text_value or len(text_value) > 2000:
+            raise HTTPException(status_code=422, detail="Requirement text must contain 1–2,000 characters.")
+        if skill_value and len(skill_value) > 120:
+            raise HTTPException(status_code=422, detail="Skill name must be at most 120 characters.")
+        if importance not in {"required", "preferred"}:
+            raise HTTPException(status_code=422, detail="Importance must be required or preferred.")
+        row.requirement_text = text_value
+        row.normalized_skill = skill_value
+        row.importance = importance
+    source.requirements_confirmed_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"confirmed": True, "requirements_confirmed_at": source.requirements_confirmed_at, "requirement_count": len(existing)}
 
 
 @router.post("/target-roles/{role_id}/assessments", status_code=201)
@@ -248,6 +298,8 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
     source = db.scalar(select(RoleSource).where(RoleSource.target_role_id == role_id, RoleSource.user_id == user.id, RoleSource.is_active.is_(True)).order_by(RoleSource.created_at.desc()))
     if not source:
         raise HTTPException(status_code=409, detail="Add a job description before creating an assessment.")
+    if not source.requirements_confirmed_at:
+        raise HTTPException(status_code=409, detail="Review and confirm the job requirements before creating an assessment.")
     requirements = db.scalars(select(RoleRequirement).where(RoleRequirement.source_id == source.id, RoleRequirement.user_id == user.id).order_by(RoleRequirement.source_position)).all()
     user_skills = db.execute(
         select(UserSkill, Skill)
@@ -305,7 +357,7 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
     weighted_score = 0.0
     total_weight = 0.0
     known_count = unknown_count = 0
-    score_by_class = {"strong": 1.0, "partial": 0.6, "adjacent": 0.3, "missing": 0.0, "unknown": 0.0}
+    score_by_class = {"matched": 1.0, "partial": 0.6, "missing": 0.0, "unknown": 0.0}
     for requirement in requirements:
         required_skill = requirement.normalized_skill
         matched = None
@@ -316,11 +368,11 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
             best = None
             for user_skill, user_skill_record, user_skill_name in canonical_skills:
                 if user_skill_name == required_skill:
-                    best = (user_skill, user_skill_record, "strong")
+                    best = (user_skill, user_skill_record, "matched")
                     break
                 related = any(required_skill in pair and user_skill_name in pair for pair in RELATED)
                 if related and best is None:
-                    best = (user_skill, user_skill_record, "adjacent")
+                    best = (user_skill, user_skill_record, "partial")
                 elif best is None:
                     left, right = set(required_skill.split()), set(user_skill_name.split())
                     overlap = len(left & right) / max(len(left), 1)
@@ -329,9 +381,8 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
             if best:
                 matched, matched_skill, classification = best
                 rationale = {
-                    "strong": f"Confirmed profile skill '{matched_skill.name}' directly matches '{required_skill}'.",
-                    "partial": f"Confirmed profile skill '{matched_skill.name}' partially overlaps '{required_skill}'.",
-                    "adjacent": f"Confirmed profile skill '{matched_skill.name}' is an explicitly related skill to '{required_skill}'.",
+                    "matched": f"Confirmed profile skill '{matched_skill.name}' directly matches '{required_skill}'.",
+                    "partial": f"Confirmed profile skill '{matched_skill.name}' is related to or partially overlaps '{required_skill}'.",
                 }[classification]
             else:
                 classification = "missing"
@@ -342,7 +393,7 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
         if classification != "unknown":
             weighted_score += score_by_class[classification] * weight
             total_weight += weight
-        db.add(RequirementMatch(
+        match_record = RequirementMatch(
             user_id=user.id,
             assessment_id=assessment.id,
             requirement_id=requirement.id,
@@ -350,13 +401,72 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
             score=score_by_class[classification],
             matched_user_skill_id=matched.id if matched else None,
             rationale=rationale,
-        ))
+        )
+        db.add(match_record)
+        if required_skill and classification in {"missing", "partial"}:
+            priority = "high" if requirement.importance == "required" else "medium"
+            if classification == "missing":
+                db.add(CareerAction(
+                    user_id=user.id, assessment_id=assessment.id, requirement_match_id=match_record.id,
+                    action_type="learning", skill=required_skill,
+                    title=f"Learn {required_skill}",
+                    description=f"Study the core concepts of {required_skill}, complete a focused hands-on course, and record the concepts you can explain independently.",
+                    priority=priority,
+                ))
+                db.add(CareerAction(
+                    user_id=user.id, assessment_id=assessment.id, requirement_match_id=match_record.id,
+                    action_type="project", skill=required_skill,
+                    title=f"Build a project using {required_skill}",
+                    description=f"Create a practical project that demonstrates {required_skill}, document the design decisions, and add measurable outcomes to your career profile.",
+                    priority=priority,
+                ))
+            else:
+                db.add(CareerAction(
+                    user_id=user.id, assessment_id=assessment.id, requirement_match_id=match_record.id,
+                    action_type="practice", skill=required_skill,
+                    title=f"Strengthen your {required_skill} experience",
+                    description=f"Build on your related experience with an intermediate practical exercise in {required_skill}; document where it differs from your current evidence.",
+                    priority=priority,
+                ))
     assessment.known_requirement_count = known_count
     assessment.unknown_requirement_count = unknown_count
     assessment.overall_score = round((weighted_score / total_weight) * 100, 2) if total_weight else None
     db.commit()
     db.refresh(assessment)
     return _assessment_payload(db, assessment)
+
+
+@router.get("/assessments/{assessment_id}/actions")
+def list_career_actions(assessment_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    assessment = db.scalar(select(GapAssessment).where(GapAssessment.id == assessment_id, GapAssessment.user_id == user.id))
+    if not assessment:
+        raise HTTPException(status_code=404, detail="Assessment not found.")
+    actions = db.scalars(select(CareerAction).where(CareerAction.assessment_id == assessment.id, CareerAction.user_id == user.id).order_by(CareerAction.priority, CareerAction.created_at)).all()
+    return [{"id": str(x.id), "assessment_id": str(x.assessment_id), "requirement_match_id": str(x.requirement_match_id) if x.requirement_match_id else None, "action_type": x.action_type, "skill": x.skill, "title": x.title, "description": x.description, "priority": x.priority, "status": x.status, "created_at": x.created_at, "updated_at": x.updated_at} for x in actions]
+
+
+@router.patch("/actions/{action_id}")
+def update_career_action(action_id: UUID, payload: dict, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    action = db.scalar(select(CareerAction).where(CareerAction.id == action_id, CareerAction.user_id == user.id))
+    if not action:
+        raise HTTPException(status_code=404, detail="Career action not found.")
+    status = str(payload.get("status") or "").strip().lower()
+    if status not in {"not_started", "in_progress", "completed"}:
+        raise HTTPException(status_code=422, detail="Status must be not_started, in_progress, or completed.")
+    action.status = status
+    db.commit()
+    db.refresh(action)
+    return {"id": str(action.id), "status": action.status, "updated_at": action.updated_at}
+
+
+@router.get("/target-roles/{role_id}/assessments")
+def list_role_assessments(role_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    _owned_role(db, user, role_id)
+    rows = db.scalars(select(GapAssessment).where(GapAssessment.target_role_id == role_id, GapAssessment.user_id == user.id).order_by(GapAssessment.created_at.desc())).all()
+    return [{"id": str(row.id), "source_id": str(row.source_id), "overall_score": float(row.overall_score) if row.overall_score is not None else None, "known_requirement_count": row.known_requirement_count, "unknown_requirement_count": row.unknown_requirement_count, "created_at": row.created_at} for row in rows]
 
 
 @router.get("/assessments/{assessment_id}")
@@ -410,6 +520,7 @@ def list_role_sources(role_id: UUID, request: Request, include_archived: bool = 
             "file_size_bytes": source.file_size_bytes,
             "content_hash": source.content_hash,
             "is_active": source.is_active,
+            "requirements_confirmed_at": source.requirements_confirmed_at,
             "created_at": source.created_at,
         }
         for source in sources
@@ -458,7 +569,8 @@ async def upload_role_source(role_id: UUID, request: Request, file: UploadFile =
         "content_hash": source.content_hash,
         "requirement_count": len(requirements),
         "unknown_count": sum(1 for _, skill, _, _ in requirements if skill is None),
-        "requirements": [{"text": text_value, "skill": skill, "importance": importance} for text_value, skill, importance, _ in requirements],
+        "requirements": [{"id": str(row.id), "text": row.requirement_text, "skill": row.normalized_skill, "importance": row.importance} for row in db.scalars(select(RoleRequirement).where(RoleRequirement.source_id == source.id, RoleRequirement.user_id == user.id).order_by(RoleRequirement.source_position)).all()],
+        "requirements_confirmed_at": source.requirements_confirmed_at,
     }
 
 
