@@ -132,7 +132,7 @@ def deterministic_extract(text: str) -> dict[str, Any]:
         i = upper.index("PROFESSIONAL EXPERIENCE") + 1
         while i < len(lines) and upper[i] not in {"EDUCATION", "PROJECTS", "CERTIFICATIONS", "ACHIEVEMENTS"}:
             line = lines[i]
-            m = re.search(r"((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}\s*[–—-]\s*(?:Present|Current|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}))", line, re.I)
+            m = _RESUME_DATE_RANGE.search(line)
             if m:
                 prefix = line[:m.start()].strip(" -—–")
                 title, company = prefix, ""
@@ -141,7 +141,7 @@ def deterministic_extract(text: str) -> dict[str, Any]:
                 elif "-" in prefix: title, company = [p.strip() for p in prefix.split("-", 1)]
                 if "|" in company: company, location = [p.strip() for p in company.split("|", 1)]
                 else: location = None
-                start_date, end_date, is_current = _parse_date_range(m.group(1))
+                start_date, end_date, is_current = _parse_date_range(m.group(0))
                 i += 1; description = []
                 while i < len(lines) and upper[i] not in {"EDUCATION", "PROJECTS", "CERTIFICATIONS", "ACHIEVEMENTS"}:
                     if _RESUME_DATE_RANGE.search(lines[i]): break
@@ -369,7 +369,7 @@ def llm_extract(text: str) -> dict[str, Any]:
                     "The input may contain unusual headings, multiple columns, inconsistent formatting, "
                     "and repeated sections. Infer section meaning semantically, not by requiring fixed headings. "
                     "Extract every distinct employment, education, skill, project and certification record. "
-                    Associate each employer, title, date range and description carefully. "
+                    "Associate each employer, title, date range and description carefully. "
                     "Return dates as ISO 8601 YYYY-MM-DD. For month/year-only dates use the first day of that month; for year-only dates use January 1. "
                     "For Present or Current, set is_current=true and end_date=null. "
                     "Never invent facts, dates, proficiency levels, years of experience or achievements. "
@@ -577,6 +577,19 @@ def _upsert_source_fact(
         column = getattr(model_cls, field)
         query = query.where(column.is_(None) if value is None else column == value)
     record = db.scalar(query)
+    if record is None and model_cls is Experience and identity.get("start_date") is not None:
+        # Reconcile a date-less fact from the same resume after a parser improvement,
+        # rather than creating a second experience for the same employer and title.
+        record = db.scalar(select(Experience).where(
+            Experience.user_id == resume.user_id,
+            Experience.source_resume_id == resume.id,
+            Experience.is_superseded.is_(False),
+            Experience.company_name == identity.get("company_name"),
+            Experience.job_title == identity.get("job_title"),
+            Experience.start_date.is_(None),
+        ))
+        if record is not None and not record.is_user_managed and not record.is_user_confirmed:
+            record.start_date = identity["start_date"]
     if record is None:
         record = model_cls(user_id=resume.user_id, source_resume_id=resume.id, **identity, **values)
         db.add(record)
