@@ -26,6 +26,13 @@ type Item = {
 };
 type R1 = { confirmed: boolean; profile: Item | null; experiences: Item[]; education: Item[]; projects: Item[]; certifications: Item[]; skills: Item[]; evidence: Record<string, Evidence> };
 
+function formatCareerDate(value?: string | null): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
+}
+
 function EvidenceBadge({ id, evidence }: { id?: string | null; evidence: Record<string, Evidence> }) {
   if (!id || !evidence[id]) return <span style={{ fontSize: 12, opacity: .6 }}>No source linked</span>;
   return <span title={`Source resume: ${evidence[id].filename}`} style={{ fontSize: 12, padding: '3px 7px', borderRadius: 12, border: '1px solid #cfcac0' }}>Source: {evidence[id].filename}</span>;
@@ -93,9 +100,9 @@ export default function R1Page() {
         {message && <p style={{ marginBottom: 0 }}>{message}</p>}
       </section>
 
-      <section style={card}><h2>Experience</h2>{data.experiences.length ? data.experiences.map((x, i) => <article key={x.id ?? i} style={item}><h3 style={{ marginBottom: 5 }}>{x.job_title} · {x.company_name}</h3><p>{x.start_date || '?'} – {x.is_current ? 'Present' : (x.end_date || '?')}</p><p>{x.description}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No experience yet" description="Experience entries will appear here after resume extraction or manual profile updates." />}</section>
+      <section style={card}><h2>Experience</h2>{data.experiences.length ? data.experiences.map((x, i) => <article key={x.id ?? i} style={item}><h3 style={{ marginBottom: 5 }}>{x.job_title} · {x.company_name}</h3><p className="r1-experience-dates">{formatCareerDate(x.start_date) ?? "Start date not captured"} – {x.is_current ? "Present" : (formatCareerDate(x.end_date) ?? "End date not captured")}</p><p>{x.description}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No experience yet" description="Experience entries will appear here after resume extraction or manual profile updates." />}</section>
 
-      <section style={card}><h2>Education</h2>{data.education.length ? data.education.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.qualification || 'Education'}</h3><p>{x.institution}</p><p>{x.start_date || '?'} – {x.end_date || '?'}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No education yet" description="Education entries will appear here after resume extraction or manual profile updates." />}</section>
+      <section style={card}><h2>Education</h2>{data.education.length ? data.education.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.qualification || 'Education'}</h3><p>{x.institution}</p><p className="r1-experience-dates">{formatCareerDate(x.start_date) ?? "Start date not captured"} – {formatCareerDate(x.end_date) ?? "End date not captured"}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No education yet" description="Education entries will appear here after resume extraction or manual profile updates." />}</section>
 
       <section style={card}><h2>Skills <span style={{ fontSize: 14, fontWeight: 'normal' }}>({data.skills.length})</span></h2><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{data.skills.map((x, i) => <span key={x.id ?? i} title={x.evidence_notes || undefined} style={pill}>{x.name}{x.category ? ` · ${x.category}` : ''}</span>)}</div></section>
 
