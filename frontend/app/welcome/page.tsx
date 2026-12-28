@@ -64,7 +64,7 @@ export default function WelcomePage() {
   }, [jobs, loadData]);
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setSaved(false);
+    event.preventDefault(); setPageError(""); setSaving(true); setSaved(false);
     try {
       const result = await apiJson<{ confirmed?: boolean }>("/r1/career-profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile }) });
       setConfirmed(Boolean(result.confirmed));
