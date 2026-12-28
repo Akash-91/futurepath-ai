@@ -22,6 +22,7 @@ from .security import create_access_token, decode_access_token, hash_password, v
 from .storage import resume_storage
 from .document_ingestion import extract_document_text
 from .tasks import process_resume_job
+from .outbox import enqueue_processing_job
 from .architecture_routes import router as architecture_router
 from .learning_routes import router as learning_router
 
@@ -238,13 +239,13 @@ async def upload_resume(request: Request, file: UploadFile = File(...), db: Sess
     db.add(resume); db.flush()
     job = ProcessingJob(user_id=user.id, resume_id=resume.id, job_type="resume_extraction", status="queued")
     db.add(job)
+    enqueue_processing_job(db, job)
     try:
         resume_storage.save(storage_key, content)
         db.commit()
     except Exception:
         db.rollback(); resume_storage.delete(storage_key)
         raise HTTPException(status_code=500, detail="Could not store resume.")
-    process_resume_job.delay(str(job.id))
     return resume
 
 
@@ -339,8 +340,9 @@ def retry_job(job_id: UUID, request: Request, db: Session = Depends(get_db)):
     if not job: raise HTTPException(status_code=404, detail="Processing job not found.")
     if job.status not in {"failed", "cancelled"}: raise HTTPException(status_code=409, detail="Only failed or cancelled jobs can be retried.")
     job.status = "queued"; job.error_code = None; job.error_message = None; job.finished_at = None
+    job.started_at = None
+    enqueue_processing_job(db, job)
     db.commit(); db.refresh(job)
-    process_resume_job.delay(str(job.id))
     return job
 
 
