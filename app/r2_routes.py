@@ -1,9 +1,11 @@
 import hashlib
 import json
 import re
+from datetime import datetime, timezone
+from pathlib import Path
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,10 +13,12 @@ from .db import get_db
 from .models.career import CareerProfile, Skill, UserSkill, Experience, Education, Project, Certification
 from .models.r2 import GapAssessment, RequirementMatch, RoleRequirement, RoleSource, TargetRole
 from .models.core import User
+from .document_ingestion import extract_document_text
 from .r1_routes import current_user
 
 router = APIRouter(prefix="/r2", tags=["r2-target-role-intelligence"])
 MAX_SOURCE_CHARS = 20000
+MAX_SOURCE_FILE_BYTES = 10 * 1024 * 1024
 SCORING_VERSION = "r2-deterministic-v1"
 
 # Small, explicit starter taxonomy. It is deliberately transparent and versioned;
@@ -108,7 +112,7 @@ def _requirements(source_text: str):
 
 
 def _owned_role(db: Session, user: User, role_id: UUID) -> TargetRole:
-    role = db.scalar(select(TargetRole).where(TargetRole.id == role_id, TargetRole.user_id == user.id))
+    role = db.scalar(select(TargetRole).where(TargetRole.id == role_id, TargetRole.user_id == user.id, TargetRole.deleted_at.is_(None)))
     if not role:
         raise HTTPException(status_code=404, detail="Target role not found.")
     return role
@@ -169,10 +173,13 @@ def create_target_role(payload: dict, request: Request, db: Session = Depends(ge
 
 
 @router.get("/target-roles")
-def list_target_roles(request: Request, db: Session = Depends(get_db)):
+def list_target_roles(request: Request, include_deleted: bool = False, db: Session = Depends(get_db)):
     user = current_user(request, db)
-    roles = db.scalars(select(TargetRole).where(TargetRole.user_id == user.id).order_by(TargetRole.created_at.desc())).all()
-    return [{"id": str(x.id), "title": x.title, "seniority": x.seniority, "location": x.location, "work_mode": x.work_mode, "is_active": x.is_active} for x in roles]
+    query = select(TargetRole).where(TargetRole.user_id == user.id)
+    if not include_deleted:
+        query = query.where(TargetRole.deleted_at.is_(None))
+    roles = db.scalars(query.order_by(TargetRole.created_at.desc())).all()
+    return [{"id": str(x.id), "title": x.title, "seniority": x.seniority, "location": x.location, "work_mode": x.work_mode, "is_active": x.is_active, "deleted_at": x.deleted_at} for x in roles]
 
 
 @router.get("/target-roles/{role_id}")
@@ -238,7 +245,7 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
     profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user.id))
     if not profile or not profile.is_user_confirmed:
         raise HTTPException(status_code=409, detail="Confirm your R1 career profile before creating a gap assessment.")
-    source = db.scalar(select(RoleSource).where(RoleSource.target_role_id == role_id, RoleSource.user_id == user.id).order_by(RoleSource.created_at.desc()))
+    source = db.scalar(select(RoleSource).where(RoleSource.target_role_id == role_id, RoleSource.user_id == user.id, RoleSource.is_active.is_(True)).order_by(RoleSource.created_at.desc()))
     if not source:
         raise HTTPException(status_code=409, detail="Add a job description before creating an assessment.")
     requirements = db.scalars(select(RoleRequirement).where(RoleRequirement.source_id == source.id, RoleRequirement.user_id == user.id).order_by(RoleRequirement.source_position)).all()
@@ -359,3 +366,121 @@ def get_gap_assessment(assessment_id: UUID, request: Request, db: Session = Depe
     if not assessment:
         raise HTTPException(status_code=404, detail="Assessment not found.")
     return _assessment_payload(db, assessment)
+
+
+@router.delete("/target-roles/{role_id}", status_code=204)
+def delete_target_role(role_id: UUID, request: Request, db: Session = Depends(get_db)):
+    """Soft-delete a role so its source documents and assessment history remain intact."""
+    user = current_user(request, db)
+    role = _owned_role(db, user, role_id)
+    role.deleted_at = datetime.now(timezone.utc)
+    role.is_active = False
+    db.commit()
+    return None
+
+
+@router.post("/target-roles/{role_id}/restore")
+def restore_target_role(role_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    role = db.scalar(select(TargetRole).where(TargetRole.id == role_id, TargetRole.user_id == user.id, TargetRole.deleted_at.is_not(None)))
+    if not role:
+        raise HTTPException(status_code=404, detail="Deleted target role not found.")
+    role.deleted_at = None
+    role.is_active = True
+    db.commit()
+    db.refresh(role)
+    return {"id": str(role.id), "title": role.title, "seniority": role.seniority, "location": role.location, "work_mode": role.work_mode, "is_active": role.is_active}
+
+
+@router.get("/target-roles/{role_id}/sources")
+def list_role_sources(role_id: UUID, request: Request, include_archived: bool = False, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    _owned_role(db, user, role_id)
+    query = select(RoleSource).where(RoleSource.target_role_id == role_id, RoleSource.user_id == user.id)
+    if not include_archived:
+        query = query.where(RoleSource.is_active.is_(True))
+    sources = db.scalars(query.order_by(RoleSource.created_at.desc())).all()
+    return [
+        {
+            "id": str(source.id),
+            "source_label": source.source_label,
+            "source_url": source.source_url,
+            "original_filename": source.original_filename,
+            "content_type": source.content_type,
+            "file_size_bytes": source.file_size_bytes,
+            "content_hash": source.content_hash,
+            "is_active": source.is_active,
+            "created_at": source.created_at,
+        }
+        for source in sources
+    ]
+
+
+@router.post("/target-roles/{role_id}/sources/upload", status_code=201)
+async def upload_role_source(role_id: UUID, request: Request, file: UploadFile = File(...), source_label: str | None = Form(default=None), db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    _owned_role(db, user, role_id)
+    filename = Path(file.filename or "").name
+    suffix = Path(filename).suffix.lower()
+    if suffix not in {".pdf", ".docx"}:
+        raise HTTPException(status_code=415, detail="Only PDF and DOCX job descriptions are supported.")
+    content = await file.read(MAX_SOURCE_FILE_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=422, detail="The uploaded job description is empty.")
+    if len(content) > MAX_SOURCE_FILE_BYTES:
+        raise HTTPException(status_code=413, detail=f"Job description must be no larger than {MAX_SOURCE_FILE_BYTES // (1024 * 1024)} MB.")
+    try:
+        extracted_text = extract_document_text(content, filename, file.content_type)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Unable to extract job description text: {str(exc)[:240]}") from exc
+    if not extracted_text.strip():
+        raise HTTPException(status_code=422, detail="The uploaded document contains no extractable text.")
+    if len(extracted_text) > MAX_SOURCE_CHARS:
+        raise HTTPException(status_code=413, detail=f"Extracted job description must be no larger than {MAX_SOURCE_CHARS} characters.")
+    source = RoleSource(
+        user_id=user.id,
+        target_role_id=role_id,
+        source_label=(source_label.strip()[:200] if source_label and source_label.strip() else filename[:200]),
+        source_text=extracted_text,
+        content_hash=hashlib.sha256(extracted_text.encode("utf-8")).hexdigest(),
+        original_filename=filename[:255],
+        content_type=(file.content_type or "application/octet-stream")[:120],
+        file_size_bytes=len(content),
+    )
+    db.add(source)
+    db.flush()
+    requirements = _requirements(extracted_text)
+    for text_value, skill, importance, position in requirements:
+        db.add(RoleRequirement(user_id=user.id, source_id=source.id, requirement_text=text_value, normalized_skill=skill, importance=importance, source_position=position))
+    db.commit()
+    return {
+        "source_id": str(source.id),
+        "content_hash": source.content_hash,
+        "requirement_count": len(requirements),
+        "unknown_count": sum(1 for _, skill, _, _ in requirements if skill is None),
+        "requirements": [{"text": text_value, "skill": skill, "importance": importance} for text_value, skill, importance, _ in requirements],
+    }
+
+
+@router.delete("/target-roles/{role_id}/sources/{source_id}", status_code=204)
+def archive_role_source(role_id: UUID, source_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    _owned_role(db, user, role_id)
+    source = db.scalar(select(RoleSource).where(RoleSource.id == source_id, RoleSource.target_role_id == role_id, RoleSource.user_id == user.id))
+    if not source:
+        raise HTTPException(status_code=404, detail="Job description source not found.")
+    source.is_active = False
+    db.commit()
+    return None
+
+
+@router.post("/target-roles/{role_id}/sources/{source_id}/restore")
+def restore_role_source(role_id: UUID, source_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    _owned_role(db, user, role_id)
+    source = db.scalar(select(RoleSource).where(RoleSource.id == source_id, RoleSource.target_role_id == role_id, RoleSource.user_id == user.id))
+    if not source:
+        raise HTTPException(status_code=404, detail="Job description source not found.")
+    source.is_active = True
+    db.commit()
+    return {"id": str(source.id), "is_active": source.is_active}

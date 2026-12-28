@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from "react";
-import { apiJson } from "../lib/api";
+import { apiFetch, apiJson } from "../lib/api";
 import { EmptyState, LoadingState } from "../ui/PageStates";
 
-type TargetRole = { id: string; title: string; seniority?: string | null; location?: string | null; work_mode?: string | null };
+type TargetRole = { id: string; title: string; seniority?: string | null; location?: string | null; work_mode?: string | null; is_active?: boolean; deleted_at?: string | null }; 
+type RoleSource = { id: string; source_label: string | null; original_filename: string | null; content_type: string | null; file_size_bytes: number | null; content_hash: string; is_active: boolean; created_at: string };
 type Requirement = { text: string; skill: string | null; importance: string };
 type Match = { requirement: string; skill: string | null; importance: string; classification: string; score: number; rationale: string };
 type Assessment = { id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; scoring_version: string; matches: Match[] };
@@ -16,6 +17,12 @@ export default function TargetRolesPage() {
   const [seniority, setSeniority] = useState("Mid-level");
   const [sourceText, setSourceText] = useState("");
   const [sourceLabel, setSourceLabel] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [sources, setSources] = useState<RoleSource[]>([]);
+  const [showDeletedRoles, setShowDeletedRoles] = useState(false);
+  const [editingRoleId, setEditingRoleId] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editSeniority, setEditSeniority] = useState("");
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,10 +32,27 @@ export default function TargetRolesPage() {
 
   const loadRoles = useCallback(async () => {
     await apiJson("/auth/me");
-    const data = await apiJson<TargetRole[]>("/r2/target-roles");
+    const data = await apiJson<TargetRole[]>(`/r2/target-roles?include_deleted=${showDeletedRoles}`);
     setRoles(data);
-    if (data.length) setRoleId(current => current || data[0].id);
-  }, []);
+    setRoleId(current => data.some(role => role.id === current && !role.deleted_at) ? current : (data.find(role => !role.deleted_at)?.id ?? ""));
+  }, [showDeletedRoles]);
+
+  const loadSources = useCallback(async () => {
+    if (!roleId) { setSources([]); return; }
+    const data = await apiJson<RoleSource[]>(`/r2/target-roles/${roleId}/sources?include_archived=true`);
+    setSources(data);
+  }, [roleId]);
+
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      void loadSources().catch(e => {
+        if (active) setError(e instanceof Error ? e.message : "Unable to load job description sources.");
+      });
+    });
+    return () => { active = false; };
+  }, [loadSources]);
 
   useEffect(() => {
     let active = true;
@@ -70,8 +94,105 @@ export default function TargetRolesPage() {
         body: JSON.stringify({ source_text: sourceText, source_label: sourceLabel || "Pasted job description" }),
       });
       setRequirements(result.requirements ?? []);
+      await loadSources();
       setNotice(`Saved job description and extracted ${result.requirement_count} requirement records. Unknown requirements remain flagged for review.`);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to process job description."); }
+    finally { setBusy(false); }
+  }
+
+
+  async function uploadSource(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!roleId || !selectedFile) { setError("Select a PDF or DOCX job description first."); return; }
+    setBusy(true); setError(""); setNotice(""); setAssessment(null);
+    try {
+      const form = new FormData();
+      form.append("file", selectedFile);
+      if (sourceLabel.trim()) form.append("source_label", sourceLabel.trim());
+      const response = await apiFetch(`/r2/target-roles/${roleId}/sources/upload`, { method: "POST", body: form });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        const detail = result && typeof result === "object" && "detail" in result ? String(result.detail) : `Upload failed (${response.status}).`;
+        throw new Error(detail);
+      }
+      setRequirements(result.requirements ?? []);
+      setSelectedFile(null);
+      await loadSources();
+      setNotice(`Uploaded ${selectedFile.name} and extracted ${result.requirement_count} requirement records.`);
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to upload job description."); }
+    finally { setBusy(false); }
+  }
+
+  async function archiveSource(sourceId: string) {
+    if (!roleId) return;
+    setBusy(true); setError("");
+    try {
+      await apiFetch(`/r2/target-roles/${roleId}/sources/${sourceId}`, { method: "DELETE" });
+      await loadSources();
+      setNotice("Job description archived. Existing assessments are retained.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to archive job description."); }
+    finally { setBusy(false); }
+  }
+
+  async function restoreSource(sourceId: string) {
+    if (!roleId) return;
+    setBusy(true); setError("");
+    try {
+      await apiJson(`/r2/target-roles/${roleId}/sources/${sourceId}/restore`, { method: "POST" });
+      await loadSources();
+      setNotice("Job description restored.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to restore job description."); }
+    finally { setBusy(false); }
+  }
+
+
+  async function saveRoleEdit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingRoleId) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiJson(`/r2/target-roles/${editingRoleId}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: editTitle, seniority: editSeniority }),
+      });
+      setEditingRoleId("");
+      await loadRoles();
+      setNotice("Target role updated.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to update target role."); }
+    finally { setBusy(false); }
+  }
+
+  async function setRoleActive(role: TargetRole, active: boolean) {
+    setBusy(true); setError("");
+    try {
+      await apiJson(`/r2/target-roles/${role.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: active }),
+      });
+      await loadRoles();
+      setNotice(active ? "Target role restored." : "Target role archived.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to update target role."); }
+    finally { setBusy(false); }
+  }
+
+  async function deleteRole(role: TargetRole) {
+    if (!window.confirm(`Move "${role.title}" to deleted roles? Its assessments will be retained.`)) return;
+    setBusy(true); setError("");
+    try {
+      await apiFetch(`/r2/target-roles/${role.id}`, { method: "DELETE" });
+      await loadRoles();
+      setNotice("Target role moved to deleted roles. Assessment history was preserved.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to delete target role."); }
+    finally { setBusy(false); }
+  }
+
+  async function restoreRole(roleIdToRestore: string) {
+    setBusy(true); setError("");
+    try {
+      await apiJson(`/r2/target-roles/${roleIdToRestore}/restore`, { method: "POST" });
+      await loadRoles();
+      setNotice("Target role restored.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to restore target role."); }
     finally { setBusy(false); }
   }
 
@@ -106,11 +227,16 @@ export default function TargetRolesPage() {
         <section className="workspace-card">
           <p className="card-kicker">01 · TARGET ROLE</p>
           <h2 className="r2-card-title">Choose your direction</h2>
-          {roles.length > 0 ? <label className="r2-field">Existing target role
+          <label className="r2-field">Existing target role
             <select value={roleId} onChange={e => { setRoleId(e.target.value); setAssessment(null); setRequirements([]); }} className="r2-control">
-              {roles.map(role => <option key={role.id} value={role.id}>{role.title}</option>)}
+              <option value="">Select a target role</option>
+              {roles.filter(role => !role.deleted_at).map(role => <option key={role.id} value={role.id}>{role.title}{role.is_active ? "" : " · archived"}</option>)}
             </select>
-          </label> : <EmptyState title="No target roles yet" description="Create your first target role to start comparing job requirements with your confirmed career profile." />}
+          </label>
+          <label className="r2-field"><input type="checkbox" checked={showDeletedRoles} onChange={e => setShowDeletedRoles(e.target.checked)} /> Show deleted roles</label>
+          {roles.map(role => <div className="r2-source-row" key={role.id}><span>{role.title}{role.deleted_at ? " · deleted" : ""}</span><div>{role.deleted_at ? <button type="button" onClick={() => restoreRole(role.id)} disabled={busy}>Restore</button> : <><button type="button" onClick={() => { setEditingRoleId(role.id); setEditTitle(role.title); setEditSeniority(role.seniority ?? ""); }} disabled={busy}>Edit</button><button type="button" onClick={() => setRoleActive(role, !role.is_active)} disabled={busy}>{role.is_active ? "Archive" : "Restore"}</button><button type="button" onClick={() => deleteRole(role)} disabled={busy}>Delete</button></>}</div></div>)}
+          {editingRoleId && <form onSubmit={saveRoleEdit} className="r2-form"><label className="r2-field">Edit target role title<input className="r2-control" value={editTitle} onChange={e => setEditTitle(e.target.value)} maxLength={200} required /></label><label className="r2-field">Seniority<input className="r2-control" value={editSeniority} onChange={e => setEditSeniority(e.target.value)} maxLength={80} /></label><div><button className="save-button" type="submit" disabled={busy}>Save changes</button><button className="ghost-button" type="button" onClick={() => setEditingRoleId("")}>Cancel</button></div></form>}
+          {roles.length === 0 && <EmptyState title="No target roles yet" description="Create your first target role to start comparing job requirements with your confirmed career profile." />}
           <form onSubmit={createRole} className="r2-form">
             <label className="r2-field">New target role title
               <input className="r2-control" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Senior QA Automation Engineer" maxLength={200} required />
@@ -137,6 +263,15 @@ export default function TargetRolesPage() {
             </label>
             <button className="save-button" type="submit" disabled={busy || !roleId}>{busy ? "Extracting…" : "Extract requirements"} <span>→</span></button>
           </form>
+          <form onSubmit={uploadSource} className="r2-form">
+            <label className="r2-field">Or upload a job description (PDF / DOCX, max 10 MB)
+              <input className="r2-control" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => setSelectedFile(e.target.files?.[0] ?? null)} />
+            </label>
+            <button className="save-button" type="submit" disabled={busy || !roleId || !selectedFile}>{busy ? "Uploading…" : "Upload and extract"} <span>→</span></button>
+          </form>
+          <div className="r2-source-library"><h3>Saved job descriptions</h3>
+            {sources.length === 0 ? <p>No saved job descriptions for this role yet.</p> : sources.map(source => <div className="r2-source-row" key={source.id}><span><strong>{source.source_label || source.original_filename || "Job description"}</strong><small>{new Date(source.created_at).toLocaleString()} · {source.content_hash.slice(0, 10)}…</small></span><div>{source.is_active ? <button type="button" onClick={() => archiveSource(source.id)} disabled={busy}>Archive</button> : <button type="button" onClick={() => restoreSource(source.id)} disabled={busy}>Restore</button>}</div></div>)}
+          </div>
         </section>
       </div>
 
