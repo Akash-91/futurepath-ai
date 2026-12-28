@@ -16,6 +16,7 @@ from .models.career import (
     Project, Certification,
 )
 from .tasks import process_resume_job
+from .resume_processing import persist_extraction, _resolve_canonical_fact
 from .security import decode_access_token
 
 router = APIRouter(prefix="/r1", tags=["r1-career-profile"])
@@ -361,6 +362,39 @@ def review_career_fact_evidence(evidence_id: UUID, payload: dict, request: Reque
     note = payload.get("note")
     if note is not None and (not isinstance(note, str) or len(note) > 2000):
         raise HTTPException(status_code=422, detail="Review note must be a string of at most 2000 characters.")
+
+    # A confirmed profile is intentionally not overwritten during extraction.
+    # Import an individual fact only after the user explicitly accepts or corrects it.
+    if action in {"accepted", "corrected"} and not evidence.fact_entity_id:
+        source_resume = db.scalar(select(Resume).where(
+            Resume.id == evidence.resume_id,
+            Resume.user_id == user.id,
+        ))
+        if not source_resume:
+            raise HTTPException(status_code=404, detail="Source resume not found.")
+        collection_by_type = {
+            "experience": "experiences",
+            "education": "education",
+            "skill": "skills",
+            "project": "projects",
+            "certification": "certifications",
+        }
+        collection = collection_by_type.get(evidence.fact_type)
+        if not collection:
+            raise HTTPException(status_code=422, detail="Unsupported extracted fact type.")
+        try:
+            persist_extraction(db, source_resume, {collection: [evidence.extracted_fact]})
+            entity_type, entity = _resolve_canonical_fact(
+                db, source_resume, evidence.fact_type, evidence.extracted_fact
+            )
+        except (ValueError, TypeError) as exc:
+            db.rollback()
+            raise HTTPException(status_code=422, detail=f"Could not import extracted fact: {exc}") from exc
+        if not entity:
+            db.rollback()
+            raise HTTPException(status_code=422, detail="The extracted fact could not be normalized into a career profile record.")
+        evidence.fact_entity_type = entity_type
+        evidence.fact_entity_id = entity.id
 
     if action == "accepted" and evidence.fact_entity_id and evidence.fact_entity_type:
         accepted_models = {
