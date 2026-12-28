@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import date
+from datetime import date, datetime, timezone
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -9,8 +9,10 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .db import get_db
-from .models.core import Resume, User
+from .models.core import ProcessingJob, Resume, User
 from .r1_profile import confirm_profile, profile_snapshot, save_user_corrections
+from .models.career import CareerFactEvidence, ResumeExtraction
+from .tasks import process_resume_job
 from .security import decode_access_token
 
 router = APIRouter(prefix="/r1", tags=["r1-career-profile"])
@@ -75,6 +77,170 @@ def _refresh_embedding_state(db: Session, user_id: UUID, snapshot: dict) -> None
                           THEN career_profile_embeddings.status ELSE 'pending' END,
             updated_at = now()
     """), {"id": str(uuid4()), "user_id": str(user_id), "content_hash": content_hash})
+
+
+
+@router.get("/resumes/{resume_id}/extractions")
+def list_resume_extractions(resume_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    resume = db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id))
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found.")
+    runs = list(db.scalars(
+        select(ResumeExtraction)
+        .where(ResumeExtraction.resume_id == resume.id)
+        .order_by(ResumeExtraction.run_number.desc())
+    ).all())
+    result = []
+    for run in runs:
+        fact_count = db.scalar(
+            select(func.count(CareerFactEvidence.id)).where(
+                CareerFactEvidence.extraction_id == run.id
+            )
+        ) or 0
+        pending_count = db.scalar(
+            select(func.count(CareerFactEvidence.id)).where(
+                CareerFactEvidence.extraction_id == run.id,
+                CareerFactEvidence.review_status == "pending",
+            )
+        ) or 0
+        result.append({
+            "id": str(run.id),
+            "run_number": run.run_number,
+            "extractor_version": run.extractor_version,
+            "status": run.status,
+            "source_checksum": run.source_checksum,
+            "created_at": run.created_at,
+            "completed_at": run.completed_at,
+            "error_code": run.error_code,
+            "error_message": run.error_message,
+            "fact_count": fact_count,
+            "pending_review_count": pending_count,
+        })
+    return {"resume_id": str(resume.id), "runs": result}
+
+
+@router.get("/extractions/{extraction_id}")
+def get_extraction_detail(extraction_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    extraction = db.scalar(
+        select(ResumeExtraction)
+        .join(Resume, Resume.id == ResumeExtraction.resume_id)
+        .where(ResumeExtraction.id == extraction_id, Resume.user_id == user.id)
+    )
+    if not extraction:
+        raise HTTPException(status_code=404, detail="Extraction run not found.")
+    evidence_rows = list(db.scalars(
+        select(CareerFactEvidence)
+        .where(
+            CareerFactEvidence.extraction_id == extraction.id,
+            CareerFactEvidence.user_id == user.id,
+        )
+        .order_by(CareerFactEvidence.fact_type, CareerFactEvidence.fact_index)
+    ).all())
+    return {
+        "id": str(extraction.id),
+        "resume_id": str(extraction.resume_id),
+        "run_number": extraction.run_number,
+        "extractor_version": extraction.extractor_version,
+        "status": extraction.status,
+        "source_checksum": extraction.source_checksum,
+        "extracted_data": extraction.extracted_data,
+        "created_at": extraction.created_at,
+        "completed_at": extraction.completed_at,
+        "evidence": [{
+            "id": str(row.id),
+            "fact_type": row.fact_type,
+            "fact_index": row.fact_index,
+            "fact_key": row.fact_key,
+            "extracted_fact": row.extracted_fact,
+            "evidence_text": row.evidence_text,
+            "confidence": float(row.confidence) if row.confidence is not None else None,
+            "source_match_status": row.source_match_status,
+            "review_status": row.review_status,
+            "fact_entity_id": str(row.fact_entity_id) if row.fact_entity_id else None,
+        } for row in evidence_rows],
+    }
+
+
+@router.get("/resumes/{resume_id}/extractions/compare")
+def compare_resume_extractions(
+    resume_id: UUID,
+    request: Request,
+    from_run: UUID,
+    to_run: UUID,
+    db: Session = Depends(get_db),
+):
+    user = current_user(request, db)
+    resume = db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id))
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found.")
+    runs = list(db.scalars(
+        select(ResumeExtraction).where(
+            ResumeExtraction.resume_id == resume.id,
+            ResumeExtraction.id.in_([from_run, to_run]),
+        )
+    ).all())
+    by_id = {run.id: run for run in runs}
+    if from_run not in by_id or to_run not in by_id:
+        raise HTTPException(status_code=404, detail="Both extraction runs must belong to this resume.")
+    if from_run == to_run:
+        raise HTTPException(status_code=422, detail="Choose two different extraction runs.")
+
+    def facts_for(run_id):
+        rows = list(db.scalars(select(CareerFactEvidence).where(
+            CareerFactEvidence.extraction_id == run_id,
+            CareerFactEvidence.user_id == user.id,
+        )).all())
+        return {
+            (row.fact_type, row.fact_key, row.fact_index): row.extracted_fact
+            for row in rows
+        }
+
+    before = facts_for(from_run)
+    after = facts_for(to_run)
+    before_keys, after_keys = set(before), set(after)
+    return {
+        "resume_id": str(resume.id),
+        "from_run": {"id": str(from_run), "run_number": by_id[from_run].run_number},
+        "to_run": {"id": str(to_run), "run_number": by_id[to_run].run_number},
+        "added": [{"fact_type": key[0], "fact_key": key[1], "fact": after[key]} for key in sorted(after_keys - before_keys)],
+        "removed": [{"fact_type": key[0], "fact_key": key[1], "fact": before[key]} for key in sorted(before_keys - after_keys)],
+        "changed": [
+            {"fact_type": key[0], "fact_key": key[1], "before": before[key], "after": after[key]}
+            for key in sorted(before_keys & after_keys)
+            if before[key] != after[key]
+        ],
+    }
+
+
+@router.post("/resumes/{resume_id}/reprocess", status_code=202)
+def reprocess_resume(resume_id: UUID, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    resume = db.scalar(select(Resume).where(
+        Resume.id == resume_id,
+        Resume.user_id == user.id,
+        Resume.is_archived.is_(False),
+    ))
+    if not resume:
+        raise HTTPException(status_code=404, detail="Active resume not found.")
+    active_job = db.scalar(select(ProcessingJob).where(
+        ProcessingJob.resume_id == resume.id,
+        ProcessingJob.status.in_(["queued", "running"]),
+    ).order_by(ProcessingJob.created_at.desc()))
+    if active_job:
+        raise HTTPException(status_code=409, detail="This resume already has a queued or running processing job.")
+    job = ProcessingJob(
+        user_id=user.id,
+        resume_id=resume.id,
+        job_type="resume_reprocess",
+        status="queued",
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    process_resume_job.delay(str(job.id))
+    return {"job_id": str(job.id), "resume_id": str(resume.id), "status": job.status}
 
 
 @router.get("/career-profile")
