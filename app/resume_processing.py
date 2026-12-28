@@ -472,6 +472,14 @@ def create_extraction_run(
     data: dict[str, Any],
 ) -> ResumeExtraction:
     """Create an immutable extraction run and persist its fact-level evidence."""
+    # Serialize run-number allocation per resume. The API prevents ordinary
+    # duplicate submissions, but this row lock also protects concurrent workers
+    # and retry deliveries from allocating the same run number.
+    locked_resume = db.scalar(
+        select(Resume).where(Resume.id == resume.id).with_for_update()
+    )
+    if not locked_resume or locked_resume.user_id != resume.user_id:
+        raise ValueError("Resume disappeared while creating extraction history")
     latest_run = db.scalar(
         select(func.max(ResumeExtraction.run_number)).where(
             ResumeExtraction.resume_id == resume.id
