@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, func, Index
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
@@ -81,6 +81,7 @@ class RequirementMatch(Base):
     classification: Mapped[str] = mapped_column(String(20), nullable=False)
     score: Mapped[float] = mapped_column(Numeric(4, 3), nullable=False)
     matched_user_skill_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("user_skills.id", ondelete="SET NULL"))
+    matched_evidence_snapshot: Mapped[dict | None] = mapped_column(JSONB)
     rationale: Mapped[str] = mapped_column(Text, nullable=False)
 
 
