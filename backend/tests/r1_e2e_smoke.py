@@ -341,7 +341,7 @@ def main() -> None:
         secondary_role_id = secondary_role.json()["id"]
         secondary_source = client.post(
             f"/r2/target-roles/{secondary_role_id}/sources",
-            json={"source_text": "Requirements\\n- Java experience required"},
+            json={"source_text": "Requirements\n- Java experience required"},
         )
         assert secondary_source.status_code == 201, secondary_source.text
         cross_role_source_assessment = client.post(
@@ -386,7 +386,7 @@ def main() -> None:
             assert other_role.status_code == 201, other_role.text
             other_source = other.post(
                 f"/r2/target-roles/{other_role.json()['id']}/sources",
-                json={"source_text": "Requirements\\n- Rust experience required"},
+                json={"source_text": "Requirements\n- Rust experience required"},
             )
             assert other_source.status_code == 201, other_source.text
             non_owned_source_assessment = client.post(
