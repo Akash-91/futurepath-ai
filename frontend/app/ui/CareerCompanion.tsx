@@ -37,7 +37,6 @@ const poseAssets: Record<Pose, string> = {
   sleepy: "/companion/sleepy.webp",
 };
 
-const POSITION_KEY = "futurepath-companion-position-v1";
 
 export default function CareerCompanion() {
   const pathname = usePathname() || "/";
@@ -66,29 +65,16 @@ export default function CareerCompanion() {
     });
   }, []);
 
+  // Keep the companion in a predictable home position after navigation and reload.
+  // The learning library gets a separate hero position; other workspace pages anchor it
+  // inside the left navigation rail.
   useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      try {
-        const saved = window.localStorage.getItem(POSITION_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved) as Position;
-          if (Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
-            setPosition({
-              x: Math.max(8, Math.min(parsed.x, window.innerWidth - 70)),
-              y: Math.max(8, Math.min(parsed.y, window.innerHeight - 100)),
-            });
-            return;
-          }
-        }
-      } catch {
-        window.localStorage.removeItem(POSITION_KEY);
-      }
-      setPosition({ x: Math.max(8, window.innerWidth - 170), y: Math.max(8, window.innerHeight - 225) });
-    });
-    return () => { active = false; };
-  }, []);
+    const isLibrary = pathname.startsWith("/architecture/mastery");
+    const x = isLibrary ? Math.max(18, window.innerWidth - 190) : 38;
+    const y = isLibrary ? 86 : Math.max(90, window.innerHeight - 250);
+    setPosition({ x, y });
+    setOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!position) return;
@@ -125,7 +111,6 @@ export default function CareerCompanion() {
   const handlePointerUp = () => {
     if (dragged.current && position) {
       suppressClick.current = true;
-      window.localStorage.setItem(POSITION_KEY, JSON.stringify(position));
     }
     dragStart.current = null;
     setIsDragging(false);
@@ -154,7 +139,7 @@ export default function CareerCompanion() {
 
   return (
     <aside
-      className={"career-companion fp-companion" + (open ? " is-open" : "") + (resting ? " is-resting" : "")}
+      className={"career-companion fp-companion" + (pathname.startsWith("/architecture/mastery") ? " fp-companion-library" : " fp-companion-sidebar") + (open ? " is-open" : "") + (resting ? " is-resting" : "")}
       style={style}
       aria-label="FuturePath career companion"
     >
