@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import "./mastery.css";
 import StudyLesson from "./study-lesson";
@@ -89,7 +89,6 @@ function TechnicalMasteryContent() {
   const [trackId,setTrackId]=useState(searchParams.get("track") ?? "postgres");
   const [chapterId,setChapterId]=useState(searchParams.get("chapter") ?? "storage");
   const [lessonId,setLessonId]=useState(searchParams.get("lesson") ?? "mvcc");
-  useEffect(()=>{const requestedTrack=searchParams.get("track");const requestedChapter=searchParams.get("chapter");const requestedLesson=searchParams.get("lesson");if(requestedTrack){const t=tracks.find(x=>x.id===requestedTrack);if(t){setTrackId(t.id);const c=t.chapters.find(x=>x.id===requestedChapter)??t.chapters[0];setChapterId(c.id);const l=c.lessons.find(x=>x.id===requestedLesson)??c.lessons[0];setLessonId(l.id);}}},[searchParams]);
   const [query,setQuery]=useState("");
   const [expanded,setExpanded]=useState<string[]>(["postgres","storage"]);
   const [liveQuestion,setLiveQuestion]=useState("Verify the current production guidance and latest stable documentation for PostgreSQL connection pooling and PgBouncer transaction pooling. Compare with our pinned versions and identify migration risks.");
