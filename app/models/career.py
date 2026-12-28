@@ -152,7 +152,7 @@ class CareerFactEvidence(Base):
         UniqueConstraint("extraction_id", "fact_type", "fact_index", name="uq_career_fact_evidence_run_fact"),
         CheckConstraint("fact_type IN ('experience','education','skill','project','certification')", name="ck_career_fact_evidence_type"),
         CheckConstraint("source_match_status IN ('missing','not_checked','source_match','no_source_match')", name="ck_career_fact_evidence_source_status"),
-        CheckConstraint("review_status IN ('pending','accepted','rejected','merged')", name="ck_career_fact_evidence_review_status"),
+        CheckConstraint("review_status IN ('pending','accepted','rejected','merged','corrected')", name="ck_career_fact_evidence_review_status"),
         CheckConstraint("confidence IS NULL OR confidence BETWEEN 0 AND 1", name="ck_career_fact_evidence_confidence"),
         Index("ix_career_fact_evidence_user_review", "user_id", "review_status", "created_at"),
         Index("ix_career_fact_evidence_entity", "fact_type", "fact_entity_id"),
@@ -164,8 +164,12 @@ class CareerFactEvidence(Base):
     fact_type: Mapped[str] = mapped_column(String(30), nullable=False)
     fact_index: Mapped[int] = mapped_column(Integer, nullable=False)
     fact_key: Mapped[str] = mapped_column(String(500), nullable=False)
+    fact_entity_type: Mapped[str | None] = mapped_column(String(30))
     fact_entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     extracted_fact: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    corrected_fact: Mapped[dict | None] = mapped_column(JSONB)
+    review_note: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
     evidence_text: Mapped[str | None] = mapped_column(Text)
     confidence: Mapped[float | None] = mapped_column(Numeric(5, 4))
     source_match_status: Mapped[str] = mapped_column(String(20), nullable=False)
