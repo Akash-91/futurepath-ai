@@ -70,8 +70,9 @@ export default function CareerCompanion() {
   // inside the left navigation rail.
   useEffect(() => {
     const isLibrary = pathname.startsWith("/architecture/mastery");
-    const x = isLibrary ? Math.max(18, window.innerWidth - 190) : 38;
-    const y = isLibrary ? 86 : Math.max(90, window.innerHeight - 250);
+    const isArchitectureExplorer = pathname === "/architecture";
+    const x = isLibrary ? Math.max(18, window.innerWidth - 190) : isArchitectureExplorer ? 24 : 38;
+    const y = isLibrary ? 86 : isArchitectureExplorer ? 12 : Math.max(90, window.innerHeight - 250);
     setPosition({ x, y });
     setOpen(false);
   }, [pathname]);
@@ -139,7 +140,7 @@ export default function CareerCompanion() {
 
   return (
     <aside
-      className={"career-companion fp-companion" + (pathname.startsWith("/architecture/mastery") ? " fp-companion-library" : " fp-companion-sidebar") + (open ? " is-open" : "") + (resting ? " is-resting" : "")}
+      className={"career-companion fp-companion" + (pathname.startsWith("/architecture/mastery") ? " fp-companion-library" : pathname === "/architecture" ? " fp-companion-architecture" : " fp-companion-sidebar") + (open ? " is-open" : "") + (resting ? " is-resting" : "")}
       style={style}
       aria-label="FuturePath career companion"
     >
