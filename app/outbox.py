@@ -22,6 +22,7 @@ def enqueue_processing_job(db: Session, job: ProcessingJob) -> OutboxEvent:
         event_key=event_key,
         payload={"job_id": str(job.id), "generation": generation},
         status="pending",
+        available_at=job.available_at,
     )
     db.add(event)
     db.flush()
