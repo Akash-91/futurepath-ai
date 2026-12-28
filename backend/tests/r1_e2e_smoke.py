@@ -272,6 +272,12 @@ def main() -> None:
         assert first_resume != second_resume
 
 
+        # Cross-resume conflict discovery is user-scoped and available even when
+        # there are currently no conflicting records.
+        conflicts_response = client.get("/r1/career-profile/conflicts")
+        assert conflicts_response.status_code == 200, conflicts_response.text
+        assert "conflicts" in conflicts_response.json()
+
         # Immutable extraction history, evidence persistence, comparison and reprocessing.
         history_before = client.get(f"/r1/resumes/{first_resume}/extractions")
         assert history_before.status_code == 200, history_before.text
@@ -353,6 +359,7 @@ def main() -> None:
                 "evidence_review_rejection": "passed",
                 "reprocessing": "passed",
                 "run_comparison": "passed",
+                "multi_resume_conflict_discovery": "passed",
             },
         )
 
