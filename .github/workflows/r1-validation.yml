@@ -29,7 +29,6 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://futurepath:futurepath_ci_password@localhost:5432/futurepath
       R1_INTEGRATION_DATABASE_URL: postgresql+psycopg://futurepath:futurepath_ci_password@localhost:5432/futurepath
-      RESUME_STORAGE_PATH: ${{ runner.temp }}/futurepath-resumes
       PYTHONPATH: .
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +40,8 @@ jobs:
       - name: Apply all PostgreSQL migrations
         run: alembic -c backend/alembic.ini upgrade head
       - name: Run R1 PostgreSQL reliability integration tests
+        env:
+          RESUME_STORAGE_PATH: ${{ runner.temp }}/futurepath-resumes
         run: python -m pytest -q backend/tests/test_r1_postgres_reliability.py
 
   r1:
