@@ -149,6 +149,7 @@ def _assessment_payload(db: Session, assessment: GapAssessment):
                 "score": float(match.score),
                 "rationale": match.rationale,
                 "matched_user_skill_id": str(match.matched_user_skill_id) if match.matched_user_skill_id else None,
+                "evidence_snapshot": match.matched_evidence_snapshot,
             }
             for match, req in rows
         ],
@@ -397,6 +398,7 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
     for requirement in requirements:
         required_skill = requirement.normalized_skill
         matched = None
+        matched_skill_record = None
         classification = "unknown"
         rationale = "The requirement could not be mapped to the starter skill taxonomy; it remains visible for review."
         if required_skill:
@@ -415,10 +417,10 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
                     if overlap >= 0.5:
                         best = (user_skill, user_skill_record, "partial")
             if best:
-                matched, matched_skill, classification = best
+                matched, matched_skill_record, classification = best
                 rationale = {
-                    "matched": f"Confirmed profile skill '{matched_skill.name}' directly matches '{required_skill}'.",
-                    "partial": f"Confirmed profile skill '{matched_skill.name}' is related to or partially overlaps '{required_skill}'.",
+                    "matched": f"Confirmed profile skill '{matched_skill_record.name}' directly matches '{required_skill}'.",
+                    "partial": f"Confirmed profile skill '{matched_skill_record.name}' is related to or partially overlaps '{required_skill}'.",
                 }[classification]
             else:
                 classification = "missing"
@@ -429,6 +431,18 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
         if classification != "unknown":
             weighted_score += score_by_class[classification] * weight
             total_weight += weight
+        matched_evidence_snapshot = None
+        if matched and matched_skill_record:
+            matched_evidence_snapshot = {
+                "user_skill_id": str(matched.id),
+                "skill_name": matched_skill_record.name,
+                "skill_category": matched_skill_record.category,
+                "proficiency_level": matched.proficiency_level,
+                "years_experience": float(matched.years_experience) if matched.years_experience is not None else None,
+                "last_used_date": matched.last_used_date.isoformat() if matched.last_used_date else None,
+                "evidence_notes": matched.evidence_notes,
+                "source_resume_id": str(matched.source_resume_id) if matched.source_resume_id else None,
+            }
         match_record = RequirementMatch(
             user_id=user.id,
             assessment_id=assessment.id,
@@ -439,6 +453,7 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
             classification=classification,
             score=score_by_class[classification],
             matched_user_skill_id=matched.id if matched else None,
+            matched_evidence_snapshot=matched_evidence_snapshot,
             rationale=rationale,
         )
         db.add(match_record)
