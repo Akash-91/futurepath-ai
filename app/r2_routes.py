@@ -302,13 +302,16 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
     # A user may keep several job-description versions for one target role.
     # Assess the exact source currently under review instead of silently choosing
     # whichever source happens to have the newest timestamp.
-    requested_source_id = (payload or {}).get("source_id")
+    source_id_supplied = isinstance(payload, dict) and "source_id" in payload
+    requested_source_id = payload.get("source_id") if source_id_supplied else None
     source_query = select(RoleSource).where(
         RoleSource.target_role_id == role_id,
         RoleSource.user_id == user.id,
         RoleSource.is_active.is_(True),
     )
-    if requested_source_id:
+    if source_id_supplied:
+        if not requested_source_id:
+            raise HTTPException(status_code=422, detail="source_id is required when the field is supplied.")
         try:
             requested_source_uuid = UUID(str(requested_source_id))
         except (TypeError, ValueError):
@@ -320,7 +323,7 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
         source_query = source_query.order_by(RoleSource.created_at.desc())
     source = db.scalar(source_query)
     if not source:
-        if requested_source_id:
+        if source_id_supplied:
             raise HTTPException(status_code=404, detail="Active job description source not found for this target role.")
         raise HTTPException(status_code=409, detail="Add a job description before creating an assessment.")
     if not source.requirements_confirmed_at:
