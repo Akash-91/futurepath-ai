@@ -1,6 +1,6 @@
 # Behind the Scenes — Engineering Academy and Interview Readiness
 
-**Branch:** feature/architecture-explorer  
+**Current development branch:** feature/development-phase-1-2  
 **Purpose:** Make BTS a source-backed explanation of FuturePath engineering decisions and a serious technical learning resource.  
 **Status:** Initial content routes added; runtime/build verification pending.
 
@@ -369,9 +369,9 @@ The `processing_jobs` row is the current operational record: status, attempts, m
 
 ## 10. R2 consumption contract
 
-R2 reads the user-scoped R1 career snapshot and requires the profile to be confirmed before creating an assessment. It stores job-description/source text and SHA-256 content hash, extracted requirements and importance/position, and an assessment with source/profile snapshot hashes and scoring version. Requirement matches are explainable classifications (strong, partial, adjacent, missing or unknown).
+R2 reads the user-scoped R1 career snapshot and requires both the career profile and job-description requirements to be explicitly confirmed before assessment. Users can review extracted requirement text, skill mapping and importance. Assessment records retain source/profile snapshot hashes and a scoring-rule version. User-facing classifications are matched, partial, missing and unknown.
 
-The current R2 baseline is deterministic and evidence-oriented. It is not an LLM-based career judge or a production RAG/agent pipeline. The confirmation boundary is intentional: R2 should compare role requirements against user-reviewed career information rather than unreviewed model guesses.
+R2 now generates persisted learning/project actions for missing and partial requirements. Users can track action status and revisit immutable assessment history. The current implementation is deterministic and evidence-oriented; it is not an LLM-based career judge or a production RAG/agent pipeline.
 
 ## 11. Source ownership map
 
@@ -384,10 +384,61 @@ The current R2 baseline is deterministic and evidence-oriented. It is not an LLM
 - SQLAlchemy schema: `app/models/core.py`, `app/models/career.py`, `app/models/r2.py`.
 - Runtime settings: `app/config.py`.
 - R1 profile presentation: `frontend/app/r1/page.tsx`, `frontend/app/welcome/page.tsx`.
-- R2 comparison: `app/r2_routes.py`, `app/r2_profile.py`.
+- R2 target roles, source lifecycle, requirement review, gap assessment and action plan: `app/r2_routes.py`, `app/models/r2.py`, `frontend/app/target-roles/page.tsx`.
 
 ## 12. Verification evidence and remaining work
 
 Source files and migration definitions were inspected on the requested branch. The repository contains `backend/tests/r1_e2e_smoke.py`, `backend/tests/test_education_recovery.py` and `backend/tests/test_r1_profile_helpers.py`; test presence is not proof of execution. This documentation/UI update did not run pytest, Docker, migrations, browser acceptance or iPad tests.
 
 Recommended next steps: add real PostgreSQL integration tests for constraints/transactions; Redis/Celery delivery and duplicate-task tests; persist stage-level events; classify provider quota/timeout/invalid-output errors; make upload UI accept DOCX consistently; add a preview experience; add per-fact provenance and conflict-aware multi-resume review; add durable object storage and file cleanup reconciliation; and measure OCR quality.
+
+
+## 13. R2 — Career Intelligence MVP implementation update (28 December 2026)
+
+### End-to-end data flow
+
+```text
+Authenticated user
+    ↓
+TargetRole
+    ↓
+RoleSource (pasted text or PDF/DOCX; SHA-256 content hash)
+    ↓
+Deterministic requirement extraction
+    ↓
+User review/correction of requirement text, skill mapping and importance
+    ↓
+Explicit source-level requirement confirmation
+    ↓
+Confirmed R1 profile + confirmed requirements
+    ↓
+GapAssessment + RequirementMatch rows
+    ↓
+CareerAction rows (learning / project / practice)
+    ↓
+User tracks not_started → in_progress → completed
+    ↓
+Immutable assessment history
+```
+
+### Important implementation decisions
+
+- Requirement confirmation is stored on the source as `requirements_confirmed_at`; assessment creation returns HTTP 409 until confirmation exists.
+- R1 remains the source of truth for candidate skills. R2 does not modify the confirmed R1 profile.
+- Unknown requirements are not scored as missing. Users can map or leave them unknown during review.
+- User-facing classes are matched, partial, missing and unknown. The weighted score excludes unknown requirements and is not a hiring probability.
+- Career actions are generated deterministically from the assessment. Missing skills produce learning and project actions; partial skills produce strengthening actions. Priority follows required/preferred importance.
+- Action progress is persisted separately from the immutable assessment snapshot.
+
+### Source ownership
+
+- R2 API and matching: `app/r2_routes.py`.
+- R2 persistence: `app/models/r2.py`.
+- Migration: `backend/alembic/versions/0014_r2_career_actions.py`.
+- Workspace: `frontend/app/target-roles/page.tsx`.
+- API/end-to-end acceptance: `backend/tests/r1_e2e_smoke.py`.
+- Browser workflow: `backend/tests/ui_smoke.cjs`.
+
+### Validation boundary
+
+The branch has implementation and test updates, but this batch has not yet been executed in Docker or GitHub Actions. The earlier CI run passed lint/build, backend unit tests, fresh PostgreSQL migrations and PostgreSQL reliability tests, then failed at an outdated browser navigation selector. That selector is corrected; the updated R2 E2E and browser tests still need a successful run. Do not treat test definitions as test results.
