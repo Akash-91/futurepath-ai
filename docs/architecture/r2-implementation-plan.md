@@ -78,11 +78,13 @@ The exact numeric weights must be defined in code constants and tests before bei
 - `GET /r2/assessments/{assessment_id}` and `GET /r2/assessments/{assessment_id}/actions` — retrieve assessment and generated actions.
 - `PATCH /r2/actions/{action_id}` — update learning/project action progress.
 
+Migration `0016_r2_match_evidence_snapshots` adds a nullable JSONB evidence snapshot to RequirementMatch and backfills existing matches where the referenced R1 UserSkill still exists.
+
 All endpoints require authentication. Return 404 for resources outside the caller's ownership scope to avoid disclosing their existence.
 
 ## 7. Data and versioning
 
-Persist the R1 profile snapshot hash, raw role-source content hash, reviewed-requirements snapshot hash, extraction/taxonomy version and scoring-rule version on each assessment. Snapshot requirement text, normalized skill and importance on each RequirementMatch so later source corrections cannot rewrite historical assessments. An assessment is historical evidence; a later profile or job-description edit creates a new assessment rather than rewriting old results.
+Persist the R1 profile snapshot hash, raw role-source content hash, reviewed-requirements snapshot hash and scoring-rule version on each assessment. Snapshot requirement text, normalized skill and importance on each RequirementMatch so later source corrections cannot rewrite historical assessments. Also snapshot the exact matched R1 skill evidence (skill name/category, proficiency, years, last-used date, evidence notes and source-resume reference) so later profile edits or deletion cannot erase the evidence shown by an old assessment. An assessment is historical evidence; a later profile or job-description edit creates a new assessment rather than rewriting old results.
 
 Use PostgreSQL relational tables and existing Alembic workflow. Do not add pgvector solely because it appears in the roadmap. Decide on semantic retrieval only after an actual role-to-skill matching evaluation set demonstrates that exact/alias matching is insufficient.
 
@@ -96,7 +98,7 @@ Use PostgreSQL relational tables and existing Alembic workflow. Do not add pgvec
 - Users can edit extracted requirement text, skill mapping and required/preferred importance.
 - Assessments are blocked until the source requirements are explicitly confirmed.
 - Matched/partial/missing/unknown behavior has unit and integration tests.
-- Explanations identify the exact requirement and confirmed R1 evidence used.
+- Explanations identify the exact requirement and confirmed R1 evidence used, and historical evidence remains readable after the live R1 skill is edited or deleted.
 - Unknown requirements remain visible and can be manually mapped before confirmation.
 - Missing and partial gaps generate persisted learning/project actions with priority and progress states.
 - Assessment history is visible and immutable; action progress is persisted.
