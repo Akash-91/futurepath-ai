@@ -74,7 +74,7 @@ def save_user_corrections(db: Session, user_id: UUID, payload: dict[str, Any]) -
         if key not in payload:
             continue
         rows = payload.get(key) or []
-        existing = {str(x.id): x for x in db.scalars(select(model_cls).where(model_cls.user_id == user_id)).all()}
+        existing = {str(x.id): x for x in db.scalars(select(model_cls).where(model_cls.user_id == user_id, model_cls.is_superseded.is_(False))).all()}
         retained = set()
         for item in rows:
             if not isinstance(item, dict):
