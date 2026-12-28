@@ -2,7 +2,7 @@
 
 **Release:** R2 — Career Intelligence MVP  
 **Branch:** `feature/development-phase-1-2`  
-**Status:** Implementation updated; migration, API, browser and local Docker validation pending.  
+**Status:** R2 implementation updated; latest migration, API, browser and local Docker validation pending.  
 **Scope authority:** `docs/PRODUCT_ROADMAP_AND_EXECUTION_AGREEMENT.md`
 
 ## Delivered implementation surface
@@ -20,6 +20,7 @@
 - Extracted requirements have stable IDs and retain source linkage and importance.
 - Users can load saved requirements, edit requirement wording, correct the normalized skill, and set required/preferred importance.
 - Assessment is blocked until the user explicitly confirms the reviewed requirements.
+- The frontend passes the exact active source ID being reviewed; the API validates that it belongs to the selected role and current user and is active. It no longer silently assesses a different, newer posting when several sources exist.
 - The confirmed timestamp is persisted on the source record.
 
 ### Evidence-backed gap assessment
