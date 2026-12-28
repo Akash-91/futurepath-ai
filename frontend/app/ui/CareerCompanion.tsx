@@ -164,7 +164,7 @@ export default function CareerCompanion() {
           <button className="career-companion-close" onClick={() => setOpen(false)} aria-label="Dismiss companion">×</button>
           <strong>{context.title}</strong>
           <p>{context.message}</p>
-          <div className="fp-companion-actions">{context.actions.map(action => <Link key={action} href={actionLinks[action] ?? "/welcome"}>{action}<span>↗</span></a>)}</div>
+          <div className="fp-companion-actions">{context.actions.map(action => <Link key={action} href={actionLinks[action] ?? "/welcome"}>{action}<span>↗</span></Link>)}</div>
           <small>Visual companion · AI conversation is a separate planned workstream</small>
         </div>
       ) : null}
