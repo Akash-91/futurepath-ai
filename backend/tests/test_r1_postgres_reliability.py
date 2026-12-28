@@ -15,7 +15,7 @@ from sqlalchemy import create_engine
 
 from app.education_persistence import ensure_education_persisted
 from app.job_claims import claim_processing_job
-from app.models.career import Education
+from app.models.career import Education, ResumeExtraction
 from app.models.core import OutboxEvent, ProcessingJob, Resume, User
 from app.outbox import enqueue_processing_job
 
@@ -138,7 +138,21 @@ def test_duplicate_worker_delivery_processes_job_once(postgres, monkeypatch):
 
     factory, ids = postgres
     monkeypatch.setattr(tasks, "SessionLocal", factory)
-    monkeypatch.setattr(tasks, "process_resume", lambda db, job: None)
+    def fake_process_resume(db, job):
+        resume = db.get(Resume, job.resume_id)
+        db.add(
+            ResumeExtraction(
+                resume_id=resume.id,
+                run_number=1,
+                extractor_version="r1-test",
+                status="succeeded",
+                extracted_data={"skills": [{"name": "PostgreSQL"}]},
+                source_checksum=resume.checksum_sha256,
+                completed_at=datetime.now(timezone.utc),
+            )
+        )
+
+    monkeypatch.setattr(tasks, "process_resume", fake_process_resume)
 
     first = tasks.process_resume_job.run(str(ids["job_id"]))
     duplicate = tasks.process_resume_job.run(str(ids["job_id"]))
@@ -152,6 +166,11 @@ def test_duplicate_worker_delivery_processes_job_once(postgres, monkeypatch):
         assert job.attempt_count == 1
         assert job.claim_token is None
         assert job.lease_expires_at is None
+        assert verify.scalar(
+            select(func.count()).select_from(ResumeExtraction).where(
+                ResumeExtraction.resume_id == ids["resume_id"]
+            )
+        ) == 1
     finally:
         verify.close()
 
@@ -222,3 +241,71 @@ def test_education_postcondition_does_not_delete_user_managed_facts(postgres):
         assert persisted.is_user_confirmed is True
     finally:
         db.close()
+
+
+
+def test_outbox_publish_failure_remains_pending_with_backoff(postgres, monkeypatch):
+    from app import tasks
+
+    factory, ids = postgres
+    db = factory()
+    try:
+        job = db.get(ProcessingJob, ids["job_id"])
+        event = enqueue_processing_job(db, job)
+        db.commit()
+        event_id = event.id
+    finally:
+        db.close()
+
+    monkeypatch.setattr(tasks, "SessionLocal", factory)
+
+    def fail_publish(*args, **kwargs):
+        raise ConnectionError("simulated Redis outage")
+
+    monkeypatch.setattr(tasks.process_resume_job, "apply_async", fail_publish)
+    result = tasks.dispatch_outbox.run()
+
+    verify = factory()
+    try:
+        event = verify.get(OutboxEvent, event_id)
+        assert result["dispatched"] == 0
+        assert event.status == "pending"
+        assert event.attempts == 1
+        assert "simulated Redis outage" in event.last_error
+        assert event.available_at > datetime.now(timezone.utc)
+    finally:
+        verify.close()
+
+
+def test_outbox_publish_success_marks_event_dispatched(postgres, monkeypatch):
+    from app import tasks
+
+    factory, ids = postgres
+    db = factory()
+    try:
+        job = db.get(ProcessingJob, ids["job_id"])
+        event = enqueue_processing_job(db, job)
+        db.commit()
+        event_id = event.id
+    finally:
+        db.close()
+
+    published = []
+    monkeypatch.setattr(tasks, "SessionLocal", factory)
+    monkeypatch.setattr(
+        tasks.process_resume_job,
+        "apply_async",
+        lambda *args, **kwargs: published.append((args, kwargs)),
+    )
+    result = tasks.dispatch_outbox.run()
+
+    verify = factory()
+    try:
+        event = verify.get(OutboxEvent, event_id)
+        assert result["dispatched"] == 1
+        assert len(published) == 1
+        assert event.status == "dispatched"
+        assert event.attempts == 1
+        assert event.dispatched_at is not None
+    finally:
+        verify.close()
