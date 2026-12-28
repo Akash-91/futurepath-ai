@@ -1,4 +1,5 @@
 from datetime import datetime, timezone, timedelta
+from uuid import uuid4
 
 from sqlalchemy import select, or_
 
@@ -6,6 +7,7 @@ from .celery_app import celery_app
 from .db.session import SessionLocal
 from .education_persistence import ensure_education_persisted
 from .education_recovery import recover_education_from_text
+from .job_claims import claim_processing_job
 from .models.core import OutboxEvent, ProcessingJob, Resume
 from .outbox import enqueue_processing_job
 from .models.career import CareerProfile, Certification, Education, Experience, Project, ResumeExtraction, UserSkill
@@ -14,21 +16,29 @@ from .document_ingestion import extract_document_text
 from .storage import resume_storage
 
 
-@celery_app.task(bind=True, name="app.tasks.process_resume_job")
-def process_resume_job(self, job_id: str):
+@celery_app.task(name="app.tasks.process_resume_job")
+def process_resume_job(job_id: str):
+    """Process a job with an atomic claim and a database-fenced execution lease."""
     db = SessionLocal()
+    claim_token = uuid4()
     try:
-        job = db.scalar(select(ProcessingJob).where(ProcessingJob.id == job_id).with_for_update())
-        if not job or job.status in {"succeeded", "cancelled", "running"}:
-            return
-        job.status = "running"
-        job.attempt_count += 1
-        job.started_at = datetime.now(timezone.utc)
+        if not claim_processing_job(db, job_id, claim_token):
+            db.rollback()
+            return {"status": "not_claimed", "job_id": str(job_id)}
         db.commit()
+
+        # Keep this row lock for the complete extraction transaction. A recovery
+        # scan cannot re-queue a worker that is still making progress.
+        job = db.scalar(
+            select(ProcessingJob)
+            .where(ProcessingJob.id == job_id, ProcessingJob.claim_token == claim_token)
+            .with_for_update()
+        )
+        if not job:
+            db.rollback()
+            return {"status": "lease_lost", "job_id": str(job_id)}
+
         try:
-            # A confirmed profile is user-owned. New resume submissions still
-            # get a fresh extraction/evidence record, but must not overwrite
-            # anything the user has already confirmed.
             resume = db.get(Resume, job.resume_id) if job.resume_id else None
             profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == job.user_id))
             confirmed_profile_has_content = bool(
@@ -46,12 +56,13 @@ def process_resume_job(self, job_id: str):
                 )
             )
             if confirmed_profile_has_content and resume:
-                # Preserve a populated, user-confirmed profile. The extraction is
-                # retained for later review/import rather than silently replacing
-                # user-approved facts.
+                # A confirmed profile is user-owned. Keep a new extraction run
+                # for review without silently overwriting accepted profile facts.
                 content = resume_storage.read(resume.storage_key)
                 text = extract_document_text(content, resume.original_filename, resume.content_type)
                 data = llm_extract(text)
+                if not isinstance(data, dict):
+                    raise ValueError("Resume extractor returned an invalid result")
                 extraction = create_extraction_run(db, resume, data)
                 extraction.extracted_data = data
                 extraction.status = "succeeded"
@@ -60,15 +71,13 @@ def process_resume_job(self, job_id: str):
                 extraction.error_message = None
             else:
                 process_resume(db, job)
-
-                # R1 postcondition: if extraction contains education, at least one
-                # corresponding education row must exist before the job succeeds.
                 resume = db.get(Resume, job.resume_id) if job.resume_id else None
                 if resume:
                     extraction = db.scalar(
-                        select(ResumeExtraction).where(
-                            ResumeExtraction.resume_id == resume.id,
-                        ).order_by(ResumeExtraction.run_number.desc()).limit(1)
+                        select(ResumeExtraction)
+                        .where(ResumeExtraction.resume_id == resume.id)
+                        .order_by(ResumeExtraction.run_number.desc())
+                        .limit(1)
                     )
                     if extraction and extraction.extracted_data:
                         ensure_education_persisted(db, resume, extraction.extracted_data)
@@ -77,17 +86,25 @@ def process_resume_job(self, job_id: str):
             job.finished_at = datetime.now(timezone.utc)
             job.error_code = None
             job.error_message = None
+            job.claim_token = None
+            job.lease_expires_at = None
             db.commit()
+            return {"status": "succeeded", "job_id": str(job_id)}
+
         except Exception as exc:
             db.rollback()
 
-            # Recover malformed education from the same stored PDF rather than
-            # burning Celery retries on a deterministic provider-shape problem.
+            # Keep the existing deterministic education-recovery path, but run
+            # it under the same claim token and transaction fence.
             if isinstance(exc, ValueError) and str(exc).startswith("R1 education item could not be normalized"):
                 try:
-                    job = db.get(ProcessingJob, job.id)
-                    resume = db.get(Resume, job.resume_id) if job.resume_id else None
-                    profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == job.user_id))
+                    job = db.scalar(
+                        select(ProcessingJob)
+                        .where(ProcessingJob.id == job_id, ProcessingJob.claim_token == claim_token)
+                        .with_for_update()
+                    )
+                    resume = db.get(Resume, job.resume_id) if job and job.resume_id else None
+                    profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == job.user_id)) if job else None
                     if resume and not (profile and profile.is_user_confirmed):
                         content = resume_storage.read(resume.storage_key)
                         text = extract_document_text(content, resume.original_filename, resume.content_type)
@@ -110,30 +127,47 @@ def process_resume_job(self, job_id: str):
                             job.finished_at = datetime.now(timezone.utc)
                             job.error_code = None
                             job.error_message = None
+                            job.claim_token = None
+                            job.lease_expires_at = None
                             db.commit()
-                            return
+                            return {"status": "succeeded", "job_id": str(job_id), "recovered_education": True}
                 except Exception:
                     db.rollback()
 
-            job = db.get(ProcessingJob, job.id)
+            db.rollback()
+            job = db.scalar(
+                select(ProcessingJob)
+                .where(ProcessingJob.id == job_id, ProcessingJob.claim_token == claim_token)
+                .with_for_update()
+            )
+            if not job:
+                return {"status": "lease_lost", "job_id": str(job_id)}
+
+            now = datetime.now(timezone.utc)
             job.error_code = "PROCESSING_FAILED"
             job.error_message = str(exc)[:500]
+            job.claim_token = None
+            job.lease_expires_at = None
             if job.attempt_count < job.max_attempts:
                 job.status = "queued"
-                db.commit()
-                raise self.retry(exc=exc, countdown=min(60 * (2 ** (job.attempt_count - 1)), 900))
-            job.status = "failed"
-            job.finished_at = datetime.now(timezone.utc)
+                job.started_at = None
+                job.available_at = now + timedelta(
+                    seconds=min(60 * (2 ** max(job.attempt_count - 1, 0)), 900)
+                )
+                job.dispatch_generation += 1
+                enqueue_processing_job(db, job)
+            else:
+                job.status = "failed"
+                job.finished_at = now
             db.commit()
-            raise
+            return {"status": job.status, "job_id": str(job_id), "error_code": job.error_code}
     finally:
         db.close()
 
 
-
 @celery_app.task(name="app.tasks.dispatch_outbox")
 def dispatch_outbox():
-    """Publish pending outbox events; duplicate publication is safe at the job claim boundary."""
+    """Publish pending outbox events; duplicate delivery is fenced by job claim."""
     db = SessionLocal()
     dispatched = 0
     try:
@@ -150,6 +184,8 @@ def dispatch_outbox():
                 job_id = event.payload.get("job_id")
                 if not job_id:
                     raise ValueError("Outbox event is missing job_id")
+                # A repeated publish is possible if Redis accepts the message
+                # and the DB commit later fails. The consumer claim is idempotent.
                 process_resume_job.apply_async(args=[job_id], task_id=str(event.id))
                 event.status = "dispatched"
                 event.dispatched_at = datetime.now(timezone.utc)
@@ -173,28 +209,35 @@ def dispatch_outbox():
 
 @celery_app.task(name="app.tasks.recover_processing_jobs")
 def recover_processing_jobs():
-    """Recover jobs stranded by worker death or a lost broker delivery."""
+    """Recover expired worker leases and queued jobs with lost broker delivery."""
     db = SessionLocal()
     recovered = 0
     try:
         now = datetime.now(timezone.utc)
         stale_running_before = now - timedelta(minutes=30)
         stale_queued_before = now - timedelta(minutes=5)
+
         stale_running = db.scalars(
             select(ProcessingJob)
             .where(
                 ProcessingJob.status == "running",
-                ProcessingJob.started_at < stale_running_before,
+                or_(
+                    ProcessingJob.lease_expires_at <= now,
+                    (ProcessingJob.lease_expires_at.is_(None) & (ProcessingJob.started_at <= stale_running_before)),
+                ),
             )
             .with_for_update(skip_locked=True)
         ).all()
         for job in stale_running:
+            job.claim_token = None
+            job.lease_expires_at = None
             if job.attempt_count < job.max_attempts:
                 job.status = "queued"
                 job.started_at = None
                 job.available_at = now
                 job.error_code = "WORKER_LEASE_EXPIRED"
-                job.error_message = "Worker did not complete within the recovery window; job re-queued."
+                job.error_message = "Worker lease expired; job re-queued."
+                job.dispatch_generation += 1
                 enqueue_processing_job(db, job)
             else:
                 job.status = "failed"
@@ -207,23 +250,25 @@ def recover_processing_jobs():
             select(ProcessingJob)
             .where(
                 ProcessingJob.status == "queued",
-                ProcessingJob.created_at < stale_queued_before,
+                ProcessingJob.available_at <= stale_queued_before,
             )
             .with_for_update(skip_locked=True)
         ).all()
         for job in stale_queued:
-            recent_event = db.scalar(
-                select(OutboxEvent.id).where(
-                    OutboxEvent.event_key.like(f"resume.process:{job.id}:%"),
-                    or_(
-                        OutboxEvent.status == "pending",
-                        OutboxEvent.dispatched_at >= now - timedelta(minutes=5),
-                    ),
-                ).limit(1)
-            )
-            if not recent_event:
+            event_key = f"resume.process:{job.id}:{int(job.dispatch_generation or 0)}"
+            event = db.scalar(select(OutboxEvent).where(OutboxEvent.event_key == event_key))
+            if event is None:
                 enqueue_processing_job(db, job)
                 recovered += 1
+            elif (
+                event.status == "dispatched"
+                and event.dispatched_at is not None
+                and event.dispatched_at <= stale_queued_before
+            ):
+                job.dispatch_generation += 1
+                enqueue_processing_job(db, job)
+                recovered += 1
+
         db.commit()
         return {"recovered": recovered}
     except Exception:
