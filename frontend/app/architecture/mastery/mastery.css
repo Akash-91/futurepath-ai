@@ -192,3 +192,9 @@
 .mastery-top .mastery-home-link b{color:#d86d5c}
 .mastery-top .mastery-back-link{white-space:nowrap}
 @media(max-width:700px){.mastery-top .mastery-home-link{margin-left:10px}.mastery-top{gap:10px}.mastery-top>span{display:none}}
+
+/* Minimal Library identity bar: keep clear space for the companion and page content. */
+.mastery-top{justify-content:flex-start;min-height:64px;height:64px;padding:0 5vw;background:#fffbf4;border-bottom:1px solid #e6ddcf}
+.mastery-top .mastery-top-title{font:800 13px/1.2 Manrope,sans-serif;letter-spacing:.1px;color:#17385d}
+@media(max-width:560px){.mastery-top{padding:0 20px}.mastery-top .mastery-top-title{font-size:12px}}
+
