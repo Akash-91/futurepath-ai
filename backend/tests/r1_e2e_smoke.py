@@ -290,7 +290,49 @@ def main() -> None:
         assessment_history = client.get(f"/r2/target-roles/{role_id}/assessments")
         assert assessment_history.status_code == 200 and len(assessment_history.json()) == 1, assessment_history.text
 
+        # Multiple active job descriptions can exist for one role. The assessment
+        # must use the exact source the user reviewed, not silently use the newest.
         source_id = source_response.json()["source_id"]
+        newer_source = client.post(
+            f"/r2/target-roles/{role_id}/sources",
+            json={
+                "source_label": "Newer posting version",
+                "source_text": "Requirements\\n- Go and Kubernetes experience required",
+            },
+        )
+        assert newer_source.status_code == 201, newer_source.text
+        newer_source_id = newer_source.json()["source_id"]
+        newer_requirements = client.get(
+            f"/r2/target-roles/{role_id}/sources/{newer_source_id}/requirements"
+        ).json()["requirements"]
+        newer_confirmation = client.post(
+            f"/r2/target-roles/{role_id}/sources/{newer_source_id}/confirm-requirements",
+            json={"requirements": newer_requirements},
+        )
+        assert newer_confirmation.status_code == 200, newer_confirmation.text
+
+        selected_source_assessment = client.post(
+            f"/r2/target-roles/{role_id}/assessments",
+            json={"source_id": source_id},
+        )
+        assert selected_source_assessment.status_code == 201, selected_source_assessment.text
+        assert selected_source_assessment.json()["source_id"] == source_id
+        assert selected_source_assessment.json()["source_content_hash"] == source_response.json()["content_hash"]
+
+        invalid_source_assessment = client.post(
+            f"/r2/target-roles/{role_id}/assessments",
+            json={"source_id": "not-a-uuid"},
+        )
+        assert invalid_source_assessment.status_code == 422, invalid_source_assessment.text
+        foreign_source_assessment = client.post(
+            f"/r2/target-roles/{role_id}/assessments",
+            json={"source_id": str(uuid4())},
+        )
+        assert foreign_source_assessment.status_code == 404, foreign_source_assessment.text
+
+        assessment_history = client.get(f"/r2/target-roles/{role_id}/assessments")
+        assert assessment_history.status_code == 200 and len(assessment_history.json()) == 2, assessment_history.text
+
         archived_source = client.delete(f"/r2/target-roles/{role_id}/sources/{source_id}")
         assert archived_source.status_code == 204, archived_source.text
         active_sources = client.get(f"/r2/target-roles/{role_id}/sources")
