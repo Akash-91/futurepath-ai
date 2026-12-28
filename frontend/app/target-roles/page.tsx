@@ -10,6 +10,7 @@ type Requirement = { id: string; text: string; skill: string | null; importance:
 type Match = { requirement_id: string; requirement: string; skill: string | null; importance: string; classification: string; score: number; rationale: string };
 type CareerAction = { id: string; action_type: string; skill: string; title: string; description: string; priority: string; status: "not_started" | "in_progress" | "completed" };
 type Assessment = { id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; scoring_version: string; matches: Match[] };
+type AssessmentHistoryItem = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; created_at: string };
 
 export default function TargetRolesPage() {
   const [roles, setRoles] = useState<TargetRole[]>([]);
@@ -29,6 +30,7 @@ export default function TargetRolesPage() {
   const [requirementsConfirmed, setRequirementsConfirmed] = useState(false);
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [actions, setActions] = useState<CareerAction[]>([]);
+  const [assessmentHistory, setAssessmentHistory] = useState<AssessmentHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -45,6 +47,8 @@ export default function TargetRolesPage() {
     if (!roleId) { setSources([]); return; }
     const data = await apiJson<RoleSource[]>(`/r2/target-roles/${roleId}/sources?include_archived=true`);
     setSources(data);
+    const history = await apiJson<AssessmentHistoryItem[]>(`/r2/target-roles/${roleId}/assessments`);
+    setAssessmentHistory(history);
   }, [roleId]);
 
   useEffect(() => {
@@ -248,11 +252,24 @@ export default function TargetRolesPage() {
       const actionRows = await apiJson<CareerAction[]>(`/r2/assessments/${result.id}/actions`);
       setAssessment(result);
       setActions(actionRows);
+      const history = await apiJson<AssessmentHistoryItem[]>(`/r2/target-roles/${roleId}/assessments`);
+      setAssessmentHistory(history);
       setNotice("Assessment saved with an actionable development plan. The score reflects known requirements only.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to create assessment."); }
     finally { setBusy(false); }
   }
 
+  async function viewPastAssessment(assessmentId: string) {
+    setBusy(true); setError("");
+    try {
+      const result = await apiJson<Assessment>("/r2/assessments/" + assessmentId);
+      const actionRows = await apiJson<CareerAction[]>("/r2/assessments/" + assessmentId + "/actions");
+      setAssessment(result);
+      setActions(actionRows);
+      setNotice("Loaded the saved assessment snapshot and its action progress.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Unable to load assessment history."); }
+    finally { setBusy(false); }
+  }
   async function updateActionStatus(actionId: string, status: CareerAction["status"]) {
     setBusy(true); setError("");
     try {
@@ -365,6 +382,13 @@ export default function TargetRolesPage() {
             <div><strong>{action.title}</strong><p>{action.description}</p><small>{action.skill} · {action.action_type} · {action.priority} priority</small></div>
             <select className="r2-control" value={action.status} onChange={e => updateActionStatus(action.id, e.target.value as CareerAction["status"])} disabled={busy}><option value="not_started">Not started</option><option value="in_progress">In progress</option><option value="completed">Completed</option></select>
           </div>)}</div>}
+      </section>}
+      {assessmentHistory.length > 0 && <section className="workspace-card r2-results">
+        <div className="card-top"><div><p className="card-kicker">ASSESSMENT HISTORY</p><h2 className="r2-card-title">Previous comparisons</h2></div><span className="card-count">{assessmentHistory.length}</span></div>
+        <div className="r2-requirements">{assessmentHistory.map(item => <div className="r2-source-row" key={item.id}>
+          <span><strong>{item.overall_score === null ? "Score unavailable" : item.overall_score + "% known-skill fit"}</strong><small>{new Date(item.created_at).toLocaleString()} · {item.known_requirement_count} mapped · {item.unknown_requirement_count} unknown</small></span>
+          <button type="button" onClick={() => viewPastAssessment(item.id)} disabled={busy}>View</button>
+        </div>)}</div>
       </section>}
     </div>
   </main>;
