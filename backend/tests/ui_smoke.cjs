@@ -38,11 +38,13 @@ async function main() {
       "Requirements\n- Python experience required\n- Familiarity with internal platform Zeta"
     );
     await page.getByRole("button", { name: /Extract requirements/ }).click();
-    await page.getByText("python", { exact: true }).waitFor();
+    await page.getByLabel("Requirement").first().waitFor();
+    await page.getByRole("button", { name: /Confirm reviewed requirements/ }).click();
     await page.getByRole("button", { name: /Compare with my confirmed profile/ }).click();
     await page.getByRole("heading", { name: "Your evidence-backed match" }).waitFor();
     await page.getByText("missing", { exact: true }).waitFor();
     await page.getByText("unknown", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Your next practical steps" }).waitFor();
 
     if (failures.length) throw new Error(`Browser page errors: ${failures.join("; ")}`);
     process.stdout.write("BROWSER UI PASS: registration, profile save/confirmation, target-role creation, JD extraction and assessment.\n");
