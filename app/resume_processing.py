@@ -60,7 +60,7 @@ def _clean_line(value: str) -> str:
     return re.sub(r"\s+", " ", value.replace("\x7f", "")).strip(" -•\t")
 
 
-_RESUME_DATE_TOKEN = r"(?:[A-Za-z]{3,9}\s+\d{4}|\d{1,2}[/-]\d{4}|\d{4}[/-]\d{1,2}|\d{4})"
+_RESUME_DATE_TOKEN = r"(?:[A-Za-z]{3,9}\s+\d{4}|\d{1,2}[./-]\d{4}|\d{4}[/-]\d{1,2}|\d{4})"
 _RESUME_DATE_RANGE = re.compile(
     rf"(?P<start>{_RESUME_DATE_TOKEN})\s*(?:-|to|–|—)\s*(?P<end>Present|Current|{_RESUME_DATE_TOKEN})",
     re.I,
@@ -78,7 +78,7 @@ def _parse_resume_date(value: Any) -> date | None:
     except ValueError:
         pass
     from datetime import datetime
-    for fmt in ("%b %Y", "%B %Y", "%m/%Y", "%m-%Y", "%Y/%m", "%Y-%m", "%Y"):
+    for fmt in ("%b %Y", "%B %Y", "%m/%Y", "%m.%Y", "%m-%Y", "%Y/%m", "%Y-%m", "%Y"):
         try:
             return datetime.strptime(raw, fmt).date().replace(day=1)
         except ValueError:
@@ -135,12 +135,16 @@ def deterministic_extract(text: str) -> dict[str, Any]:
             m = _RESUME_DATE_RANGE.search(line)
             if m:
                 prefix = line[:m.start()].strip(" -—–")
-                title, company = prefix, ""
-                if "—" in prefix: title, company = [p.strip() for p in prefix.split("—", 1)]
-                elif "–" in prefix: title, company = [p.strip() for p in prefix.split("–", 1)]
-                elif "-" in prefix: title, company = [p.strip() for p in prefix.split("-", 1)]
-                if "|" in company: company, location = [p.strip() for p in company.split("|", 1)]
-                else: location = None
+                title, company, location = prefix, "", None
+                if "|" in prefix:
+                    parts = [part.strip() for part in prefix.split("|") if part.strip()]
+                    title = parts[0] if parts else prefix
+                    company = parts[1] if len(parts) > 1 else ""
+                    location = parts[2] if len(parts) > 2 else None
+                else:
+                    if "—" in prefix: title, company = [p.strip() for p in prefix.split("—", 1)]
+                    elif "–" in prefix: title, company = [p.strip() for p in prefix.split("–", 1)]
+                    elif "-" in prefix: title, company = [p.strip() for p in prefix.split("-", 1)]
                 start_date, end_date, is_current = _parse_date_range(m.group(0))
                 i += 1; description = []
                 while i < len(lines) and upper[i] not in {"EDUCATION", "PROJECTS", "CERTIFICATIONS", "ACHIEVEMENTS"}:
