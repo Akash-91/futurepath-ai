@@ -31,8 +31,18 @@ export default function TargetRolesPage() {
   }, []);
 
   useEffect(() => {
-    void loadRoles().catch(e => setError(e instanceof Error ? e.message : "Unable to load target roles."))
-      .finally(() => setLoading(false));
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      void loadRoles()
+        .catch(e => {
+          if (active) setError(e instanceof Error ? e.message : "Unable to load target roles.");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    });
+    return () => { active = false; };
   }, [loadRoles]);
 
   async function createRole(event: React.FormEvent<HTMLFormElement>) {
