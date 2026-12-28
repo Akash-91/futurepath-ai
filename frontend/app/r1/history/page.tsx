@@ -176,7 +176,7 @@ export default function R1HistoryPage() {
     finally { setBusy(''); }
   }
 
-  return <main style={{ minHeight: '100vh', padding: 36, background: '#f7f5ef', color: '#17241f', fontFamily: 'Arial, sans-serif' }}>
+  return <main className="r1-page r1-history-page">
     <section style={{ maxWidth: 1100, margin: '0 auto' }}>
       <a href="/r1" style={{ color: 'inherit' }}>← Career Profile</a>
       <h1>Extraction history</h1>
