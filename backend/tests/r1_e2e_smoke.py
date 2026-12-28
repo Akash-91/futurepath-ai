@@ -297,7 +297,7 @@ def main() -> None:
             f"/r2/target-roles/{role_id}/sources",
             json={
                 "source_label": "Newer posting version",
-                "source_text": "Requirements\\n- Go and Kubernetes experience required",
+                "source_text": "Requirements\n- Go and Kubernetes experience required",
             },
         )
         assert newer_source.status_code == 201, newer_source.text
