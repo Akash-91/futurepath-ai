@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { apiFetch } from '../../lib/api';
 
 type Resume = { id: string; original_filename: string; created_at: string };
@@ -10,7 +11,23 @@ type ConflictCandidate = { id: string; source_resume_id: string; source_filename
 type Conflict = { fact_type: string; identity: unknown[]; candidates: ConflictCandidate[] };
 type Evidence = { id: string; fact_type: string; fact_index: number; fact_entity_id?: string | null; fact_entity_type?: string | null; extracted_fact: Record<string, unknown>; corrected_fact?: Record<string, unknown> | null; evidence_text?: string | null; confidence?: number | null; source_match_status: string; review_status: string; review_note?: string | null };
 
+async function waitForResumeProcessing(resumeId: string): Promise<void> {
+  const deadline = Date.now() + 90000;
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const response = await apiFetch(`/resumes/${resumeId}/processing-job`);
+    if (!response.ok) throw new Error('Could not read processing status.');
+    const job = await response.json() as { status: string; error_message?: string | null } | null;
+    if (job && ['succeeded', 'failed'].includes(job.status)) {
+      if (job.status === 'failed') throw new Error(job.error_message || 'Resume reprocessing failed.');
+      return;
+    }
+  }
+  throw new Error('Reprocessing is still running. Refresh the page to check its status.');
+}
+
 export default function R1HistoryPage() {
+  const router = useRouter();
   const [histories, setHistories] = useState<ResumeHistory[]>([]);
   const [conflicts, setConflicts] = useState<Conflict[]>([]);
   const [canonicalChoices, setCanonicalChoices] = useState<Record<string, string>>({});
@@ -21,9 +38,9 @@ export default function R1HistoryPage() {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     const response = await apiFetch('/resumes?include_archived=true');
-    if (response.status === 401) { window.location.href = '/'; return; }
+    if (response.status === 401) { router.push('/'); return; }
     if (!response.ok) throw new Error('Could not load Resume Library.');
     const resumes = await response.json() as Resume[];
     const values = await Promise.all(resumes.map(async resume => {
@@ -47,9 +64,9 @@ export default function R1HistoryPage() {
       }
       return next;
     });
-  }
+  }, [router]);
 
-  useEffect(() => { load().catch(error => setMessage(error.message)); }, []);
+  useEffect(() => { void load().catch(error => setMessage(error instanceof Error ? error.message : 'Could not load extraction history.')); }, [load]);
 
   async function viewRun(runId: string) {
     setBusy(runId); setMessage(''); setComparison(null);
@@ -143,20 +160,7 @@ export default function R1HistoryPage() {
       const body = await response.json();
       if (!response.ok) throw new Error(body.detail || 'Could not start reprocessing.');
       setMessage(`Reprocessing queued. Waiting for worker completion…`);
-      const deadline = Date.now() + 90000;
-      let completed = false;
-      while (Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        const jobResponse = await apiFetch(`/resumes/${resumeId}/processing-job`);
-        if (!jobResponse.ok) throw new Error('Could not read processing status.');
-        const job = await jobResponse.json();
-        if (job && ['succeeded', 'failed'].includes(job.status)) {
-          if (job.status === 'failed') throw new Error(job.error_message || 'Resume reprocessing failed.');
-          completed = true;
-          break;
-        }
-      }
-      if (!completed) throw new Error('Reprocessing is still running. Refresh the page to check its status.');
+      await waitForResumeProcessing(resumeId);
       setMessage('Reprocessing completed. Extraction history refreshed.');
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Could not reprocess resume.'); }
