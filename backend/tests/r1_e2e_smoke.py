@@ -1,4 +1,4 @@
-"""End-to-end R1 acceptance smoke test for a fresh CI Compose stack."""
+"""End-to-end R1 and R2 acceptance smoke test for a fresh CI Compose stack."""
 import time
 from uuid import uuid4
 
@@ -335,11 +335,31 @@ def main() -> None:
         )
         assert foreign_source_assessment.status_code == 404, foreign_source_assessment.text
 
+        # A source belonging to another target role must not be accepted.
+        secondary_role = client.post("/r2/target-roles", json={"title": "Secondary target role"})
+        assert secondary_role.status_code == 201, secondary_role.text
+        secondary_role_id = secondary_role.json()["id"]
+        secondary_source = client.post(
+            f"/r2/target-roles/{secondary_role_id}/sources",
+            json={"source_text": "Requirements\\n- Java experience required"},
+        )
+        assert secondary_source.status_code == 201, secondary_source.text
+        cross_role_source_assessment = client.post(
+            f"/r2/target-roles/{role_id}/assessments",
+            json={"source_id": secondary_source.json()["source_id"]},
+        )
+        assert cross_role_source_assessment.status_code == 404, cross_role_source_assessment.text
+
         assessment_history = client.get(f"/r2/target-roles/{role_id}/assessments")
         assert assessment_history.status_code == 200 and len(assessment_history.json()) == 2, assessment_history.text
 
         archived_source = client.delete(f"/r2/target-roles/{role_id}/sources/{source_id}")
         assert archived_source.status_code == 204, archived_source.text
+        archived_source_assessment = client.post(
+            f"/r2/target-roles/{role_id}/assessments",
+            json={"source_id": source_id},
+        )
+        assert archived_source_assessment.status_code == 404, archived_source_assessment.text
         active_sources = client.get(f"/r2/target-roles/{role_id}/sources")
         assert active_sources.status_code == 200 and all(row["id"] != source_id for row in active_sources.json())
         restored_source = client.post(f"/r2/target-roles/{role_id}/sources/{source_id}/restore")
@@ -362,6 +382,18 @@ def main() -> None:
             assert forbidden_role.status_code == 404, forbidden_role.text
             forbidden_actions = other.get(f"/r2/assessments/{assessment['id']}/actions")
             assert forbidden_actions.status_code == 404, forbidden_actions.text
+            other_role = other.post("/r2/target-roles", json={"title": "Other user's role"})
+            assert other_role.status_code == 201, other_role.text
+            other_source = other.post(
+                f"/r2/target-roles/{other_role.json()['id']}/sources",
+                json={"source_text": "Requirements\\n- Rust experience required"},
+            )
+            assert other_source.status_code == 201, other_source.text
+            non_owned_source_assessment = client.post(
+                f"/r2/target-roles/{role_id}/assessments",
+                json={"source_id": other_source.json()["source_id"]},
+            )
+            assert non_owned_source_assessment.status_code == 404, non_owned_source_assessment.text
         finally:
             other.close()
 
