@@ -403,6 +403,7 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
             rationale=rationale,
         )
         db.add(match_record)
+        db.flush()
         if required_skill and classification in {"missing", "partial"}:
             priority = "high" if requirement.importance == "required" else "medium"
             if classification == "missing":
