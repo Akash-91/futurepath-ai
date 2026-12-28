@@ -125,7 +125,7 @@ def test_validate_extraction_evidence_matching_supports_unicode_and_normalizatio
     result = validate_extraction({
         "summary": "Engineer",
         "skills": [{"name": "Kubernetes", "evidence": "Doświadczenie: ŻÓŁĆ"}],
-    }, source_text="Doświadczenie — zółć")
+    }, source_text="Doświadczenie — ŻÓŁĆ")
     assert result["skills"][0]["evidence_status"] == "source_match"
 
 

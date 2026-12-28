@@ -244,7 +244,7 @@ def _career_extraction_schema() -> dict[str, Any]:
 def _normalize_evidence_text(value: str) -> str:
     """Normalize Unicode, whitespace and punctuation for literal source matching."""
     normalized = unicodedata.normalize("NFKC", value).casefold()
-    return re.sub(r"[^\\w]+", " ", normalized, flags=re.UNICODE).strip()
+    return re.sub(r"[^\w]+", " ", normalized, flags=re.UNICODE).strip()
 
 
 def validate_extraction(
