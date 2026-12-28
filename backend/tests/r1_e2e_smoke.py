@@ -239,6 +239,11 @@ def main() -> None:
         assert extracted.status_code == 200, extracted.text
         reviewed_requirements = extracted.json()["requirements"]
         reviewed_requirements[0]["text"] = "Python engineering experience required"
+        incomplete_confirmation = client.post(
+            f"/r2/target-roles/{role_id}/sources/{source_response.json()['source_id']}/confirm-requirements",
+            json={"requirements": reviewed_requirements[:-1]},
+        )
+        assert incomplete_confirmation.status_code == 422, incomplete_confirmation.text
         confirmed_requirements = client.post(
             f"/r2/target-roles/{role_id}/sources/{source_response.json()['source_id']}/confirm-requirements",
             json={"requirements": reviewed_requirements},
@@ -268,6 +273,14 @@ def main() -> None:
         assessment_history = client.get(f"/r2/target-roles/{role_id}/assessments")
         assert assessment_history.status_code == 200 and len(assessment_history.json()) == 1, assessment_history.text
 
+        source_id = source_response.json()["source_id"]
+        archived_source = client.delete(f"/r2/target-roles/{role_id}/sources/{source_id}")
+        assert archived_source.status_code == 204, archived_source.text
+        active_sources = client.get(f"/r2/target-roles/{role_id}/sources")
+        assert active_sources.status_code == 200 and all(row["id"] != source_id for row in active_sources.json())
+        restored_source = client.post(f"/r2/target-roles/{role_id}/sources/{source_id}/restore")
+        assert restored_source.status_code == 200 and restored_source.json()["is_active"] is True
+
         # A second account must not be able to read the first user's target role.
         other = httpx.Client(base_url=BASE_URL, timeout=20)
         try:
@@ -283,8 +296,19 @@ def main() -> None:
             assert other_registration.status_code == 201, other_registration.text
             forbidden_role = other.get(f"/r2/target-roles/{role_id}")
             assert forbidden_role.status_code == 404, forbidden_role.text
+            forbidden_actions = other.get(f"/r2/assessments/{assessment['id']}/actions")
+            assert forbidden_actions.status_code == 404, forbidden_actions.text
         finally:
             other.close()
+
+        deleted_role = client.delete(f"/r2/target-roles/{role_id}")
+        assert deleted_role.status_code == 204, deleted_role.text
+        hidden_role = client.get(f"/r2/target-roles/{role_id}")
+        assert hidden_role.status_code == 404, hidden_role.text
+        deleted_roles = client.get("/r2/target-roles", params={"include_deleted": "true"})
+        assert deleted_roles.status_code == 200 and any(row["id"] == role_id and row["deleted_at"] for row in deleted_roles.json())
+        restored_role = client.post(f"/r2/target-roles/{role_id}/restore")
+        assert restored_role.status_code == 200, restored_role.text
 
         # A later resume must create new evidence without overwriting confirmed user data.
         second_resume = upload_resume(
