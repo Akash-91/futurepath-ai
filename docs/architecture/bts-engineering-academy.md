@@ -442,3 +442,18 @@ Immutable assessment history
 ### Validation boundary
 
 The branch has implementation and test updates, but this batch has not yet been executed in Docker or GitHub Actions. The earlier CI run passed lint/build, backend unit tests, fresh PostgreSQL migrations and PostgreSQL reliability tests, then failed at an outdated browser navigation selector. That selector is corrected; the updated R2 E2E and browser tests still need a successful run. Do not treat test definitions as test results.
+
+
+## 14. R2 assessment snapshot integrity
+
+A job-description source can be corrected after an assessment. Historical assessments must not silently change when that happens. Therefore each `RequirementMatch` stores the assessed requirement text, normalized skill and importance instead of relying on the mutable `RoleRequirement` row for display. `GapAssessment.requirements_snapshot_hash` fingerprints the complete reviewed requirement set; the source content hash continues to identify the original uploaded/pasted document, and the profile snapshot hash identifies the confirmed R1 candidate snapshot.
+
+This creates three separate provenance boundaries:
+
+- `source_content_hash`: original source document content;
+- `requirements_snapshot_hash`: user-reviewed and confirmed interpretation of that source;
+- `profile_snapshot_hash`: confirmed candidate profile used by the assessment.
+
+Migration `0015_r2_assessment_snapshots` backfills per-match snapshots for existing assessments. Historical aggregate requirement hashes remain null when the old reviewed set cannot be reconstructed safely. The new E2E test edits a source after assessment and verifies that the old assessment response remains unchanged.
+
+**Validation status:** migration and test changes are committed; execution is pending on the latest branch.
