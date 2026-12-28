@@ -47,8 +47,11 @@ export default function WelcomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    void loadData().finally(() => {
-      if (!cancelled) setLoading(false);
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void loadData().finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     });
     return () => { cancelled = true; };
   }, [loadData]);
