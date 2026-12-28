@@ -137,13 +137,14 @@ def _assessment_payload(db: Session, assessment: GapAssessment):
         "unknown_requirement_count": assessment.unknown_requirement_count,
         "scoring_version": assessment.scoring_version,
         "profile_snapshot_hash": assessment.profile_snapshot_hash,
+        "requirements_snapshot_hash": assessment.requirements_snapshot_hash,
         "created_at": assessment.created_at,
         "matches": [
             {
                 "requirement_id": str(req.id),
-                "requirement": req.requirement_text,
-                "skill": req.normalized_skill,
-                "importance": req.importance,
+                "requirement": match.requirement_text,
+                "skill": match.normalized_skill,
+                "importance": match.importance,
                 "classification": match.classification,
                 "score": float(match.score),
                 "rationale": match.rationale,
@@ -342,6 +343,13 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
     }
     profile_material = json.dumps(profile_snapshot, sort_keys=True, separators=(",", ":"))
     profile_hash = hashlib.sha256(profile_material.encode("utf-8")).hexdigest()
+    requirements_snapshot = [
+        {"id": str(row.id), "text": row.requirement_text, "skill": row.normalized_skill,
+         "importance": row.importance, "source_position": row.source_position}
+        for row in requirements
+    ]
+    requirements_material = json.dumps(requirements_snapshot, sort_keys=True, separators=(",", ":"))
+    requirements_hash = hashlib.sha256(requirements_material.encode("utf-8")).hexdigest()
 
     assessment = GapAssessment(
         user_id=user.id,
@@ -349,6 +357,7 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
         source_id=source.id,
         source_content_hash=source.content_hash,
         profile_snapshot_hash=profile_hash,
+        requirements_snapshot_hash=requirements_hash,
         scoring_version=SCORING_VERSION,
         overall_score=None,
         known_requirement_count=0,
@@ -399,6 +408,9 @@ def create_gap_assessment(role_id: UUID, request: Request, db: Session = Depends
             user_id=user.id,
             assessment_id=assessment.id,
             requirement_id=requirement.id,
+            requirement_text=requirement.requirement_text,
+            normalized_skill=requirement.normalized_skill,
+            importance=requirement.importance,
             classification=classification,
             score=score_by_class[classification],
             matched_user_skill_id=matched.id if matched else None,
