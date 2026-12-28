@@ -19,6 +19,7 @@ class CareerProfile(Base):
     years_experience: Mapped[float | None] = mapped_column(Numeric(4,1))
     is_open_to_opportunities: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     is_user_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    is_user_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
@@ -39,6 +40,7 @@ class Experience(Base):
     achievements: Mapped[list | None] = mapped_column(JSONB)
     source_resume_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"))
     is_user_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    is_user_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 
@@ -56,6 +58,7 @@ class Education(Base):
     description: Mapped[str | None] = mapped_column(Text)
     source_resume_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"))
     is_user_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    is_user_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 
@@ -73,6 +76,7 @@ class Certification(Base):
     does_not_expire: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     source_resume_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"))
     is_user_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    is_user_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 
@@ -90,6 +94,7 @@ class Project(Base):
     end_date: Mapped[date | None] = mapped_column(Date)
     source_resume_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"))
     is_user_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    is_user_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 
@@ -115,6 +120,7 @@ class UserSkill(Base):
     evidence_notes: Mapped[str | None] = mapped_column(Text)
     source_resume_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="SET NULL"))
     is_user_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    is_user_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 

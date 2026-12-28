@@ -60,6 +60,7 @@ def save_user_corrections(db: Session, user_id: UUID, payload: dict[str, Any]) -
     _set_model(profile, payload.get("profile") or {}, ("headline", "professional_summary", "current_location", "preferred_locations", "preferred_work_modes", "target_roles", "years_experience", "is_open_to_opportunities"))
     # Any user edit invalidates the previous confirmation until explicitly reviewed again.
     profile.is_user_confirmed = False
+    profile.is_user_managed = True
     profile.confirmed_at = None
 
     specs = {
@@ -84,6 +85,7 @@ def save_user_corrections(db: Session, user_id: UUID, payload: dict[str, Any]) -
                 db.add(row)
             _set_model(row, item, fields)
             row.is_user_confirmed = False
+            row.is_user_managed = True
             retained.add(str(row.id))
         for row_id, row in existing.items():
             if row_id not in retained:
@@ -109,6 +111,7 @@ def save_user_corrections(db: Session, user_id: UUID, payload: dict[str, Any]) -
                 row.skill_id = skill.id
             _set_model(row, item, ("proficiency_level", "years_experience", "last_used_date", "evidence_notes"))
             row.is_user_confirmed = False
+            row.is_user_managed = True
             retained_skills.add(str(row.id))
         for row_id, row in existing_skills.items():
             if row_id not in retained_skills:
@@ -123,12 +126,15 @@ def confirm_profile(db: Session, user_id: UUID) -> CareerProfile:
         profile = CareerProfile(user_id=user_id)
         db.add(profile)
     profile.is_user_confirmed = True
+    profile.is_user_managed = True
     profile.confirmed_at = datetime.now(timezone.utc)
     for model_cls in (Experience, Education, Project, Certification):
         for row in db.scalars(select(model_cls).where(model_cls.user_id == user_id)).all():
             row.is_user_confirmed = True
+            row.is_user_managed = True
     for row in db.scalars(select(UserSkill).where(UserSkill.user_id == user_id)).all():
         row.is_user_confirmed = True
+        row.is_user_managed = True
     db.commit()
     db.refresh(profile)
     return profile

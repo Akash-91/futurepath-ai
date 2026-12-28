@@ -471,92 +471,199 @@ def create_extraction_run(
     return extraction
 
 
+def _upsert_source_fact(
+    db: Session,
+    model_cls: Any,
+    resume: Resume,
+    identity: dict[str, Any],
+    values: dict[str, Any],
+) -> Any:
+    query = select(model_cls).where(
+        model_cls.user_id == resume.user_id,
+        model_cls.source_resume_id == resume.id,
+    )
+    for field, value in identity.items():
+        column = getattr(model_cls, field)
+        query = query.where(column.is_(None) if value is None else column == value)
+    record = db.scalar(query)
+    if record is None:
+        record = model_cls(user_id=resume.user_id, source_resume_id=resume.id, **identity, **values)
+        db.add(record)
+        db.flush()
+        return record
+    # Extraction may refresh its own unreviewed facts, but never edits made or
+    # confirmed by the user. Missing facts are not deleted on reprocessing.
+    if not record.is_user_managed and not record.is_user_confirmed:
+        for field, value in values.items():
+            setattr(record, field, value)
+    db.flush()
+    return record
+
+
 def persist_extraction(db: Session, resume: Resume, data: dict[str, Any]) -> None:
     user_id = resume.user_id
     profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user_id))
     if not profile:
-        profile = CareerProfile(user_id=user_id); db.add(profile); db.flush()
-    if data.get("headline") and (not profile.is_user_confirmed or not profile.headline):
-        profile.headline = str(data["headline"])[:200]
-    if data.get("summary") and (not profile.is_user_confirmed or not profile.professional_summary):
-        profile.professional_summary = str(data["summary"])
-    if data.get("current_location") and (not profile.is_user_confirmed or not profile.current_location):
-        profile.current_location = str(data["current_location"])[:160]
-    if data.get("years_experience") is not None and (not profile.is_user_confirmed or profile.years_experience is None):
-        try:
-            profile.years_experience = max(0, float(data["years_experience"]))
-        except (TypeError, ValueError):
-            pass
-
-    db.execute(delete(Experience).where(Experience.source_resume_id == resume.id))
-    db.execute(delete(Education).where(Education.source_resume_id == resume.id))
-    db.execute(delete(Project).where(Project.source_resume_id == resume.id))
-    db.execute(delete(Certification).where(Certification.source_resume_id == resume.id))
-    db.execute(delete(UserSkill).where(UserSkill.source_resume_id == resume.id))
+        profile = CareerProfile(user_id=user_id)
+        db.add(profile)
+        db.flush()
+    profile_is_protected = profile.is_user_managed or profile.is_user_confirmed
+    if not profile_is_protected:
+        if data.get("headline"):
+            profile.headline = str(data["headline"])[:200]
+        if data.get("summary"):
+            profile.professional_summary = str(data["summary"])
+        if data.get("current_location"):
+            profile.current_location = str(data["current_location"])[:160]
+        if data.get("years_experience") is not None:
+            try:
+                profile.years_experience = max(0, float(data["years_experience"]))
+            except (TypeError, ValueError):
+                pass
 
     for item in data.get("experiences", []):
-        if not isinstance(item, dict): continue
-        company = str(item.get("company_name") or item.get("company") or "").strip(); title = str(item.get("job_title") or item.get("title") or "").strip()
-        if company and title: db.add(Experience(user_id=user_id, company_name=company[:200], job_title=title[:200], employment_type=item.get("employment_type"), location=item.get("location"), start_date=_date(item.get("start_date")), end_date=_date(item.get("end_date")), is_current=bool(item.get("is_current", False)), description=item.get("description"), achievements=item.get("achievements"), source_resume_id=resume.id))
+        if not isinstance(item, dict):
+            continue
+        company = str(item.get("company_name") or item.get("company") or "").strip()
+        title = str(item.get("job_title") or item.get("title") or "").strip()
+        if not company or not title:
+            continue
+        start_date = _date(item.get("start_date"))
+        values = {
+            "employment_type": item.get("employment_type"),
+            "location": item.get("location"),
+            "end_date": _date(item.get("end_date")),
+            "is_current": bool(item.get("is_current", False)),
+            "description": item.get("description"),
+            "achievements": item.get("achievements"),
+        }
+        _upsert_source_fact(
+            db, Experience, resume,
+            {"company_name": company[:200], "job_title": title[:200], "start_date": start_date},
+            values,
+        )
+
     education_items = data.get("education", [])
-    if education_items and not isinstance(education_items, list):
-        education_items = [education_items]
     education_added = 0
     for item in education_items:
         if isinstance(item, str):
-            value = item.strip()
-            if value:
-                db.add(Education(user_id=user_id, institution=value[:240], source_resume_id=resume.id))
-                education_added += 1
+            institution = item.strip()
+            qualification = None
+            field_of_study = None
+            start_date = end_date = None
+            grade = description = None
+        elif isinstance(item, dict):
+            institution = _education_value(item, "institution", "institution_name", "school", "school_name", "university", "university_name", "college", "college_name")
+            qualification = _education_value(item, "qualification", "degree", "degree_name")
+            field_of_study = _education_value(item, "field_of_study", "field", "major", "specialization")
+            if not institution:
+                candidate_name = _education_value(item, "name")
+                if candidate_name and (qualification or field_of_study):
+                    institution = candidate_name
+            start_date = _date(item.get("start_date") or item.get("start_year"))
+            end_date = _date(item.get("end_date") or item.get("end_year"))
+            grade = item.get("grade")
+            description = item.get("description")
+        else:
             continue
-        if not isinstance(item, dict):
-            continue
-        institution = _education_value(item, "institution", "institution_name", "school", "school_name", "university", "university_name", "college", "college_name")
-        qualification = _education_value(item, "qualification", "degree", "degree_name")
-        field_of_study = _education_value(item, "field_of_study", "field", "major", "specialization")
         if not institution:
-            candidate_name = _education_value(item, "name")
-            if candidate_name and (qualification or field_of_study):
-                institution = candidate_name
-        if institution:
-            db.add(Education(user_id=user_id, institution=str(institution)[:240], qualification=str(qualification)[:160] if qualification else None, field_of_study=str(field_of_study)[:160] if field_of_study else None, start_date=_date(item.get("start_date") or item.get("start_year")), end_date=_date(item.get("end_date") or item.get("end_year")), grade=item.get("grade"), description=item.get("description"), source_resume_id=resume.id))
-            education_added += 1
-
+            continue
+        _upsert_source_fact(
+            db, Education, resume,
+            {
+                "institution": str(institution)[:240],
+                "qualification": str(qualification)[:160] if qualification else None,
+                "start_date": start_date,
+            },
+            {
+                "field_of_study": str(field_of_study)[:160] if field_of_study else None,
+                "end_date": end_date,
+                "grade": grade,
+                "description": description,
+            },
+        )
+        education_added += 1
     if education_items and education_added == 0:
         keys = sorted({key for item in education_items if isinstance(item, dict) for key in item.keys()})
         raise ValueError(f"R1 education item could not be normalized; received keys: {keys}")
 
-    db.flush()
-
     for item in data.get("projects", []):
-        if not isinstance(item, dict): continue
+        if not isinstance(item, dict):
+            continue
         name = str(item.get("name") or "").strip()
-        if name: db.add(Project(user_id=user_id, name=name[:200], role=item.get("role"), description=item.get("description"), technologies=item.get("technologies"), project_url=item.get("project_url"), start_date=_date(item.get("start_date")), end_date=_date(item.get("end_date")), source_resume_id=resume.id))
+        if not name:
+            continue
+        _upsert_source_fact(
+            db, Project, resume, {"name": name[:200]},
+            {
+                "role": item.get("role"),
+                "description": item.get("description"),
+                "technologies": item.get("technologies"),
+                "project_url": item.get("project_url"),
+                "start_date": _date(item.get("start_date")),
+                "end_date": _date(item.get("end_date")),
+            },
+        )
+
     for item in data.get("certifications", []):
-        if not isinstance(item, dict): continue
+        if not isinstance(item, dict):
+            continue
         name = str(item.get("name") or "").strip()
-        if name: db.add(Certification(user_id=user_id, name=name[:200], issuing_organization=item.get("issuing_organization"), credential_id=item.get("credential_id"), credential_url=item.get("credential_url"), issue_date=_date(item.get("issue_date")), expiry_date=_date(item.get("expiry_date")), does_not_expire=bool(item.get("does_not_expire", False)), source_resume_id=resume.id))
+        if not name:
+            continue
+        _upsert_source_fact(
+            db, Certification, resume,
+            {
+                "name": name[:200],
+                "issuing_organization": item.get("issuing_organization"),
+            },
+            {
+                "credential_id": item.get("credential_id"),
+                "credential_url": item.get("credential_url"),
+                "issue_date": _date(item.get("issue_date")),
+                "expiry_date": _date(item.get("expiry_date")),
+                "does_not_expire": bool(item.get("does_not_expire", False)),
+            },
+        )
+
     for item in data.get("skills", []):
-        if not isinstance(item, dict): continue
+        if not isinstance(item, dict):
+            continue
         name = str(item.get("name") or "").strip()
-        if not name: continue
+        if not name:
+            continue
         normalized = normalize_skill(name)
         skill = db.scalar(select(Skill).where(Skill.normalized_name == normalized))
         if not skill:
-            skill = Skill(name=name[:120], normalized_name=normalized[:120], category=item.get("category")); db.add(skill); db.flush()
-        existing = db.scalar(select(UserSkill).where(UserSkill.user_id == user_id, UserSkill.skill_id == skill.id))
+            skill = Skill(name=name[:120], normalized_name=normalized[:120], category=item.get("category"))
+            db.add(skill)
+            db.flush()
+        existing = db.scalar(
+            select(UserSkill).where(
+                UserSkill.user_id == user_id,
+                UserSkill.skill_id == skill.id,
+            )
+        )
+        values = {
+            "proficiency_level": item.get("proficiency_level"),
+            "years_experience": item.get("years_experience"),
+            "last_used_date": _date(item.get("last_used_date")),
+            "evidence_notes": item.get("evidence_notes"),
+        }
         if existing:
-            if not existing.is_user_confirmed:
-                existing.proficiency_level = item.get("proficiency_level")
-                existing.years_experience = item.get("years_experience")
-                existing.last_used_date = _date(item.get("last_used_date"))
-                existing.evidence_notes = item.get("evidence_notes")
-                # Keep the first source reference until multi-source evidence
-                # is represented explicitly in the data model.
-                if existing.source_resume_id is None:
-                    existing.source_resume_id = resume.id
+            if not existing.is_user_managed and not existing.is_user_confirmed:
+                for field, value in values.items():
+                    setattr(existing, field, value)
+            if existing.source_resume_id is None:
+                existing.source_resume_id = resume.id
         else:
-            db.add(UserSkill(user_id=user_id, skill_id=skill.id, proficiency_level=item.get("proficiency_level"), years_experience=item.get("years_experience"), last_used_date=_date(item.get("last_used_date")), evidence_notes=item.get("evidence_notes"), source_resume_id=resume.id))
+            db.add(UserSkill(
+                user_id=user_id,
+                skill_id=skill.id,
+                source_resume_id=resume.id,
+                **values,
+            ))
+    db.flush()
 
 
 def process_resume(db: Session, job: ProcessingJob) -> None:
