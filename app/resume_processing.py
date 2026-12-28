@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import re
 from datetime import date, datetime, timezone
 from typing import Any
@@ -178,7 +179,7 @@ def _object_schema(properties: dict[str, Any], required: list[str] | None = None
 
 def _fact_schema(properties: dict[str, Any]) -> dict[str, Any]:
     properties["evidence"] = {"type": ["string", "null"]}
-    properties["confidence"] = {"type": ["number", "null"]}
+    properties["confidence"] = {"type": ["number", "null"], "minimum": 0, "maximum": 1}
     return _object_schema(properties)
 
 
@@ -239,19 +240,83 @@ def _career_extraction_schema() -> dict[str, Any]:
     })
 
 
-def validate_extraction(data: dict[str, Any]) -> dict[str, Any]:
-    """Normalize provider output and reject empty or malformed extractions."""
+def _normalize_evidence_text(value: str) -> str:
+    """Normalize whitespace and punctuation for tolerant source-evidence checks."""
+    return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
+
+
+def validate_extraction(
+    data: dict[str, Any],
+    source_text: str | None = None,
+) -> dict[str, Any]:
+    """Validate model output before it can enter persistence/business logic.
+
+    Confidence is an uncalibrated model estimate, not a probability. Evidence
+    is retained with a verification status rather than silently trusted.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("Resume extraction response must be a JSON object")
+
     list_fields = ("experiences", "education", "skills", "projects", "certifications")
+    normalized_source = _normalize_evidence_text(source_text) if source_text else None
+
     for field in list_fields:
         value = data.get(field, [])
         if value is None:
             value = []
         if not isinstance(value, list):
             raise ValueError(f"Resume extraction field '{field}' must be an array")
-        data[field] = [item for item in value if isinstance(item, dict)]
+
+        validated_items = []
+        for index, item in enumerate(value):
+            if not isinstance(item, dict):
+                raise ValueError(
+                    f"Resume extraction field '{field}' item {index} must be an object"
+                )
+
+            confidence = item.get("confidence")
+            if confidence is not None:
+                if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+                    raise ValueError(
+                        f"Resume extraction field '{field}' item {index} has invalid confidence"
+                    )
+                if not math.isfinite(confidence) or not 0 <= confidence <= 1:
+                    raise ValueError(
+                        f"Resume extraction field '{field}' item {index} confidence must be between 0 and 1"
+                    )
+
+            evidence = item.get("evidence")
+            if evidence is not None and not isinstance(evidence, str):
+                raise ValueError(
+                    f"Resume extraction field '{field}' item {index} evidence must be a string or null"
+                )
+            if isinstance(evidence, str):
+                evidence = evidence.strip()
+                if len(evidence) > 2000:
+                    raise ValueError(
+                        f"Resume extraction field '{field}' item {index} evidence exceeds 2000 characters"
+                    )
+                item["evidence"] = evidence or None
+
+            if not item.get("evidence"):
+                item["evidence_status"] = "missing"
+            elif normalized_source is None:
+                item["evidence_status"] = "not_checked"
+            else:
+                normalized_evidence = _normalize_evidence_text(item["evidence"])
+                item["evidence_status"] = (
+                    "verified"
+                    if normalized_evidence and normalized_evidence in normalized_source
+                    else "unverified"
+                )
+            validated_items.append(item)
+
+        data[field] = validated_items
+
     for field in ("headline", "summary", "current_location"):
         value = data.get(field)
         data[field] = value.strip() if isinstance(value, str) else ""
+
     if not any(data.get(field) for field in list_fields) and not data.get("summary"):
         raise ValueError("Resume extraction produced no usable career information")
     return data
@@ -261,7 +326,7 @@ def llm_extract(text: str) -> dict[str, Any]:
     if not settings.openai_api_key:
         data = deterministic_extract(text)
         data["extraction_method"] = "deterministic_fallback"
-        return validate_extraction(data)
+        return validate_extraction(data, source_text=text)
 
     payload = {
         "model": settings.openai_model,
@@ -304,7 +369,7 @@ def llm_extract(text: str) -> dict[str, Any]:
         content = response.json()["choices"][0]["message"]["content"]
     data = _json_from_response(content)
     data["extraction_method"] = "openai_structured"
-    return validate_extraction(data)
+    return validate_extraction(data, source_text=text)
 
 
 def _date(value: Any) -> date | None:

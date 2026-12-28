@@ -1,3 +1,5 @@
+import pytest
+
 from app.resume_processing import _career_extraction_schema, validate_extraction
 
 
@@ -60,3 +62,59 @@ def test_all_extracted_fact_types_include_evidence_and_confidence():
         assert "evidence" in item_schema["properties"]
         assert "confidence" in item_schema["properties"]
         assert set(item_schema["required"]) == set(item_schema["properties"])
+
+
+
+@pytest.mark.parametrize("confidence", [0, 0.25, 0.5, 0.99, 1, None])
+def test_validate_extraction_accepts_confidence_in_range(confidence):
+    result = validate_extraction({
+        "summary": "Engineer",
+        "experiences": [{"company_name": "Example", "confidence": confidence}],
+    })
+    assert result["experiences"][0]["confidence"] == confidence
+
+
+@pytest.mark.parametrize("confidence", [-0.01, 1.01, float("nan"), float("inf"), True, "0.8"])
+def test_validate_extraction_rejects_invalid_confidence(confidence):
+    with pytest.raises(ValueError, match="confidence"):
+        validate_extraction({
+            "summary": "Engineer",
+            "experiences": [{"company_name": "Example", "confidence": confidence}],
+        })
+
+
+@pytest.mark.parametrize("field", ["experiences", "education", "skills", "projects", "certifications"])
+def test_validate_extraction_rejects_non_object_fact_instead_of_dropping_it(field):
+    with pytest.raises(ValueError, match=field):
+        validate_extraction({"summary": "Engineer", field: [{"name": "valid"}, "malformed"]})
+
+
+def test_validate_extraction_checks_evidence_against_source_text():
+    result = validate_extraction({
+        "summary": "Engineer",
+        "skills": [
+            {"name": "Spring Boot", "evidence": "Built Spring Boot services", "confidence": 0.9},
+            {"name": "Azure", "evidence": "Designed Azure infrastructure", "confidence": 0.8},
+            {"name": "Kafka", "evidence": None, "confidence": None},
+        ],
+    }, source_text="Built   Spring Boot services for payments.")
+
+    assert result["skills"][0]["evidence_status"] == "verified"
+    assert result["skills"][1]["evidence_status"] == "unverified"
+    assert result["skills"][2]["evidence_status"] == "missing"
+
+
+def test_validate_extraction_rejects_non_string_evidence():
+    with pytest.raises(ValueError, match="evidence"):
+        validate_extraction({
+            "summary": "Engineer",
+            "skills": [{"name": "Java", "evidence": {"text": "Java"}}],
+        })
+
+
+def test_confidence_schema_declares_zero_to_one_bounds():
+    schema = _career_extraction_schema()
+    for field in ("experiences", "education", "skills", "projects", "certifications"):
+        confidence = schema["properties"][field]["items"]["properties"]["confidence"]
+        assert confidence["minimum"] == 0
+        assert confidence["maximum"] == 1
