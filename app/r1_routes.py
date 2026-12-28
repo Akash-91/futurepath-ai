@@ -259,6 +259,8 @@ def list_career_fact_conflicts(request: Request, db: Session = Depends(get_db)):
             serialized = []
             for row in candidates:
                 resume = db.get(Resume, row.source_resume_id)
+                if resume and resume.user_id != user.id:
+                    resume = None
                 values = {
                     column.name: (getattr(row, column.name).isoformat() if isinstance(getattr(row, column.name), date) else getattr(row, column.name))
                     for column in model.__table__.columns
@@ -312,6 +314,8 @@ def resolve_career_fact_conflict(payload: dict, request: Request, db: Session = 
     if set(by_id) != set(ids):
         raise HTTPException(status_code=404, detail="One or more career facts were not found for this user.")
     canonical = by_id[canonical_id]
+    if len({by_id[value].source_resume_id for value in ids if by_id[value].source_resume_id}) < 2:
+        raise HTTPException(status_code=422, detail="Reconciliation requires facts from at least two resumes.")
     def identity(row):
         return tuple(
             (value.isoformat() if isinstance(value, date) else value.strip().casefold() if isinstance(value, str) else value)
