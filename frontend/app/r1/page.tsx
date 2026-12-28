@@ -78,7 +78,7 @@ export default function R1Page() {
   if (!data) return <ErrorState title="Career profile unavailable" description={message || 'We could not load your profile.'} onRetry={() => { setLoading(true); void load().catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Could not load R1 profile.')).finally(() => setLoading(false)); }} />;
   const p = data.profile ?? {};
 
-  return <main style={{ minHeight: '100vh', padding: '42px 24px', background: '#f7f5ef', color: '#17241f', fontFamily: 'Arial, sans-serif' }}>
+  return <main className="r1-page r1-profile-page">
     <section style={{ maxWidth: 1050, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
         <div><div style={{ letterSpacing: 2, fontSize: 12 }}>FUTUREPATH AI · R1</div><h1 style={{ margin: '8px 0' }}>Career Profile</h1><p style={{ margin: 0 }}>AI-extracted facts are evidence; your confirmed corrections are authoritative.</p></div>
