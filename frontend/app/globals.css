@@ -362,32 +362,13 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 @media(max-width:700px){
  .career-companion.fp-companion.fp-companion-sidebar{left:auto!important;right:10px!important;top:auto!important;bottom:8px!important;align-items:flex-end}
  .career-companion.fp-companion.fp-companion-sidebar .career-companion-avatar{width:88px;height:120px}
- .career-companion.fp-companion.fp-companion-library{left:auto!important;right:8px!important;top:66px!important;align-items:flex-end}
- .career-companion.fp-companion.fp-companion-library .career-companion-avatar{width:82px;height:112px}
-}
-.r1-experience-dates{color:#587267!important;font-size:13px!important;font-weight:700!important}
-.r2-role-intro{margin:-7px 0 18px;color:#68776f;font-size:13px;line-height:1.6}
-.r2-role-suggestions{display:grid;gap:12px;margin:18px 0 20px}
-.r2-suggestion-heading{display:grid;gap:6px}
-.r2-suggestion-heading>div{display:grid;gap:4px}
-.r2-suggestion-eyebrow{color:#288064;font-size:9px;font-weight:900;letter-spacing:1.5px}
-.r2-suggestion-heading strong{color:#203b32;font-size:14px}
-.r2-suggestion-heading>small,.r2-manual-role>small{color:#73817a;font-size:11px;line-height:1.5}
-.r2-suggestion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.r2-suggestion-card{display:grid;gap:7px;min-height:108px;padding:13px;border:1px solid #dfe9e3;border-radius:12px;background:#fbfdfb;color:#203b32;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
-.r2-suggestion-card:hover{border-color:#80b9a0;transform:translateY(-2px)}
-.r2-suggestion-card.is-selected{border-color:#16866a;background:#edf7f1;box-shadow:0 0 0 2px rgba(22,134,106,.10)}
-.r2-suggestion-number{color:#2c9877;font-size:9px;font-weight:900;letter-spacing:1px}
-.r2-suggestion-card strong{font-size:12px;line-height:1.35}
-.r2-suggestion-card small{color:#718078;font-size:10px}
-.r2-manual-role{margin-top:16px}
-@media(max-width:540px){.r2-suggestion-grid{grid-template-columns:1fr 1fr}.r2-suggestion-card{min-height:100px;padding:10px}.r2-suggestion-card strong{font-size:11px}}
+ .career-companion/* Library and Architecture Explorer share a proportional hero position.
+   CareerCompanion supplies the left offset so drag and resize behavior remain active. */
+.fp-companion.fp-companion-library,
+.fp-companion.fp-companion-architecture{right:auto!important;bottom:auto!important;top:66px!important;align-items:flex-start}
+.fp-companion.fp-companion-architecture{top:8px!important}
+.career-companion.fp-companion.fp-companion-library .career-companion-avatar,
+.career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:82px;height:112px;min-width:82px;min-height:112px}
+.career-companion.fp-companion.fp-companion-library .fp-companion-bubble,
+.career-companion.fp-companion.fp-companion-architecture .fp-companion-bubble{--companion-x:70vw}
 
-/* Architecture Explorer companion sits above the FuturePath brand in its own sidebar. */
-.career-companion.fp-companion.fp-companion-architecture{left:24px!important;right:auto!important;top:10px!important;bottom:auto!important;align-items:flex-start}
-.career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:112px;height:150px}
-.career-companion.fp-companion.fp-companion-architecture .fp-companion-bubble{left:24px;right:auto;--companion-x:24px}
-@media(max-width:700px){
- .career-companion.fp-companion.fp-companion-architecture{left:12px!important;top:8px!important;right:auto!important;bottom:auto!important}
- .career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:82px;height:112px}
-}
