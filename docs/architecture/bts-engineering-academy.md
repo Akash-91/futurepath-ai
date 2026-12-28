@@ -89,6 +89,14 @@ A target role can retain multiple job-description sources, including archived ve
 
 The R1/R2 HTTPX acceptance script now includes a regression scenario with two active sources, verifies explicit source selection, rejects malformed and non-owned source IDs, and reports R1 and R2 coverage separately. These are test definitions until the updated script has been executed successfully against the current branch.
 
+## R2 immutable evidence snapshots
+
+Each RequirementMatch now stores a JSONB snapshot of the exact confirmed R1 skill used for a match: skill name/category, proficiency, years of experience, last-used date, user evidence notes and source-resume reference. The live `matched_user_skill_id` remains a navigational reference, but it is not the sole source of historical truth because R1 profile corrections can delete or replace UserSkill rows.
+
+Migration `0016_r2_match_evidence_snapshots` adds this field and backfills existing matches when the referenced UserSkill still exists. New assessments write the snapshot in the same transaction as the match. The API returns it and the target-role workspace displays it beside the match rationale. The R1/R2 E2E script removes a matched skill from the live profile and verifies that the historical assessment still returns the original evidence snapshot.
+
+This is implemented and covered by an acceptance test definition; the migration and updated end-to-end script still require execution against the current branch before being called validated.
+
 ## AI/ML status boundary
 
 R1 documents optional structured extraction, deterministic fallback, evidence/provenance, normalization and an embedding persistence foundation. JSONB embedding payload storage is not native pgvector indexing. The handbook teaches ML, embeddings, RAG and agent safety as educational/future architecture; it must not claim a production RAG or companion agent exists.
