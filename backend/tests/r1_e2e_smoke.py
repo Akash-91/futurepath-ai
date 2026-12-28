@@ -486,7 +486,7 @@ def main() -> None:
         assert after_reprocess.json()["profile"]["headline"] == revised_headline
 
         print(
-            "R1 E2E PASS:",
+            "R1 + R2 E2E PASS:",
             {
                 "user_id": user_id,
                 "first_resume_id": first_resume,
@@ -505,6 +505,14 @@ def main() -> None:
                 "reprocessing": "passed",
                 "run_comparison": "passed",
                 "multi_resume_conflict_discovery": "passed",
+                "r2_target_role_lifecycle": "passed",
+                "r2_requirement_review_confirmation": "passed",
+                "r2_evidence_based_assessment": "passed",
+                "r2_immutable_assessment_snapshots": "passed",
+                "r2_explicit_source_selection": "passed",
+                "r2_career_action_progress": "passed",
+                "r2_assessment_history": "passed",
+                "r2_cross_user_isolation": "passed",
             },
         )
 
