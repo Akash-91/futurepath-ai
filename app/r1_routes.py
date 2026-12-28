@@ -228,6 +228,110 @@ def compare_resume_extractions(
     }
 
 
+@router.get("/career-profile/conflicts")
+def list_career_fact_conflicts(request: Request, db: Session = Depends(get_db)):
+    """Find duplicate/conflicting structured facts imported from multiple resumes."""
+    user = current_user(request, db)
+    specs = {
+        "experience": (Experience, ("company_name", "job_title", "start_date")),
+        "education": (Education, ("institution", "qualification", "start_date")),
+        "project": (Project, ("name",)),
+        "certification": (Certification, ("name", "issuing_organization")),
+    }
+    conflicts = []
+    for fact_type, (model, identity_fields) in specs.items():
+        rows = list(db.scalars(select(model).where(
+            model.user_id == user.id,
+            model.is_superseded.is_(False),
+            model.source_resume_id.is_not(None),
+        )).all())
+        groups = {}
+        for row in rows:
+            identity = tuple(
+                (getattr(row, field).isoformat() if isinstance(getattr(row, field), date) else str(getattr(row, field) or "").casefold())
+                for field in identity_fields
+            )
+            groups.setdefault(identity, []).append(row)
+        for identity, candidates in groups.items():
+            source_ids = {row.source_resume_id for row in candidates}
+            if len(candidates) < 2 or len(source_ids) < 2:
+                continue
+            serialized = []
+            for row in candidates:
+                resume = db.get(Resume, row.source_resume_id)
+                values = {
+                    column.name: (getattr(row, column.name).isoformat() if isinstance(getattr(row, column.name), date) else getattr(row, column.name))
+                    for column in model.__table__.columns
+                    if column.name not in {"id", "user_id", "source_resume_id", "is_user_managed", "is_user_confirmed", "is_superseded", "created_at", "updated_at"}
+                }
+                serialized.append({
+                    "id": str(row.id),
+                    "source_resume_id": str(row.source_resume_id),
+                    "source_filename": resume.original_filename if resume else None,
+                    "values": values,
+                })
+            distinct_values = {json.dumps(item["values"], sort_keys=True, default=str) for item in serialized}
+            if len(distinct_values) > 1:
+                conflicts.append({
+                    "fact_type": fact_type,
+                    "identity": list(identity),
+                    "candidates": serialized,
+                })
+    return {"conflicts": conflicts, "count": len(conflicts)}
+
+
+@router.post("/career-profile/conflicts/resolve")
+def resolve_career_fact_conflict(payload: dict, request: Request, db: Session = Depends(get_db)):
+    """Keep a user-selected canonical fact, merge complementary values and supersede duplicates."""
+    user = current_user(request, db)
+    specs = {
+        "experience": (Experience, ("employment_type", "location", "end_date", "is_current", "description", "achievements")),
+        "education": (Education, ("field_of_study", "end_date", "grade", "description")),
+        "project": (Project, ("role", "description", "technologies", "project_url", "start_date", "end_date")),
+        "certification": (Certification, ("credential_id", "credential_url", "issue_date", "expiry_date", "does_not_expire")),
+    }
+    fact_type = payload.get("fact_type") if isinstance(payload, dict) else None
+    spec = specs.get(fact_type)
+    if not spec:
+        raise HTTPException(status_code=422, detail="Unsupported career fact type.")
+    try:
+        canonical_id = UUID(str(payload.get("canonical_id")))
+        duplicate_ids = [UUID(str(value)) for value in payload.get("duplicate_ids", [])]
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=422, detail="canonical_id and duplicate_ids must be valid UUIDs.")
+    if not duplicate_ids or canonical_id in duplicate_ids or len(set(duplicate_ids)) != len(duplicate_ids):
+        raise HTTPException(status_code=422, detail="Choose one canonical fact and one or more distinct duplicates.")
+    model, merge_fields = spec
+    ids = [canonical_id, *duplicate_ids]
+    rows = list(db.scalars(select(model).where(
+        model.id.in_(ids),
+        model.user_id == user.id,
+        model.is_superseded.is_(False),
+    )).all())
+    by_id = {row.id: row for row in rows}
+    if set(by_id) != set(ids):
+        raise HTTPException(status_code=404, detail="One or more career facts were not found for this user.")
+    canonical = by_id[canonical_id]
+    for duplicate_id in duplicate_ids:
+        duplicate = by_id[duplicate_id]
+        for field in merge_fields:
+            current_value = getattr(canonical, field)
+            incoming_value = getattr(duplicate, field)
+            if isinstance(current_value, list) and isinstance(incoming_value, list):
+                setattr(canonical, field, list(dict.fromkeys([*current_value, *incoming_value])))
+            elif current_value in (None, "", [] ) and incoming_value not in (None, "", []):
+                setattr(canonical, field, incoming_value)
+        duplicate.is_superseded = True
+    canonical.is_user_managed = True
+    db.commit()
+    return {
+        "fact_type": fact_type,
+        "canonical_id": str(canonical.id),
+        "superseded_ids": [str(value) for value in duplicate_ids],
+        "status": "resolved",
+    }
+
+
 @router.post("/evidence/{evidence_id}/review")
 def review_career_fact_evidence(evidence_id: UUID, payload: dict, request: Request, db: Session = Depends(get_db)):
     """Record a user decision while preserving the original extraction snapshot."""
