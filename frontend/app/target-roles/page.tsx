@@ -7,7 +7,8 @@ import { EmptyState, LoadingState } from "../ui/PageStates";
 type TargetRole = { id: string; title: string; seniority?: string | null; location?: string | null; work_mode?: string | null; is_active?: boolean; deleted_at?: string | null }; 
 type RoleSource = { id: string; source_label: string | null; original_filename: string | null; content_type: string | null; file_size_bytes: number | null; content_hash: string; is_active: boolean; requirements_confirmed_at: string | null; created_at: string };
 type Requirement = { id: string; text: string; skill: string | null; importance: string };
-type Match = { requirement_id: string; requirement: string; skill: string | null; importance: string; classification: string; score: number; rationale: string };
+type MatchEvidence = { user_skill_id: string; skill_name: string; skill_category: string | null; proficiency_level: number | null; years_experience: number | null; last_used_date: string | null; evidence_notes: string | null; source_resume_id: string | null };
+type Match = { requirement_id: string; requirement: string; skill: string | null; importance: string; classification: string; score: number; rationale: string; evidence_snapshot: MatchEvidence | null };
 type CareerAction = { id: string; action_type: string; skill: string; title: string; description: string; priority: string; status: "not_started" | "in_progress" | "completed" };
 type Assessment = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; scoring_version: string; matches: Match[] };
 type AssessmentHistoryItem = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; created_at: string };
@@ -383,7 +384,7 @@ export default function TargetRolesPage() {
           <div><strong>{assessment.unknown_requirement_count}</strong><span>Needs review</span></div>
           <div><strong>{assessment.scoring_version}</strong><span>Scoring rule</span></div>
         </div>
-        <div className="r2-requirements">{assessment.matches.map((match, index) => <div className="r2-requirement" key={index}><div><strong>{match.skill ?? "Unmapped requirement"}</strong><p>{match.requirement}</p><small>{match.rationale}</small></div><span className={`r2-tag ${match.classification}`}>{match.classification}</span></div>)}</div>
+        <div className="r2-requirements">{assessment.matches.map((match, index) => <div className="r2-requirement" key={index}><div><strong>{match.skill ?? "Unmapped requirement"}</strong><p>{match.requirement}</p><small>{match.rationale}</small>{match.evidence_snapshot && <small>Confirmed profile evidence: {match.evidence_snapshot.skill_name}{match.evidence_snapshot.proficiency_level ? ` · proficiency ${match.evidence_snapshot.proficiency_level}/5` : ""}{match.evidence_snapshot.years_experience !== null ? ` · ${match.evidence_snapshot.years_experience} years` : ""}{match.evidence_snapshot.evidence_notes ? ` · ${match.evidence_snapshot.evidence_notes}` : ""}</small>}</div><span className={`r2-tag ${match.classification}`}>{match.classification}</span></div>)}</div>
         <p className="r2-footnote">Assessed job description: {sources.find(source => source.id === assessment.source_id)?.source_label || sources.find(source => source.id === assessment.source_id)?.original_filename || "Saved job description"}.</p>
         <p className="r2-footnote">This is a transparent comparison of confirmed profile evidence, not a hiring probability. The score excludes unknown requirements and uses the versioned rule shown above.</p>
       </section>}
