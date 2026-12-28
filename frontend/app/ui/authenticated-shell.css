@@ -51,8 +51,17 @@
 
 
 /* Architecture Explorer and Engineering Library provide their own page navigation. */
-.fp-app-shell.is-immersive-learning .fp-app-sidebar,.fp-app-shell.is-immersive-learning>.fp-app-main>.fp-app-topbar{display:none}
+.fp-app-shell.is-immersive-learning .fp-app-sidebar{display:none}
 .fp-app-shell.is-immersive-learning .fp-app-main{margin-left:0}
 .fp-app-shell.is-immersive-learning .fp-app-content{min-height:100vh}
 .fp-app-shell.is-immersive-learning .fp-app-content>.arch-shell{min-height:100vh}
 @media(max-width:700px){.fp-app-shell.is-immersive-learning .fp-app-content>.workspace-shell{min-height:100vh;padding:0}}
+
+/* Shared engineering header: standard authenticated product navigation without the global workspace sidebar. */
+.fp-technical-nav{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto}
+.fp-technical-nav a{padding:9px 13px;border:1px solid transparent;border-radius:9px;color:#667873;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap;transition:background .16s,border-color .16s,color .16s}
+.fp-technical-nav a:hover{background:#f4f7f5;color:#172b28}
+.fp-technical-nav a.is-active{border-color:#dcece3;background:#edf7f1;color:#145d49}
+.fp-app-shell.is-immersive-learning .fp-app-main{margin-left:0}
+.fp-app-shell.is-immersive-learning .fp-app-content{min-height:calc(100vh - 66px)}
+@media(max-width:700px){.fp-technical-nav{gap:3px;margin:0 6px;overflow-x:auto}.fp-technical-nav a{padding:8px 9px;font-size:9px}.fp-app-shell.is-immersive-learning .fp-app-topbar{height:58px;padding:0 10px;gap:5px}.fp-app-shell.is-immersive-learning .fp-app-breadcrumb{display:none}.fp-app-shell.is-immersive-learning .fp-app-account-trigger{gap:5px}.fp-app-shell.is-immersive-learning .fp-app-account-name{display:none}}
