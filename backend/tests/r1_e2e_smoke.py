@@ -272,11 +272,19 @@ def main() -> None:
         assert assessment["requirements_snapshot_hash"], assessment
 
         # Editing the source after an assessment must not rewrite its historical requirement snapshot.
-        original_requirement = assessment["matches"][0]["requirement"]
+        original_match = assessment["matches"][0]
+        original_requirement = original_match["requirement"]
         revised_source_requirements = client.get(
             f"/r2/target-roles/{role_id}/sources/{source_response.json()['source_id']}/requirements"
         ).json()["requirements"]
-        revised_source_requirements[0]["text"] = "Revised wording for a future assessment only"
+        # Mutate the exact requirement represented by the selected historical match.
+        # Several skills can be extracted from one source line, so source_position
+        # alone is not a unique ordering key.
+        matching_source_requirement = next(
+            row for row in revised_source_requirements
+            if row["id"] == original_match["requirement_id"]
+        )
+        matching_source_requirement["text"] = "Revised wording for a future assessment only"
         revise_source = client.post(
             f"/r2/target-roles/{role_id}/sources/{source_response.json()['source_id']}/confirm-requirements",
             json={"requirements": revised_source_requirements},
@@ -284,7 +292,10 @@ def main() -> None:
         assert revise_source.status_code == 200, revise_source.text
         immutable_assessment = client.get(f"/r2/assessments/{assessment['id']}")
         assert immutable_assessment.status_code == 200, immutable_assessment.text
-        assert immutable_assessment.json()["matches"][0]["requirement"] == original_requirement
+        immutable_matches_by_id = {
+            row["requirement_id"]: row for row in immutable_assessment.json()["matches"]
+        }
+        assert immutable_matches_by_id[original_match["requirement_id"]]["requirement"] == original_requirement
         assert immutable_assessment.json()["requirements_snapshot_hash"] == assessment["requirements_snapshot_hash"]
 
         actions_response = client.get(f"/r2/assessments/{assessment['id']}/actions")
