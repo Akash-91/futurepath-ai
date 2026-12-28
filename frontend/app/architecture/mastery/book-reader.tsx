@@ -29,10 +29,6 @@ export default function BookReader({ title, chapter, pages }: BookReaderProps) {
     return () => media.removeEventListener("change", update);
   }, [pages.length]);
 
-  useEffect(() => {
-    setPageIndex(0);
-    setTurning(null);
-  }, [title, chapter]);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
