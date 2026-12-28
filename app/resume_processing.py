@@ -13,7 +13,8 @@ from .config import settings
 from .db.session import SessionLocal
 from .models.career import CareerProfile, Education, Experience, Project, Certification, Skill, UserSkill, ResumeExtraction
 from .models.core import ProcessingJob, Resume
-from .storage import resume_storage\nfrom .document_ingestion import extract_document_text
+from .storage import resume_storage
+from .document_ingestion import extract_document_text
 
 
 def sha256_bytes(data: bytes) -> str:
