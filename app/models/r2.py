@@ -16,6 +16,7 @@ class TargetRole(Base):
     location: Mapped[str | None] = mapped_column(String(160))
     work_mode: Mapped[str | None] = mapped_column(String(40))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    requirements_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -77,3 +78,23 @@ class RequirementMatch(Base):
     score: Mapped[float] = mapped_column(Numeric(4, 3), nullable=False)
     matched_user_skill_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("user_skills.id", ondelete="SET NULL"))
     rationale: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class CareerAction(Base):
+    __tablename__ = "career_actions"
+    __table_args__ = (
+        Index("ix_career_actions_assessment", "assessment_id"),
+        Index("ix_career_actions_user_status", "user_id", "status"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    assessment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("gap_assessments.id", ondelete="CASCADE"), nullable=False)
+    requirement_match_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("requirement_matches.id", ondelete="SET NULL"))
+    action_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    skill: Mapped[str] = mapped_column(String(120), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    priority: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="not_started")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
