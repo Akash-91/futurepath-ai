@@ -770,13 +770,13 @@ HIGH
 
 ---
 
-# 20. RELEASE 3 — Market & Learning Intelligence
+# 20. RELEASE 3 — AI Engineering Deep Dive
 
 ## Goal
 
 Answer:
 
-> **“What is the market demanding, where do I stand against it, and what should I learn next?”**
+> **“How do we build reliable AI systems that understand, retrieve, reason over and explain career knowledge?”**
 
 ---
 
@@ -784,56 +784,48 @@ Answer:
 
 R3 adds:
 
-- job-description ingestion at scale
-- market requirements
-- market skill taxonomy
-- market trends
-- role clustering
-- market intelligence
-- RAG
-- learning-resource ingestion
-- educational RAG
-- market-aware recommendations
-- personalized learning paths
-- semantic caching when justified
+- embedding fundamentals and embedding-generation pipelines
+- semantic search and similarity evaluation
+- vector database evaluation and integration
+- hybrid retrieval and reranking
+- production RAG ingestion, chunking, retrieval and grounded generation
+- structured LLM extraction and reasoning
+- prompt/version management and model evaluation
+- AI quality, latency, cost and observability measurement
+- learning-resource retrieval and grounded explanations
+- agentic workflows with bounded tools, approvals and guardrails
 
 ---
 
 # 22. R3 Architecture
 
 ```text
-                    ┌──────────────────┐
-                    │ Market JDs       │
-                    └────────┬─────────┘
-                             ▼
-                   ┌──────────────────┐
-                   │ JD Extraction    │
-                   └────────┬─────────┘
-                            ▼
-                   ┌──────────────────┐
-                   │ Skill Taxonomy   │
-                   └────────┬─────────┘
-                            ▼
-                  ┌─────────────────────┐
-                  │ Market Intelligence │
-                  └─────────┬───────────┘
-                            │
-                 ┌──────────┼───────────┐
-                 ▼          ▼           ▼
-              Skills     Market      Role
-                        Trends      Clusters
-                 │          │           │
-                 └──────────┼───────────┘
-                            ▼
-                      RAG Retrieval
-                            │
-                            ▼
-                  ┌──────────────────┐
-                  │ Recommendation   │
-                  │ Engine           │
-                  └────────┬─────────┘
-                           ▼
-                  Personalized Plan
+Confirmed Career Profile + Confirmed Role Requirements
+                         │
+                         ▼
+              Content Preparation
+        (normalization, chunking, metadata)
+                         │
+                         ▼
+               Embedding Generation
+                         │
+                         ▼
+              Vector + Keyword Index
+                         │
+                         ▼
+              Hybrid Retrieval / Filters
+                         │
+                         ▼
+                 Reranking + Context
+                         │
+                         ▼
+              Grounded LLM Generation
+                         │
+                         ▼
+             Evaluation + Observability
+                         │
+                         ▼
+            Explainable Career Guidance
 ```
 
 ---
@@ -916,7 +908,7 @@ Educational RAG is a future capability identified in the broader HLD.
 
 ---
 
-# 25. R3 Market Intelligence
+# 25. R5 Job Market Intelligence
 
 The system can calculate:
 
@@ -959,7 +951,7 @@ The broader HLD proposes DBSCAN-style market clustering as a future intelligence
 
 ---
 
-# 26. RELEASE 4 — Continuous Personal Career Intelligence
+# 26. RELEASE 4 — Resume and ATS Optimization
 
 ## Goal
 
@@ -973,26 +965,19 @@ Answer:
 
 # 27. R4 Capabilities
 
-R4 may introduce:
+R4 focuses on making a candidate's resume more relevant to a specific target role:
 
-- continuous feedback
-- user ratings
-- career progression tracking
-- observed career outcomes
-- feedback-driven recommendation learning
-- advanced market intelligence
-- autonomous workflows where justified
-- MCP/tool calling where justified
-- agents where justified
-- event-driven architecture where justified
-- Kafka where justified
-- microservices where justified
-- Kubernetes/OpenShift where justified
-- dedicated vector infrastructure where justified
+- ATS-oriented resume structure and readability analysis
+- job-description-to-resume keyword and skill alignment
+- evidence-backed recommendations for missing or weak resume content
+- user-approved resume rewrites and bullet improvements
+- role-specific resume versions and version history
+- cover-letter generation aligned to confirmed candidate evidence
+- safeguards against inventing experience, skills or achievements
 
 ---
 
-# 28. R4 Feedback Loop
+# 28. RELEASE 6 — Application Automation and Feedback Loop
 
 ```text
 Recommendation
@@ -1022,7 +1007,7 @@ The broader HLD describes both implicit career progression and explicit user rat
 
 ---
 
-# 29. R4 Agents
+# 29. R6 Agents and Workflow Orchestration
 
 Agents are not automatically required.
 
@@ -1050,7 +1035,7 @@ Until that complexity exists:
 
 ---
 
-# 30. R4 MCP
+# 30. R6 MCP and External Tool Integrations
 
 MCP/tool calling becomes useful when FuturePath needs standardized access to external tools/data sources.
 
@@ -1069,7 +1054,7 @@ MCP should be introduced because of an integration requirement, not simply becau
 
 ---
 
-# 31. R4 Event Architecture
+# 31. R6 Event Architecture
 
 Potential evolution:
 
@@ -1091,7 +1076,7 @@ Kafka becomes a candidate when we have:
 
 ---
 
-# 32. R4 Microservices Evolution
+# 32. R6 Microservices Evolution
 
 The modular monolith may eventually evolve into:
 
