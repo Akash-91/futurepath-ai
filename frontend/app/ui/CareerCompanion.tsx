@@ -75,7 +75,7 @@ export default function CareerCompanion() {
     const x = isLibrary || isArchitectureExplorer
       ? Math.max(8, Math.round(window.innerWidth * 0.70 - companionWidth))
       : 38;
-    const y = isLibrary ? 66 : isArchitectureExplorer ? 8 : Math.max(90, window.innerHeight - 250);
+    const y = isLibrary || isArchitectureExplorer ? 66 : Math.max(90, window.innerHeight - 250);
     setPosition({ x, y });
     setOpen(false);
   }, [pathname]);
