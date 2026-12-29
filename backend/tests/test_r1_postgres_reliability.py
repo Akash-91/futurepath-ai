@@ -309,3 +309,60 @@ def test_outbox_publish_success_marks_event_dispatched(postgres, monkeypatch):
         assert event.dispatched_at is not None
     finally:
         verify.close()
+
+
+def test_career_profiles_and_facts_are_isolated_per_resume_and_cascade_on_delete(postgres):
+    from app.models.career import CareerProfile, Experience
+    from app.r1_profile import profile_snapshot, save_user_corrections, confirm_profile
+
+    factory, ids = postgres
+    db = factory()
+    try:
+        first = db.get(Resume, ids["resume_id"])
+        second = Resume(
+            user_id=ids["user_id"],
+            original_filename="alternate-resume.pdf",
+            content_type="application/pdf",
+            file_size_bytes=256,
+            storage_key=f"r1-integration/{uuid4().hex}.pdf",
+            checksum_sha256="b" * 64,
+        )
+        db.add(second)
+        db.flush()
+
+        save_user_corrections(db, ids["user_id"], first.id, {
+            "profile": {"headline": "Java Backend Engineer"},
+            "experiences": [{
+                "company_name": "Company One", "job_title": "Backend Engineer",
+                "description": "Built Java services",
+            }],
+        })
+        save_user_corrections(db, ids["user_id"], second.id, {
+            "profile": {"headline": "Cloud Architect"},
+            "experiences": [{
+                "company_name": "Company Two", "job_title": "Cloud Architect",
+                "description": "Designed cloud platforms",
+            }],
+        })
+        db.commit()
+
+        first_snapshot = profile_snapshot(db, ids["user_id"], first.id)
+        second_snapshot = profile_snapshot(db, ids["user_id"], second.id)
+        assert first_snapshot["profile"].headline == "Java Backend Engineer"
+        assert second_snapshot["profile"].headline == "Cloud Architect"
+        assert [x.company_name for x in first_snapshot["experiences"]] == ["Company One"]
+        assert [x.company_name for x in second_snapshot["experiences"]] == ["Company Two"]
+
+        confirm_profile(db, ids["user_id"], second.id)
+        assert profile_snapshot(db, ids["user_id"], second.id)["profile"].is_user_confirmed is True
+        assert profile_snapshot(db, ids["user_id"], first.id)["profile"].is_user_confirmed is False
+
+        second_id = second.id
+        db.delete(first)
+        db.commit()
+        assert db.scalar(select(CareerProfile).where(CareerProfile.resume_id == ids["resume_id"])) is None
+        assert db.scalar(select(Experience).where(Experience.source_resume_id == ids["resume_id"])) is None
+        assert db.scalar(select(CareerProfile).where(CareerProfile.resume_id == second_id)) is not None
+        assert db.scalar(select(Experience).where(Experience.source_resume_id == second_id)) is not None
+    finally:
+        db.close()
