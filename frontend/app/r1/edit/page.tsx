@@ -88,6 +88,12 @@ export default function R1EditPage() {
     try {
       const years=profile.years_experience.trim()?Number(profile.years_experience):null;
       if(years!==null&&(!Number.isFinite(years)||years<0||years>99))throw new Error('Years of experience must be between 0 and 99.');
+      if(sections.experiences.some(x=>!asText(x.company_name).trim()||!asText(x.job_title).trim()))throw new Error('Every experience entry needs both a job title and company.');
+      if(sections.education.some(x=>!asText(x.institution).trim()))throw new Error('Every education entry needs an institution.');
+      if(sections.projects.some(x=>!asText(x.name).trim()))throw new Error('Every project needs a project name.');
+      if(sections.certifications.some(x=>!asText(x.name).trim()))throw new Error('Every certification needs a name.');
+      if(sections.skills.some(x=>!asText(x.name).trim()))throw new Error('Every skill needs a name.');
+      if(sections.skills.some(x=>asText(x.years_experience).trim()&&(!Number.isFinite(Number(x.years_experience))||Number(x.years_experience)<0)))throw new Error('Skill experience must be a non-negative number.');
       const payload = {
         profile:{headline:profile.headline.trim()||null,professional_summary:profile.professional_summary.trim()||null,
           current_location:profile.current_location.trim()||null,years_experience:years,
