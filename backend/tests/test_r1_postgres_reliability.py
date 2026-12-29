@@ -330,7 +330,11 @@ def test_career_profiles_and_facts_are_isolated_per_resume_and_cascade_on_delete
         db.add(second)
         db.flush()
 
-        from app.resume_processing import persist_extraction\n        persist_extraction(db, first, {"skills": [{"name": "Kafka"}]})\n        persist_extraction(db, second, {"skills": [{"name": "Kafka"}]})\n\n        save_user_corrections(db, ids["user_id"], first.id, {
+        from app.resume_processing import persist_extraction
+        persist_extraction(db, first, {"skills": [{"name": "Kafka"}]})
+        persist_extraction(db, second, {"skills": [{"name": "Kafka"}]})
+
+        save_user_corrections(db, ids["user_id"], first.id, {
             "profile": {"headline": "Java Backend Engineer"},
             "experiences": [{
                 "company_name": "Company One", "job_title": "Backend Engineer",
@@ -351,7 +355,10 @@ def test_career_profiles_and_facts_are_isolated_per_resume_and_cascade_on_delete
         assert first_snapshot["profile"].headline == "Java Backend Engineer"
         assert second_snapshot["profile"].headline == "Cloud Architect"
         assert [x.company_name for x in first_snapshot["experiences"]] == ["Company One"]
-        assert [x.company_name for x in second_snapshot["experiences"]] == ["Company Two"]\n        assert [x["name"] for x in first_snapshot["skills"]] == ["Kafka"]\n        assert [x["name"] for x in second_snapshot["skills"]] == ["Kafka"]\n        assert first_snapshot["skills"][0]["id"] != second_snapshot["skills"][0]["id"]
+        assert [x.company_name for x in second_snapshot["experiences"]] == ["Company Two"]
+        assert [x["name"] for x in first_snapshot["skills"]] == ["Kafka"]
+        assert [x["name"] for x in second_snapshot["skills"]] == ["Kafka"]
+        assert first_snapshot["skills"][0]["id"] != second_snapshot["skills"][0]["id"]
 
         confirm_profile(db, ids["user_id"], second.id)
         assert profile_snapshot(db, ids["user_id"], second.id)["profile"].is_user_confirmed is True
