@@ -316,8 +316,12 @@ def resolve_career_fact_conflict(payload: dict, request: Request, db: Session = 
     if set(by_id) != set(ids):
         raise HTTPException(status_code=404, detail="One or more career facts were not found for this user.")
     canonical = by_id[canonical_id]
-    if len({by_id[value].source_resume_id for value in ids if by_id[value].source_resume_id}) < 2:
-        raise HTTPException(status_code=422, detail="Reconciliation requires facts from at least two resumes.")
+    source_resume_ids = {by_id[value].source_resume_id for value in ids}
+    if None in source_resume_ids or len(source_resume_ids) != 1:
+        raise HTTPException(
+            status_code=409,
+            detail="Career profiles are independent per resume. Facts from different resumes cannot be merged.",
+        )
     def identity(row):
         return tuple(
             (value.isoformat() if isinstance(value, date) else value.strip().casefold() if isinstance(value, str) else value)
