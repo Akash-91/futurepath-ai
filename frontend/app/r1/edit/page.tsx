@@ -38,8 +38,7 @@ const cardStyle: React.CSSProperties = { border:'1px solid #e3e7ed',borderRadius
 const labelStyle: React.CSSProperties = { display:'grid',gap:6,color:'#334155',fontSize:13,fontWeight:600 };
 const buttonStyle: React.CSSProperties = { padding:'9px 13px',borderRadius:9,border:'1px solid #d5dce5',background:'#f8fafc',color:'#26384c',cursor:'pointer',font:'inherit' };
 const asText = (v: unknown) => v == null ? '' : String(v);
-const asList = (v: unknown) => Array.isArray(v) ? v.map(String).join('
-') : '';
+const asList = (v: unknown) => Array.isArray(v) ? v.map(String).join(', ') : '';
 
 export default function R1EditPage() {
   const router = useRouter();
