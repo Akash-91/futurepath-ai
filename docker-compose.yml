@@ -39,6 +39,8 @@ services:
       FRONTEND_URL: http://localhost:3000
       FRONTEND_ORIGINS: http://localhost:3000,http://192.168.1.144:3000
       BACKEND_URL: http://localhost:8000
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GOOGLE_FRONTEND_URL: ${GOOGLE_FRONTEND_URL:-}
       REDIS_URL: redis://redis:6379/0
       RESUME_STORAGE_PATH: /app/data/resumes
     ports:
