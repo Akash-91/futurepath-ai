@@ -54,6 +54,37 @@ def upgrade():
               )
         """)
 
+    # Evidence may have been linked to a user-global fact originating in a
+    # different resume. Keep the immutable extracted evidence, but detach the
+    # foreign canonical pointer so a later review imports into its own profile.
+    op.execute("""
+        UPDATE career_fact_evidence e
+        SET fact_entity_id = NULL, fact_entity_type = NULL
+        WHERE e.fact_entity_id IS NOT NULL
+          AND (
+            (e.fact_entity_type = 'experience' AND NOT EXISTS (
+                SELECT 1 FROM experiences f
+                WHERE f.id = e.fact_entity_id AND f.source_resume_id = e.resume_id
+            ))
+            OR (e.fact_entity_type = 'education' AND NOT EXISTS (
+                SELECT 1 FROM education f
+                WHERE f.id = e.fact_entity_id AND f.source_resume_id = e.resume_id
+            ))
+            OR (e.fact_entity_type = 'project' AND NOT EXISTS (
+                SELECT 1 FROM projects f
+                WHERE f.id = e.fact_entity_id AND f.source_resume_id = e.resume_id
+            ))
+            OR (e.fact_entity_type = 'certification' AND NOT EXISTS (
+                SELECT 1 FROM certifications f
+                WHERE f.id = e.fact_entity_id AND f.source_resume_id = e.resume_id
+            ))
+            OR (e.fact_entity_type = 'user_skill' AND NOT EXISTS (
+                SELECT 1 FROM user_skills f
+                WHERE f.id = e.fact_entity_id AND f.source_resume_id = e.resume_id
+            ))
+          )
+    """)
+
     op.drop_constraint("uq_career_profiles_user_id", "career_profiles", type_="unique")
     op.create_unique_constraint(
         "uq_career_profiles_user_resume", "career_profiles", ["user_id", "resume_id"]
