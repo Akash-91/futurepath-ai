@@ -37,6 +37,7 @@ class CareerProfileRequest(BaseModel):
 class CareerProfileResponse(CareerProfileRequest):
     id: UUID
     user_id: UUID
+    resume_id: UUID | None = None
     is_user_confirmed: bool
     confirmed_at: datetime | None = None
     model_config = {"from_attributes": True}
