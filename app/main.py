@@ -36,6 +36,17 @@ if settings.google_client_id and settings.google_client_secret:
     oauth.register(name="google", client_id=settings.google_client_id, client_secret=settings.google_client_secret, server_metadata_url="https://accounts.google.com/.well-known/openid-configuration", client_kwargs={"scope": "openid email profile"})
 
 
+def google_oauth_redirect_uri() -> str:
+    """Return the exact callback URI registered for this Google OAuth client."""
+    return settings.google_redirect_uri.strip() or f"{settings.backend_url.rstrip('/')}/auth/google/callback"
+
+
+def google_oauth_success_url() -> str:
+    """Return the browser-visible app URL after Google authentication."""
+    frontend_url = settings.google_frontend_url.strip() or settings.frontend_url
+    return f"{frontend_url.rstrip('/')}/welcome"
+
+
 def set_session_cookie(response: Response, user_id: UUID) -> None:
     token = create_access_token(str(user_id))
     response.set_cookie(key=settings.auth_cookie_name, value=token, httponly=True, secure=settings.cookie_secure, samesite="lax", max_age=settings.jwt_expire_minutes * 60, path="/")
@@ -124,7 +135,7 @@ def login(response: Response, form: OAuth2PasswordRequestForm = Depends(), db: S
 async def google_login(request: Request):
     if not settings.google_client_id or not settings.google_client_secret:
         raise HTTPException(status_code=503, detail="Google SSO is not configured on this deployment.")
-    redirect_uri = f"{settings.backend_url.rstrip('/')}/auth/google/callback"
+    redirect_uri = google_oauth_redirect_uri()
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
 
@@ -188,7 +199,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
             db.add(user)
             db.commit()
     db.refresh(user)
-    response = RedirectResponse(url=f"{settings.frontend_url.rstrip('/')}/welcome")
+    response = RedirectResponse(url=google_oauth_success_url())
     set_session_cookie(response, user.id)
     return response
 
