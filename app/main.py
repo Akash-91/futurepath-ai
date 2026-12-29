@@ -273,10 +273,25 @@ def download_resume(resume_id: UUID, request: Request, db: Session = Depends(get
 @app.post("/resumes/{resume_id}/primary", response_model=ResumeResponse)
 def set_primary_resume(resume_id: UUID, request: Request, db: Session = Depends(get_db)):
     user = get_current_user(request, db)
-    resume = db.scalar(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id, Resume.is_archived.is_(False)))
+
+    # Serialize primary-resume changes per user. Without locking the user row,
+    # two concurrent requests could both clear the previous value and then race
+    # to mark different resumes as primary.
+    db.scalar(select(User).where(User.id == user.id).with_for_update())
+
+    resume = db.scalar(select(Resume).where(
+        Resume.id == resume_id,
+        Resume.user_id == user.id,
+        Resume.is_archived.is_(False),
+    ))
     if not resume:
         raise HTTPException(status_code=404, detail="Active resume not found.")
-    db.query(Resume).filter(Resume.user_id == user.id).update({Resume.is_primary: False}, synchronize_session=False)
+
+    # Clear all previous selections, then persist exactly one active selection.
+    db.query(Resume).filter(Resume.user_id == user.id).update(
+        {Resume.is_primary: False},
+        synchronize_session="fetch",
+    )
     resume.is_primary = True
     db.commit()
     db.refresh(resume)
