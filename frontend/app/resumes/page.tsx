@@ -42,6 +42,7 @@ export default function ResumeLibraryPage() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
   const [search, setSearch] = useState('');
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -110,6 +111,7 @@ export default function ResumeLibraryPage() {
 
     setBusyAction(`${resume.id}:${action}`);
     setError('');
+    setSuccessMessage('');
     try {
       const response = await apiFetch(
         `/resumes/${resume.id}${action === 'delete' ? '' : `/${action}`}`,
@@ -121,12 +123,15 @@ export default function ResumeLibraryPage() {
       }
       if (action === 'primary') {
         const updated = await response.json() as Resume;
-        // The API guarantees one primary resume per user. Update the list in one
-        // state transition so the previous primary badge is removed immediately.
+        if (updated.id !== resume.id || updated.is_primary !== true) {
+          throw new Error('The server did not confirm this resume as primary. Refresh the library and try again.');
+        }
+        // Update the previous and newly selected badges in one state transition.
         setResumes(current => current.map(item => ({
           ...item,
           is_primary: item.id === updated.id,
         })));
+        setSuccessMessage(`${updated.original_filename} is now your primary resume. Your Career Profile will show this selection when refreshed.`);
       }
       await load();
     } catch (cause) {
@@ -201,6 +206,8 @@ export default function ResumeLibraryPage() {
         </section>
 
         {error && <div className="rl-alert" role="alert"><span aria-hidden="true">!</span>{error}<button type="button" onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
+
+        {successMessage && <div className="rl-alert" role="status" style={{ borderColor: '#cfe5d6', background: '#f4fbf6', color: '#236447' }}>{successMessage}<button type="button" onClick={() => setSuccessMessage('')} aria-label="Dismiss confirmation">×</button></div>}
 
         <section aria-labelledby="rl-files-heading">
           <div className="rl-toolbar">
