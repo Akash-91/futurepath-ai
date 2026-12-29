@@ -700,3 +700,189 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   .workspace-shell:has(.r2-layout) .r2-suggestion-grid { grid-template-columns: 1fr; }
   .workspace-shell:has(.r2-layout) .workspace-hero { align-items: flex-start; }
 }
+
+
+/* Final R1/R2 typography and control polish */
+.r1-profile-page,
+.r1-profile-page * {
+  font-family: 'DM Sans', sans-serif;
+}
+.r1-profile-page h1,
+.r1-profile-page h2,
+.r1-profile-page h3,
+.r1-profile-page .r1-profile-heading {
+  font-family: 'Manrope', sans-serif !important;
+}
+.r1-profile-page article {
+  color: #43564c;
+}
+.r1-profile-page article p,
+.r1-profile-page article li {
+  color: #52665b !important;
+  font-family: 'DM Sans', sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.8 !important;
+  letter-spacing: 0 !important;
+}
+.r1-profile-page article ul {
+  margin: 10px 0 14px;
+  padding-left: 22px;
+}
+.r1-profile-page article li {
+  padding-left: 3px;
+  margin: 3px 0;
+}
+.r1-profile-page article h3 {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  line-height: 1.45 !important;
+  letter-spacing: -.2px !important;
+}
+
+/* Explicit layout declarations were missing from the JD tabs/intake wrappers. */
+.workspace-shell:has(.r2-layout) .r2-jd-intake {
+  display: grid !important;
+  gap: 18px !important;
+  padding: 20px !important;
+  border: 1px solid #e2e8e2 !important;
+  border-radius: 16px !important;
+  background: #f7faf7 !important;
+}
+.workspace-shell:has(.r2-layout) .r2-jd-tabs {
+  display: inline-flex !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px !important;
+  border: 1px solid #dce6df !important;
+  border-radius: 12px !important;
+  background: #edf3ee !important;
+}
+.workspace-shell:has(.r2-layout) .r2-jd-tabs button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 40px !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: #63756a !important;
+  font: 750 12px 'DM Sans',sans-serif !important;
+  cursor: pointer !important;
+}
+.workspace-shell:has(.r2-layout) .r2-jd-tabs button.active {
+  background: #fff !important;
+  color: #246247 !important;
+  box-shadow: 0 2px 8px rgba(34,68,49,.09) !important;
+}
+
+/* Career-role suggestions: real selectable cards, not browser-default buttons. */
+.workspace-shell:has(.r2-layout) .r2-suggestion-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 10px !important;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-grid > button.r2-suggestion-card {
+  display: grid !important;
+  grid-template-columns: 30px minmax(0,1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  justify-content: initial !important;
+  gap: 4px 10px !important;
+  min-width: 0 !important;
+  min-height: 70px !important;
+  padding: 12px 14px !important;
+  border: 1px solid #e0d8e9 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #302747 !important;
+  text-align: left !important;
+  white-space: normal !important;
+  box-shadow: 0 3px 10px rgba(53,34,82,.045) !important;
+  font: 500 12px/1.4 'DM Sans',sans-serif !important;
+  cursor: pointer !important;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease !important;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-grid > button.r2-suggestion-card:hover {
+  border-color: #b99bd9 !important;
+  background: #fbf7ff !important;
+  transform: translateY(-1px);
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-grid > button.r2-suggestion-card.is-selected {
+  border-color: #8052b5 !important;
+  background: #f4edfc !important;
+  box-shadow: 0 0 0 2px rgba(128,82,181,.12) !important;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-number {
+  grid-row: 1 / 3 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 9px !important;
+  background: #f0e8fa !important;
+  color: #7449a9 !important;
+  font-size: 10px !important;
+  font-weight: 850 !important;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-card strong {
+  display: block !important;
+  color: #302747 !important;
+  font: 800 12px/1.4 'Manrope',sans-serif !important;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-card small {
+  display: block !important;
+  color: #82788f !important;
+  font: 600 10px/1.35 'DM Sans',sans-serif !important;
+}
+.workspace-shell:has(.r2-layout) .r2-role-actions button,
+.workspace-shell:has(.r2-layout) .r2-source-row > div button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 36px !important;
+  padding: 0 13px !important;
+  border: 1px solid #d9e4dc !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #456653 !important;
+  font: 700 11px 'DM Sans',sans-serif !important;
+  cursor: pointer !important;
+}
+.workspace-shell:has(.r2-layout) .r2-role-actions button:hover,
+.workspace-shell:has(.r2-layout) .r2-source-row > div button:hover {
+  border-color: #a9c8b3 !important;
+  background: #f1f7f2 !important;
+  color: #205b3e !important;
+}
+.workspace-shell:has(.r2-layout) .r2-role-actions .r2-action-delete {
+  border-color: #efd9d6 !important;
+  color: #a34d48 !important;
+}
+.workspace-shell:has(.r2-layout) .r2-role-actions .r2-action-delete:hover {
+  border-color: #e6b9b4 !important;
+  background: #fff5f4 !important;
+}
+.workspace-shell:has(.r2-layout) .r2-checkbox-field {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  width: fit-content !important;
+  margin: 4px 0 8px !important;
+}
+.workspace-shell:has(.r2-layout) .r2-checkbox-field input {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+}
+@media(max-width:650px) {
+  .workspace-shell:has(.r2-layout) .r2-suggestion-grid { grid-template-columns: 1fr !important; }
+  .workspace-shell:has(.r2-layout) .r2-jd-tabs { width: 100% !important; }
+  .workspace-shell:has(.r2-layout) .r2-jd-tabs button { flex: 1 1 auto !important; }
+}
