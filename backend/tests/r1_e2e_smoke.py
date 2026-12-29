@@ -477,6 +477,13 @@ def main() -> None:
         switched_profile = client.get("/r1/career-profile")
         switched_profile.raise_for_status()
         assert switched_profile.json()["primary_resume"]["id"] == second_resume
+        primary_extraction = switched_profile.json()["primary_resume"]["extraction"]
+        assert primary_extraction and primary_extraction["run_number"] == 1, switched_profile.json()["primary_resume"]
+        assert primary_extraction["data"].get("experiences"), primary_extraction
+        assert any(
+            row.get("company_name") == "Different Company"
+            for row in primary_extraction["data"]["experiences"]
+        ), primary_extraction["data"].get("experiences")
         assert final_profile["confirmed"] is True
         assert final_profile["profile"]["headline"] == revised_headline
         assert first_resume != second_resume
