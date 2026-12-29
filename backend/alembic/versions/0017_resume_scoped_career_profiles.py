@@ -35,6 +35,15 @@ def upgrade():
     op.create_index("ix_career_profiles_resume_id", "career_profiles", ["resume_id"])
     op.drop_constraint("uq_user_skills_user_skill", "user_skills", type_="unique")
     op.create_unique_constraint("uq_user_skills_user_skill_resume", "user_skills", ["user_id", "skill_id", "source_resume_id"])
+    # Career facts belong to their source resume. Physical resume deletion must
+    # remove those facts instead of leaving orphaned, unscoped profile content.
+    for table in ("experiences", "education", "projects", "certifications", "user_skills"):
+        constraint = f"{table}_source_resume_id_fkey"
+        op.drop_constraint(constraint, table, type_="foreignkey")
+        op.create_foreign_key(
+            f"fk_{table}_source_resume_id_resumes",
+            table, "resumes", ["source_resume_id"], ["id"], ondelete="CASCADE",
+        )
 
 
 def downgrade():
