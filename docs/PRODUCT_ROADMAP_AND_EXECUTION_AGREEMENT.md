@@ -24,10 +24,12 @@ The product must provide useful, explainable career intelligence. It must not pr
 
 ### Release 1.0 — Career Profile Foundation
 
-**Purpose:** Give each user a reliable, editable career profile.
+**Purpose:** Give each resume a reliable, independent, editable career profile.
 
 Scope:
 - Resume upload and PDF/DOCX text extraction.
+- One career profile per resume; the selected primary resume controls the active profile shown in Career Profile and used by R2.
+- Keep experience, education, projects, certifications and skills isolated by source resume. Switching primary resumes never merges or overwrites profiles; deleting a resume removes its dependent profile data.
 - Background processing with visible processing status and failure handling.
 - Structured career profile: headline, summary, location, experience, skills and relevant career information.
 - User review, confirmation and editing of extracted information.
