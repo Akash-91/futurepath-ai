@@ -409,9 +409,16 @@ export default function TargetRolesPage() {
             <button className="save-button" type="submit" disabled={busy || !roleId}>{busy ? "Extracting…" : "Extract requirements"} <span>→</span></button>
           </form>
           <form onSubmit={uploadSource} className="r2-form">
-            <label className="r2-field">Or upload a job description (PDF / DOCX, max 10 MB)
-              <input className="r2-control" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => setSelectedFile(e.target.files?.[0] ?? null)} />
-            </label>
+            <div className="r2-field">
+              <span>Upload a job description</span>
+              <label className="r2-upload-zone">
+                <input className="r2-file-input" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => setSelectedFile(e.target.files?.[0] ?? null)} />
+                <span className="r2-upload-icon">↑</span>
+                <strong>{selectedFile ? selectedFile.name : "Choose a PDF or DOCX file"}</strong>
+                <small>{selectedFile ? "File selected · ready to extract" : "Click to browse · maximum 10 MB"}</small>
+              </label>
+              {selectedFile && <button className="r2-file-clear" type="button" onClick={() => setSelectedFile(null)}>Remove selected file</button>}
+            </div>
             <button className="save-button" type="submit" disabled={busy || !roleId || !selectedFile}>{busy ? "Uploading…" : "Upload and extract"} <span>→</span></button>
           </form>
           <div className="r2-source-library"><h3>Saved job descriptions</h3>
