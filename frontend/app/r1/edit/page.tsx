@@ -94,11 +94,9 @@ export default function R1EditPage() {
           target_roles:profile.target_roles.split(',').map(x=>x.trim()).filter(Boolean),
           preferred_work_modes:profile.preferred_work_modes.split(',').map(x=>x.trim()).filter(Boolean),
           preferred_locations:profile.preferred_locations.split(',').map(x=>x.trim()).filter(Boolean),is_open_to_opportunities:profile.is_open_to_opportunities},
-        experiences:sections.experiences.map(x=>({...x,achievements:asText(x.achievements).split('
-').map(v=>v.trim()).filter(Boolean)})),
+        experiences:sections.experiences.map(x=>({...x,achievements:asText(x.achievements).split(String.fromCharCode(10)).map(v=>v.trim()).filter(Boolean)})),
         education:sections.education,
-        projects:sections.projects.map(x=>({...x,technologies:asText(x.technologies).split('
-').map(v=>v.trim()).filter(Boolean)})),
+        projects:sections.projects.map(x=>({...x,technologies:asText(x.technologies).split(String.fromCharCode(10)).map(v=>v.trim()).filter(Boolean)})),
         certifications:sections.certifications,
         skills:sections.skills.map(x=>({...x,proficiency_level:x.proficiency_level===''?null:x.proficiency_level,
           years_experience:asText(x.years_experience).trim()?Number(x.years_experience):null}))
