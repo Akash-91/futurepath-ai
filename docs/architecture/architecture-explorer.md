@@ -903,3 +903,16 @@ R2 now distinguishes three inputs that must remain independently auditable:
 Every `RequirementMatch` stores the exact requirement text, normalized skill and importance used during scoring. A user may correct a source and confirm it again, but an existing assessment remains unchanged; only a new assessment uses the revised requirement set. Migration `0015_r2_assessment_snapshots` adds these snapshot columns and backfills existing match rows from their linked requirements.
 
 This preserves reproducibility and prevents the UI from showing a historical score beside newly edited requirement text. The E2E acceptance test covers this behavior. Execution on the latest branch remains pending.
+
+
+## Resume-scoped career profile architecture
+
+The current R1/R2 design uses one independent career profile per resume. `career_profiles` is unique by `(user_id, resume_id)`; normalized career facts and skills retain `source_resume_id` ownership. The Career Profile API resolves the user's current primary, non-archived resume and returns only its profile and facts.
+
+Resume extraction writes into the profile belonging to the processed resume. The structured profile editor updates professional identity, work history and achievements, skills, projects, education, certifications and preferences without changing the source document. Primary-resume changes switch the active profile and refresh the user-level embedding invalidation record. New R2 assessments snapshot only confirmed facts from that active profile. Previously created assessment snapshots remain historical and are not recalculated when the active resume changes or a resume is deleted.
+
+Migration `0017_resume_scoped_career_profiles` preserves the legacy profile on the primary (or latest active) resume, creates profiles for other resumes from their own extraction, reconstructs per-resume skill rows from extraction history, and detaches evidence pointers that cross resume ownership. Resume deletion cascades to its profile and career facts. Cross-resume conflict discovery remains informational; cross-resume merges are rejected.
+
+Decision record: `docs/decisions/ADR-012-resume-scoped-career-profiles.md`.
+
+**Validation status:** Source changes are pushed, but migration execution, backend tests, frontend lint/build and primary-switch/delete browser acceptance are still pending. Do not treat source presence as proof of runtime acceptance.
