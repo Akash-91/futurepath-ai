@@ -140,7 +140,7 @@ def upgrade():
                 r.user_id,
                 r.id AS resume_id,
                 trim(item->>'name') AS name,
-                left(lower(regexp_replace(trim(item->>'name'), '\\s+', ' ', 'g')), 120) AS normalized_name,
+                left(lower(regexp_replace(trim(item->>'name'), '\s+', ' ', 'g')), 120) AS normalized_name,
                 NULLIF(item->>'category', '') AS category
             FROM resumes r
             JOIN LATERAL (
@@ -169,7 +169,7 @@ def upgrade():
                 r.user_id,
                 r.id AS resume_id,
                 trim(item->>'name') AS name,
-                left(lower(regexp_replace(trim(item->>'name'), '\\s+', ' ', 'g')), 120) AS normalized_name,
+                left(lower(regexp_replace(trim(item->>'name'), '\s+', ' ', 'g')), 120) AS normalized_name,
                 CASE WHEN item->>'proficiency_level' ~ '^[1-5]
     # Career facts belong to their source resume. Physical resume deletion
     # cascades to its profile facts instead of leaving unscoped records behind.
