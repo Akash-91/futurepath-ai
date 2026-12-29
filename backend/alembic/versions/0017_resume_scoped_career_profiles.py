@@ -14,14 +14,17 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column("career_profiles", sa.Column("resume_id", postgresql.UUID(as_uuid=True), nullable=True))
+    op.add_column(
+        "career_profiles",
+        sa.Column("resume_id", postgresql.UUID(as_uuid=True), nullable=True),
+    )
     op.create_foreign_key(
         "fk_career_profiles_resume_id_resumes", "career_profiles", "resumes",
         ["resume_id"], ["id"], ondelete="CASCADE",
     )
 
-    # Keep the existing canonical profile and legacy unscoped facts with the
-    # current primary resume. Nothing is copied to every resume.
+    # Keep the existing canonical profile and legacy unscoped facts on one
+    # resume. Prefer primary; otherwise use the most recently created active one.
     op.execute("""
         UPDATE career_profiles cp
         SET resume_id = (
@@ -54,9 +57,8 @@ def upgrade():
               )
         """)
 
-    # Evidence may have been linked to a user-global fact originating in a
-    # different resume. Keep the immutable extracted evidence, but detach the
-    # foreign canonical pointer so a later review imports into its own profile.
+    # Keep evidence snapshots, but remove canonical pointers that would cross
+    # resume ownership after facts are partitioned.
     op.execute("""
         UPDATE career_fact_evidence e
         SET fact_entity_id = NULL, fact_entity_type = NULL
@@ -90,25 +92,25 @@ def upgrade():
         "uq_career_profiles_user_resume", "career_profiles", ["user_id", "resume_id"]
     )
 
-    # Create independent profiles for non-primary resumes from each resume's
-    # own latest successful extraction. The existing primary profile is kept.
+    # Preserve the old profile on its assigned resume; seed other resumes from
+    # their own latest successful extraction, never from another resume.
     op.execute("""
         INSERT INTO career_profiles (
             id, user_id, resume_id, headline, professional_summary,
             current_location, years_experience, is_user_confirmed,
-            is_user_managed, created_at, updated_at
+            is_user_managed, is_open_to_opportunities, created_at, updated_at
         )
         SELECT
             gen_random_uuid(), r.user_id, r.id,
-            NULLIF(e.extracted_data->>'headline', ''),
-            NULLIF(e.extracted_data->>'summary', ''),
-            NULLIF(e.extracted_data->>'current_location', ''),
+            NULLIF(x.extracted_data->>'headline', ''),
+            NULLIF(x.extracted_data->>'summary', ''),
+            NULLIF(x.extracted_data->>'current_location', ''),
             CASE
-                WHEN e.extracted_data->>'years_experience' ~ '^[0-9]+([.][0-9]+)?$'
-                THEN (e.extracted_data->>'years_experience')::numeric(4,1)
+                WHEN x.extracted_data->>'years_experience' ~ '^[0-9]+([.][0-9]+)?$'
+                THEN (x.extracted_data->>'years_experience')::numeric(4,1)
                 ELSE NULL
             END,
-            FALSE, FALSE, now(), now()
+            FALSE, FALSE, FALSE, now(), now()
         FROM resumes r
         JOIN LATERAL (
             SELECT re.extracted_data
@@ -116,7 +118,7 @@ def upgrade():
             WHERE re.resume_id = r.id AND re.status = 'succeeded'
             ORDER BY re.run_number DESC
             LIMIT 1
-        ) e ON TRUE
+        ) x ON TRUE
         WHERE NOT EXISTS (
             SELECT 1 FROM career_profiles cp
             WHERE cp.user_id = r.user_id AND cp.resume_id = r.id
@@ -124,24 +126,19 @@ def upgrade():
     """)
     op.create_index("ix_career_profiles_resume_id", "career_profiles", ["resume_id"])
 
-    # A skill may occur in multiple independent resume profiles.
+    # Skills are global dictionary entries but user-skill associations are
+    # per resume. Recreate missing associations from each resume's extraction.
     op.drop_constraint("uq_user_skills_user_skill", "user_skills", type_="unique")
     op.create_unique_constraint(
         "uq_user_skills_user_skill_resume", "user_skills",
         ["user_id", "skill_id", "source_resume_id"],
     )
-
-    # Before this migration UserSkill was unique per user, so extracting a
-    # second resume could overwrite/reuse the first resume's skill row. Rebuild
-    # per-resume skill rows from each resume's own immutable latest extraction.
     op.execute("""
         WITH extracted AS (
-            SELECT
-                r.user_id,
-                r.id AS resume_id,
-                trim(item->>'name') AS name,
-                left(lower(regexp_replace(trim(item->>'name'), '\s+', ' ', 'g')), 120) AS normalized_name,
-                NULLIF(item->>'category', '') AS category
+            SELECT r.user_id, r.id AS resume_id,
+                   trim(item->>'name') AS name,
+                   left(lower(regexp_replace(trim(item->>'name'), '[[:space:]]+', ' ', 'g')), 120) AS normalized_name,
+                   NULLIF(item->>'category', '') AS category
             FROM resumes r
             JOIN LATERAL (
                 SELECT re.extracted_data
@@ -149,116 +146,30 @@ def upgrade():
                 WHERE re.resume_id = r.id AND re.status = 'succeeded'
                 ORDER BY re.run_number DESC
                 LIMIT 1
-            ) run ON TRUE
+            ) x ON TRUE
             CROSS JOIN LATERAL jsonb_array_elements(
-                CASE WHEN jsonb_typeof(run.extracted_data->'skills') = 'array'
-                     THEN run.extracted_data->'skills' ELSE '[]'::jsonb END
+                CASE WHEN jsonb_typeof(x.extracted_data->'skills') = 'array'
+                     THEN x.extracted_data->'skills' ELSE '[]'::jsonb END
             ) item
             WHERE trim(coalesce(item->>'name', '')) <> ''
         )
         INSERT INTO skills (id, name, normalized_name, category, created_at)
         SELECT DISTINCT ON (normalized_name)
-            gen_random_uuid(), left(name, 120), normalized_name, category, now()
+               gen_random_uuid(), left(name, 120), normalized_name, category, now()
         FROM extracted
         ORDER BY normalized_name
         ON CONFLICT (normalized_name) DO NOTHING
     """)
     op.execute("""
         WITH extracted AS (
-            SELECT
-                r.user_id,
-                r.id AS resume_id,
-                trim(item->>'name') AS name,
-                left(lower(regexp_replace(trim(item->>'name'), '\s+', ' ', 'g')), 120) AS normalized_name,
-                CASE WHEN item->>'proficiency_level' ~ '^[1-5]
-    # Career facts belong to their source resume. Physical resume deletion
-    # cascades to its profile facts instead of leaving unscoped records behind.
-    for table in ("experiences", "education", "projects", "certifications", "user_skills"):
-        op.drop_constraint(f"{table}_source_resume_id_fkey", table, type_="foreignkey")
-        op.create_foreign_key(
-            f"fk_{table}_source_resume_id_resumes",
-            table, "resumes", ["source_resume_id"], ["id"], ondelete="CASCADE",
-        )
-
-
-def downgrade():
-    op.execute("""
-        DO $$ BEGIN
-            IF EXISTS (
-                SELECT user_id FROM career_profiles
-                GROUP BY user_id HAVING COUNT(*) > 1
-            ) THEN
-                RAISE EXCEPTION 'Cannot downgrade: multiple resume-scoped career profiles exist';
-            END IF;
-            IF EXISTS (
-                SELECT user_id, skill_id FROM user_skills
-                GROUP BY user_id, skill_id HAVING COUNT(*) > 1
-            ) THEN
-                RAISE EXCEPTION 'Cannot downgrade: duplicate skills exist across resume profiles';
-            END IF;
-        END $$;
-    """)
-    for table in ("experiences", "education", "projects", "certifications", "user_skills"):
-        op.drop_constraint(f"fk_{table}_source_resume_id_resumes", table, type_="foreignkey")
-        op.create_foreign_key(
-            f"{table}_source_resume_id_fkey", table, "resumes",
-            ["source_resume_id"], ["id"], ondelete="SET NULL",
-        )
-    op.drop_constraint("uq_user_skills_user_skill_resume", "user_skills", type_="unique")
-    op.create_unique_constraint("uq_user_skills_user_skill", "user_skills", ["user_id", "skill_id"])
-    op.drop_index("ix_career_profiles_resume_id", table_name="career_profiles")
-    op.drop_constraint("uq_career_profiles_user_resume", "career_profiles", type_="unique")
-    op.create_unique_constraint("uq_career_profiles_user_id", "career_profiles", ["user_id"])
-    op.drop_constraint("fk_career_profiles_resume_id_resumes", "career_profiles", type_="foreignkey")
-    op.drop_column("career_profiles", "resume_id")
-
-                     THEN (item->>'proficiency_level')::integer ELSE NULL END AS proficiency_level,
-                CASE WHEN item->>'years_experience' ~ '^[0-9]+([.][0-9]+)?
-    # Career facts belong to their source resume. Physical resume deletion
-    # cascades to its profile facts instead of leaving unscoped records behind.
-    for table in ("experiences", "education", "projects", "certifications", "user_skills"):
-        op.drop_constraint(f"{table}_source_resume_id_fkey", table, type_="foreignkey")
-        op.create_foreign_key(
-            f"fk_{table}_source_resume_id_resumes",
-            table, "resumes", ["source_resume_id"], ["id"], ondelete="CASCADE",
-        )
-
-
-def downgrade():
-    op.execute("""
-        DO $$ BEGIN
-            IF EXISTS (
-                SELECT user_id FROM career_profiles
-                GROUP BY user_id HAVING COUNT(*) > 1
-            ) THEN
-                RAISE EXCEPTION 'Cannot downgrade: multiple resume-scoped career profiles exist';
-            END IF;
-            IF EXISTS (
-                SELECT user_id, skill_id FROM user_skills
-                GROUP BY user_id, skill_id HAVING COUNT(*) > 1
-            ) THEN
-                RAISE EXCEPTION 'Cannot downgrade: duplicate skills exist across resume profiles';
-            END IF;
-        END $$;
-    """)
-    for table in ("experiences", "education", "projects", "certifications", "user_skills"):
-        op.drop_constraint(f"fk_{table}_source_resume_id_resumes", table, type_="foreignkey")
-        op.create_foreign_key(
-            f"{table}_source_resume_id_fkey", table, "resumes",
-            ["source_resume_id"], ["id"], ondelete="SET NULL",
-        )
-    op.drop_constraint("uq_user_skills_user_skill_resume", "user_skills", type_="unique")
-    op.create_unique_constraint("uq_user_skills_user_skill", "user_skills", ["user_id", "skill_id"])
-    op.drop_index("ix_career_profiles_resume_id", table_name="career_profiles")
-    op.drop_constraint("uq_career_profiles_user_resume", "career_profiles", type_="unique")
-    op.create_unique_constraint("uq_career_profiles_user_id", "career_profiles", ["user_id"])
-    op.drop_constraint("fk_career_profiles_resume_id_resumes", "career_profiles", type_="foreignkey")
-    op.drop_column("career_profiles", "resume_id")
-
-                     THEN (item->>'years_experience')::numeric(4,1) ELSE NULL END AS years_experience,
-                CASE WHEN item->>'last_used_date' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
-                     THEN (item->>'last_used_date')::date ELSE NULL END AS last_used_date,
-                NULLIF(item->>'evidence_notes', '') AS evidence_notes
+            SELECT r.user_id, r.id AS resume_id,
+                   trim(item->>'name') AS name,
+                   left(lower(regexp_replace(trim(item->>'name'), '[[:space:]]+', ' ', 'g')), 120) AS normalized_name,
+                   CASE WHEN item->>'proficiency_level' ~ '^[1-5]$'
+                        THEN (item->>'proficiency_level')::integer ELSE NULL END AS proficiency_level,
+                   CASE WHEN item->>'years_experience' ~ '^[0-9]+([.][0-9]+)?$'
+                        THEN (item->>'years_experience')::numeric(4,1) ELSE NULL END AS years_experience,
+                   NULLIF(item->>'evidence_notes', '') AS evidence_notes
             FROM resumes r
             JOIN LATERAL (
                 SELECT re.extracted_data
@@ -266,29 +177,27 @@ def downgrade():
                 WHERE re.resume_id = r.id AND re.status = 'succeeded'
                 ORDER BY re.run_number DESC
                 LIMIT 1
-            ) run ON TRUE
+            ) x ON TRUE
             CROSS JOIN LATERAL jsonb_array_elements(
-                CASE WHEN jsonb_typeof(run.extracted_data->'skills') = 'array'
-                     THEN run.extracted_data->'skills' ELSE '[]'::jsonb END
+                CASE WHEN jsonb_typeof(x.extracted_data->'skills') = 'array'
+                     THEN x.extracted_data->'skills' ELSE '[]'::jsonb END
             ) item
             WHERE trim(coalesce(item->>'name', '')) <> ''
         )
         INSERT INTO user_skills (
             id, user_id, skill_id, source_resume_id, proficiency_level,
-            years_experience, last_used_date, evidence_notes,
-            is_user_confirmed, is_user_managed, created_at, updated_at
+            years_experience, evidence_notes, is_user_confirmed,
+            is_user_managed, created_at, updated_at
         )
-        SELECT
-            gen_random_uuid(), e.user_id, s.id, e.resume_id, e.proficiency_level,
-            e.years_experience, e.last_used_date, e.evidence_notes,
-            FALSE, FALSE, now(), now()
-        FROM extracted e
-        JOIN skills s ON s.normalized_name = e.normalized_name
+        SELECT gen_random_uuid(), x.user_id, s.id, x.resume_id,
+               x.proficiency_level, x.years_experience, x.evidence_notes,
+               FALSE, FALSE, now(), now()
+        FROM extracted x
+        JOIN skills s ON s.normalized_name = x.normalized_name
         ON CONFLICT (user_id, skill_id, source_resume_id) DO NOTHING
     """)
 
-    # Career facts belong to their source resume. Physical resume deletion
-    # cascades to its profile facts instead of leaving unscoped records behind.
+    # Physical resume deletion also removes facts owned by that resume.
     for table in ("experiences", "education", "projects", "certifications", "user_skills"):
         op.drop_constraint(f"{table}_source_resume_id_fkey", table, type_="foreignkey")
         op.create_foreign_key(
