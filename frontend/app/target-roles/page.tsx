@@ -13,6 +13,7 @@ type CareerAction = { id: string; action_type: string; skill: string; title: str
 type Assessment = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; scoring_version: string; matches: Match[] };
 type AssessmentHistoryItem = { id: string; source_id: string; overall_score: number | null; known_requirement_count: number; unknown_requirement_count: number; created_at: string };
 type CareerProfileForSuggestions = {
+  primary_resume?: { original_filename?: string | null } | null;
   profile?: { headline?: string | null; professional_summary?: string | null; target_roles?: string[] | null };
   experiences?: Array<{ job_title?: string | null; company_name?: string | null; description?: string | null }>;
   skills?: Array<{ name?: string | null; category?: string | null }>;
@@ -54,6 +55,7 @@ export default function TargetRolesPage() {
   const [roleId, setRoleId] = useState("");
   const [title, setTitle] = useState("");
   const [suggestedRoles, setSuggestedRoles] = useState<string[]>([]);
+  const [activeResumeName, setActiveResumeName] = useState("");
   const [selectedSuggestedRole, setSelectedSuggestedRole] = useState("");
   const [seniority, setSeniority] = useState("Mid-level");
   const [sourceText, setSourceText] = useState("");
@@ -83,6 +85,7 @@ export default function TargetRolesPage() {
       apiJson<CareerProfileForSuggestions>("/r1/career-profile"),
     ]);
     setRoles(data);
+    setActiveResumeName(careerProfile.primary_resume?.original_filename ?? "");
     setSuggestedRoles(deriveSuggestedRoles(careerProfile).filter(suggestion => !data.some(role => !role.deleted_at && role.title.trim().toLowerCase() === suggestion.toLowerCase())));
     setRoleId(current => data.some(role => role.id === current && !role.deleted_at) ? current : (data.find(role => !role.deleted_at)?.id ?? ""));
   }, [showDeletedRoles]);
@@ -346,7 +349,7 @@ export default function TargetRolesPage() {
         <div className="nav-actions"><a className="ghost-button" href="/welcome">Career workspace</a><a className="ghost-button" href="/architecture">Behind the Scenes</a></div>
       </header>
       <section className="workspace-hero">
-        <div><p className="workspace-kicker">R2 · TARGET ROLE INTELLIGENCE</p><h1>Understand your role gap.</h1><p>Compare a job description with skills you have explicitly confirmed in your career profile. Every match includes its reasoning.</p></div>
+        <div><p className="workspace-kicker">R2 · TARGET ROLE INTELLIGENCE</p><h1>Understand your role gap.</h1><p>Compare a job description with skills you have explicitly confirmed in your career profile. Every match includes its reasoning.</p>{activeResumeName && <p className="r2-active-profile">Using active profile: <strong>{activeResumeName}</strong> · Change the primary resume in Resume Library to switch career context.</p>}</div>
         <div className="hero-status"><span className="status-dot" /> EVIDENCE-BASED MATCHING</div>
       </section>
 
