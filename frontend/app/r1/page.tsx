@@ -6,7 +6,7 @@ import { apiFetch } from '../lib/api';
 import { EmptyState, ErrorState, LoadingState } from '../ui/PageStates';
 
 type Evidence = { id: string; filename: string };
-type PrimaryResume = { id: string; original_filename: string; created_at: string };
+type PrimaryResume = { id: string; original_filename: string; created_at: string; extraction: { id: string; run_number: number; completed_at: string | null; data: Record<string, unknown> } | null };
 type Item = {
   id?: string;
   headline?: string | null;
@@ -24,6 +24,20 @@ type Item = {
   name?: string | null;
   category?: string | null;
   issuing_organization?: string | null;
+  employment_type?: string | null;
+  location?: string | null;
+  achievements?: string[] | null;
+  field_of_study?: string | null;
+  grade?: string | null;
+  role?: string | null;
+  technologies?: string[] | null;
+  credential_id?: string | null;
+  credential_url?: string | null;
+  issue_date?: string | null;
+  expiry_date?: string | null;
+  proficiency_level?: number | null;
+  years_experience?: number | null;
+  last_used_date?: string | null;
 };
 type R1 = { confirmed: boolean; primary_resume: PrimaryResume | null; profile: Item | null; experiences: Item[]; education: Item[]; projects: Item[]; certifications: Item[]; skills: Item[]; evidence: Record<string, Evidence> };
 
@@ -32,6 +46,27 @@ function formatCareerDate(value?: string | null): string | null {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
   return new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
+}
+
+function PrimaryResumeSnapshot({ data }: { data: Record<string, unknown> }) {
+  const experiences = Array.isArray(data.experiences) ? data.experiences as Record<string, unknown>[] : [];
+  const education = Array.isArray(data.education) ? data.education as (string | Record<string, unknown>)[] : [];
+  const skills = Array.isArray(data.skills) ? data.skills as (string | Record<string, unknown>)[] : [];
+  const projects = Array.isArray(data.projects) ? data.projects as Record<string, unknown>[] : [];
+  const certifications = Array.isArray(data.certifications) ? data.certifications as Record<string, unknown>[] : [];
+  const list = (value: unknown) => Array.isArray(value) ? value.filter(Boolean).join(', ') : '';
+  return <div style={{ marginTop: 16 }}>
+    {(typeof data.headline === 'string' || typeof data.summary === 'string') && <div style={item}>
+      {typeof data.headline === 'string' && <h3 style={{ marginTop: 0 }}>{data.headline}</h3>}
+      {typeof data.summary === 'string' && <p>{data.summary}</p>}
+    </div>}
+    {experiences.length > 0 && <div style={item}><h3>Extracted experience ({experiences.length})</h3>{experiences.map((x, i) => <article key={i} style={{ marginBottom: 14 }}><strong>{String(x.job_title || x.title || 'Role')} · {String(x.company_name || x.company || 'Company not captured')}</strong><p>{[x.start_date, x.end_date || (x.is_current ? 'Present' : '')].filter(Boolean).join(' – ')}</p>{typeof x.description === 'string' && <p>{x.description}</p>}{list(x.achievements) && <ul>{(x.achievements as string[]).map((a, j) => <li key={j}>{a}</li>)}</ul>}</article>)}</div>}
+    {education.length > 0 && <div style={item}><h3>Extracted education ({education.length})</h3>{education.map((x, i) => <p key={i}>{typeof x === 'string' ? x : [x.qualification || x.degree, x.field_of_study || x.field, x.institution || x.school].filter(Boolean).join(' · ')}</p>)}</div>}
+    {skills.length > 0 && <div style={item}><h3>Extracted skills ({skills.length})</h3><p>{skills.map(x => typeof x === 'string' ? x : String(x.name || '')).filter(Boolean).join(' · ')}</p></div>}
+    {projects.length > 0 && <div style={item}><h3>Extracted projects ({projects.length})</h3>{projects.map((x, i) => <p key={i}><strong>{String(x.name || 'Project')}</strong>{x.description ? ` — ${String(x.description)}` : ''}</p>)}</div>}
+    {certifications.length > 0 && <div style={item}><h3>Extracted certifications ({certifications.length})</h3><p>{certifications.map(x => String(x.name || '')).filter(Boolean).join(' · ')}</p></div>}
+    {![data.headline, data.summary, experiences.length, education.length, skills.length, projects.length, certifications.length].some(Boolean) && <p>No structured details were returned by the latest extraction.</p>}
+  </div>;
 }
 
 function EvidenceBadge({ id, evidence }: { id?: string | null; evidence: Record<string, Evidence> }) {
@@ -107,22 +142,34 @@ export default function R1Page() {
       </section>
 
       <section style={card}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={{ margin: 0 }}>Primary resume extraction</h2>
+            <p style={{ margin: '6px 0 0' }}>{data.primary_resume?.extraction ? `Latest successful extraction · Run #${data.primary_resume.extraction.run_number}` : 'No successful extraction is available for the selected resume.'}</p>
+          </div>
+          {data.primary_resume?.extraction && <a href="/r1/history" style={{ color: 'inherit', fontWeight: 700 }}>Review extraction evidence →</a>}
+        </div>
+        {data.primary_resume?.extraction ? <PrimaryResumeSnapshot data={data.primary_resume.extraction.data} /> : <p>Upload or reprocess this resume to make its extracted content available here.</p>}
+        <p style={{ marginBottom: 0, fontSize: 12, opacity: .7 }}>This section follows the selected primary resume. The canonical Career Profile below remains consolidated and preserves your reviewed or manually managed facts.</p>
+      </section>
+
+      <section style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, alignItems: 'center' }}>
-          <div><h2 style={{ margin: 0 }}>{p.headline || 'Career profile'}</h2><p>{p.professional_summary || 'No professional summary has been extracted yet.'}</p></div>
+          <div style={{ flex: 1 }}><h2 style={{ margin: 0 }}>{p.headline || 'Career profile'}</h2><p>{p.professional_summary || 'No professional summary has been extracted yet.'}</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 13 }}>{p.current_location && <span>Location: {p.current_location}</span>}{p.years_experience != null && <span>· {p.years_experience} years experience</span>}{Array.isArray(p.target_roles) && p.target_roles.length > 0 && <span>· Target roles: {p.target_roles.join(', ')}</span>}</div></div>
           <div style={{ textAlign: 'right' }}>{data.confirmed ? <strong>✓ Confirmed by you</strong> : <button onClick={confirm} disabled={confirming} style={button}>{confirming ? 'Confirming…' : 'Confirm career profile'}</button>}</div>
         </div>
         {message && <p style={{ marginBottom: 0 }}>{message}</p>}
       </section>
 
-      <section style={card}><h2>Experience</h2>{data.experiences.length ? data.experiences.map((x, i) => <article key={x.id ?? i} style={item}><h3 style={{ marginBottom: 5 }}>{x.job_title} · {x.company_name}</h3><p className="r1-experience-dates">{formatCareerDate(x.start_date) ?? "Start date not captured"} – {x.is_current ? "Present" : (formatCareerDate(x.end_date) ?? "End date not captured")}</p><p>{x.description}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No experience yet" description="Experience entries will appear here after resume extraction or manual profile updates." />}</section>
+      <section style={card}><h2>Experience</h2>{data.experiences.length ? data.experiences.map((x, i) => <article key={x.id ?? i} style={item}><h3 style={{ marginBottom: 5 }}>{x.job_title} · {x.company_name}</h3><p className="r1-experience-dates">{formatCareerDate(x.start_date) ?? "Start date not captured"} – {x.is_current ? "Present" : (formatCareerDate(x.end_date) ?? "End date not captured")}</p><p>{x.employment_type || ''}{x.location ? ` · ${x.location}` : ''}</p><p>{x.description}</p>{Array.isArray(x.achievements) && x.achievements.length > 0 && <ul>{x.achievements.map((achievement, index) => <li key={index}>{achievement}</li>)}</ul>}<EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No experience yet" description="Experience entries will appear here after resume extraction or manual profile updates." />}</section>
 
-      <section style={card}><h2>Education</h2>{data.education.length ? data.education.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.qualification || 'Education'}</h3><p>{x.institution}</p><p className="r1-experience-dates">{formatCareerDate(x.start_date) ?? "Start date not captured"} – {formatCareerDate(x.end_date) ?? "End date not captured"}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No education yet" description="Education entries will appear here after resume extraction or manual profile updates." />}</section>
+      <section style={card}><h2>Education</h2>{data.education.length ? data.education.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.qualification || 'Education'}</h3><p>{x.institution}{x.field_of_study ? ` · ${x.field_of_study}` : ''}</p>{x.grade && <p>Grade: {x.grade}</p>}{x.description && <p>{x.description}</p>}<p className="r1-experience-dates">{formatCareerDate(x.start_date) ?? "Start date not captured"} – {formatCareerDate(x.end_date) ?? "End date not captured"}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No education yet" description="Education entries will appear here after resume extraction or manual profile updates." />}</section>
 
-      <section style={card}><h2>Skills <span style={{ fontSize: 14, fontWeight: 'normal' }}>({data.skills.length})</span></h2><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{data.skills.map((x, i) => <span key={x.id ?? i} title={x.evidence_notes || undefined} style={pill}>{x.name}{x.category ? ` · ${x.category}` : ''}</span>)}</div></section>
+      <section style={card}><h2>Skills <span style={{ fontSize: 14, fontWeight: 'normal' }}>({data.skills.length})</span></h2><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{data.skills.map((x, i) => <span key={x.id ?? i} title={x.evidence_notes || undefined} style={pill}>{x.name}{x.category ? ` · ${x.category}` : ''}{x.proficiency_level ? ` · Level ${x.proficiency_level}/5` : ''}{x.years_experience ? ` · ${x.years_experience} yrs` : ''}</span>)}</div></section>
 
-      <section style={card}><h2>Projects</h2>{data.projects.length ? data.projects.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.name}</h3><p>{x.description}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No projects extracted.</p>}</section>
+      <section style={card}><h2>Projects</h2>{data.projects.length ? data.projects.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.name}</h3>{x.role && <p>{x.role}</p>}<p>{x.description}</p>{Array.isArray(x.technologies) && <p>Technologies: {x.technologies.join(', ')}</p>}<EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No projects extracted.</p>}</section>
 
-      <section style={card}><h2>Certifications</h2>{data.certifications.length ? data.certifications.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.name}</h3><p>{x.issuing_organization || ''}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No certifications extracted.</p>}</section>
+      <section style={card}><h2>Certifications</h2>{data.certifications.length ? data.certifications.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.name}</h3><p>{x.issuing_organization || ''}</p>{x.credential_id && <p>Credential ID: {x.credential_id}</p>}<p>{x.issue_date ? formatCareerDate(x.issue_date) : ''}{x.expiry_date ? ` – ${formatCareerDate(x.expiry_date)}` : ''}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No certifications extracted.</p>}</section>
     </section>
   </main>;
 }
