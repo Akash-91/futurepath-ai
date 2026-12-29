@@ -482,3 +482,16 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   .r2-jd-intake { padding: 13px; }
   .r2-jd-tabs button { padding: 9px 6px; font-size: 12px; }
 }
+
+
+.r2-active-profile {
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 8px 11px;
+  border: 1px solid #dce5ed;
+  border-radius: 9px;
+  background: rgba(255,255,255,.72);
+  color: #53677d;
+  font-size: 12px;
+}
+.r2-active-profile strong { color: #294e70; }
