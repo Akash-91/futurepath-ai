@@ -32,7 +32,7 @@ def upgrade():
         """)
     op.drop_constraint("uq_career_profiles_user_id", "career_profiles", type_="unique")
     op.create_unique_constraint("uq_career_profiles_user_resume", "career_profiles", ["user_id", "resume_id"])
-    op.create_index("ix_career_profiles_resume_id", "career_profiles", ["resume_id"])
+    op.create_index("ix_career_profiles_resume_id", "career_profiles", ["resume_id"])\n    op.drop_constraint("uq_user_skills_user_skill", "user_skills", type_="unique")\n    op.create_unique_constraint("uq_user_skills_user_skill_resume", "user_skills", ["user_id", "skill_id", "source_resume_id"])
 
 
 def downgrade():
@@ -43,7 +43,7 @@ def downgrade():
             END IF;
         END $$;
     """)
-    op.drop_index("ix_career_profiles_resume_id", table_name="career_profiles")
+    op.drop_constraint("uq_user_skills_user_skill_resume", "user_skills", type_="unique")\n    op.create_unique_constraint("uq_user_skills_user_skill", "user_skills", ["user_id", "skill_id"])\n    op.drop_index("ix_career_profiles_resume_id", table_name="career_profiles")
     op.drop_constraint("uq_career_profiles_user_resume", "career_profiles", type_="unique")
     op.create_unique_constraint("uq_career_profiles_user_id", "career_profiles", ["user_id"])
     op.drop_constraint("fk_career_profiles_resume_id_resumes", "career_profiles", type_="foreignkey")
