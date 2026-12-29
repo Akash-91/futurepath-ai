@@ -498,6 +498,17 @@ def get_r1_profile(request: Request, db: Session = Depends(get_db)):
         Resume.is_primary.is_(True),
         Resume.is_archived.is_(False),
     ))
+    primary_extraction = None
+    if primary_resume:
+        primary_extraction = db.scalar(
+            select(ResumeExtraction)
+            .where(
+                ResumeExtraction.resume_id == primary_resume.id,
+                ResumeExtraction.status == "succeeded",
+            )
+            .order_by(ResumeExtraction.run_number.desc())
+            .limit(1)
+        )
     resume_ids = {x.source_resume_id for group in (snapshot["experiences"], snapshot["education"], snapshot["projects"], snapshot["certifications"]) for x in group if x.source_resume_id}
     resume_ids.update(x["source_resume_id"] for x in snapshot["skills"] if x["source_resume_id"])
     evidence = {}
@@ -510,6 +521,12 @@ def get_r1_profile(request: Request, db: Session = Depends(get_db)):
             "id": str(primary_resume.id),
             "original_filename": primary_resume.original_filename,
             "created_at": primary_resume.created_at,
+            "extraction": ({
+                "id": str(primary_extraction.id),
+                "run_number": primary_extraction.run_number,
+                "completed_at": primary_extraction.completed_at,
+                "data": primary_extraction.extracted_data or {},
+            } if primary_extraction else None),
         } if primary_resume else None),
         "profile": _serialize_model(snapshot["profile"]),
         "experiences": [_serialize_model(x) for x in snapshot["experiences"]],
