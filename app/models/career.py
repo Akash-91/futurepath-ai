@@ -115,7 +115,7 @@ class Skill(Base):
 
 class UserSkill(Base):
     __tablename__ = "user_skills"
-    __table_args__ = (UniqueConstraint("user_id", "skill_id", name="uq_user_skills_user_skill"), CheckConstraint("proficiency_level IS NULL OR proficiency_level BETWEEN 1 AND 5", name="ck_user_skills_proficiency"), CheckConstraint("years_experience IS NULL OR years_experience >= 0", name="ck_user_skills_years"), Index("ix_user_skills_skill_id", "skill_id"))
+    __table_args__ = (UniqueConstraint("user_id", "skill_id", "source_resume_id", name="uq_user_skills_user_skill_resume"), CheckConstraint("proficiency_level IS NULL OR proficiency_level BETWEEN 1 AND 5", name="ck_user_skills_proficiency"), CheckConstraint("years_experience IS NULL OR years_experience >= 0", name="ck_user_skills_years"), Index("ix_user_skills_skill_id", "skill_id"))
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     skill_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("skills.id", ondelete="RESTRICT"), nullable=False)
