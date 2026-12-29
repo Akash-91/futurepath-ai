@@ -15,6 +15,8 @@ type Item = {
   years_experience?: number | null;
   target_roles?: string[] | null;
   preferred_work_modes?: string[] | null;
+  preferred_locations?: string[] | null;
+  is_open_to_opportunities?: boolean;
   job_title?: string | null;
   company_name?: string | null;
   start_date?: string | null;
@@ -125,7 +127,7 @@ export default function R1Page() {
 
       <section style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, alignItems: 'center' }}>
-          <div style={{ flex: 1 }}><h2 style={{ margin: 0 }}>{p.headline || 'Career profile'}</h2><p>{p.professional_summary || 'No professional summary has been extracted yet.'}</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 13 }}>{p.current_location && <span>Location: {p.current_location}</span>}{p.years_experience != null && <span>· {p.years_experience} years experience</span>}{Array.isArray(p.target_roles) && p.target_roles.length > 0 && <span>· Target roles: {p.target_roles.join(', ')}</span>}{Array.isArray(p.preferred_work_modes) && p.preferred_work_modes.length > 0 && <span>· Work modes: {p.preferred_work_modes.join(', ')}</span>}</div></div>
+          <div style={{ flex: 1 }}><h2 style={{ margin: 0 }}>{p.headline || 'Career profile'}</h2><p>{p.professional_summary || 'No professional summary has been extracted yet.'}</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 13 }}>{p.current_location && <span>Location: {p.current_location}</span>}{p.years_experience != null && <span>· {p.years_experience} years experience</span>}{Array.isArray(p.target_roles) && p.target_roles.length > 0 && <span>· Target roles: {p.target_roles.join(', ')}</span>}{Array.isArray(p.preferred_work_modes) && p.preferred_work_modes.length > 0 && <span>· Work modes: {p.preferred_work_modes.join(', ')}</span>}{Array.isArray(p.preferred_locations) && p.preferred_locations.length > 0 && <span>· Preferred locations: {p.preferred_locations.join(', ')}</span>}{p.is_open_to_opportunities && <span>· Open to opportunities</span>}</div></div>
           <div style={{ textAlign: 'right' }}>{data.confirmed ? <strong>✓ Confirmed by you</strong> : <button onClick={confirm} disabled={confirming} style={button}>{confirming ? 'Confirming…' : 'Confirm career profile'}</button>}</div>
         </div>
         {message && <p style={{ marginBottom: 0 }}>{message}</p>}
