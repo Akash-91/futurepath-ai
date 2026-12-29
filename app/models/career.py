@@ -7,9 +7,10 @@ from app.db.base import Base
 
 class CareerProfile(Base):
     __tablename__ = "career_profiles"
-    __table_args__ = (UniqueConstraint("user_id", name="uq_career_profiles_user_id"),)
+    __table_args__ = (UniqueConstraint("user_id", "resume_id", name="uq_career_profiles_user_resume"),)
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    resume_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("resumes.id", ondelete="CASCADE"), nullable=True)
     headline: Mapped[str | None] = mapped_column(String(200))
     professional_summary: Mapped[str | None] = mapped_column(Text)
     current_location: Mapped[str | None] = mapped_column(String(160))
