@@ -418,3 +418,43 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 .r2-layout .r2-form+.r2-form{margin-top:17px;padding-top:17px;border-top:1px solid #eee9f2}
 @media(max-width:900px){.r2-layout{grid-template-columns:1fr}.r2-suggestion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.r2-layout>.workspace-card{padding:18px}.r2-role-suggestions{padding:13px}.r2-suggestion-grid{grid-template-columns:1fr}.r2-role-row{align-items:flex-start!important;flex-direction:column!important}.r2-role-actions{width:100%;justify-content:flex-start}.r2-source-row{align-items:flex-start;flex-direction:column}.r2-source-row>div{justify-content:flex-start}}
+
+
+/* R2 job-description upload surface */
+.r2-upload-zone {
+  display: flex;
+  min-height: 150px;
+  padding: 22px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  border: 1.5px dashed #9babbc;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(226,237,248,.72), rgba(250,247,239,.9));
+  color: #23364a;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.r2-upload-zone:hover {
+  border-color: #315d86;
+  background: linear-gradient(135deg, rgba(215,231,247,.95), rgba(250,247,239,.98));
+  transform: translateY(-1px);
+}
+.r2-upload-zone strong { max-width: 100%; overflow-wrap: anywhere; font-size: 14px; }
+.r2-upload-zone small { color: #657487; font-size: 12px; }
+.r2-upload-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 11px;
+  background: #e2edf8;
+  color: #315d86;
+  font-size: 22px;
+  font-weight: 700;
+}
+.r2-file-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.r2-file-input:focus-visible + .r2-upload-icon { outline: 3px solid #315d86; outline-offset: 4px; }
+.r2-file-clear { align-self: flex-start; margin-top: 7px; padding: 4px 0; border: 0; background: transparent; color: #8c3434; font: inherit; font-size: 12px; cursor: pointer; }
