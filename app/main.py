@@ -212,18 +212,43 @@ def current_user(request: Request, db: Session = Depends(get_db)):
 @app.get("/career-profile", response_model=CareerProfileResponse | None)
 def get_career_profile(request: Request, db: Session = Depends(get_db)):
     user = get_current_user(request, db)
-    return db.scalar(select(CareerProfile).where(CareerProfile.user_id == user.id))
+    primary_resume = db.scalar(select(Resume).where(
+        Resume.user_id == user.id, Resume.is_primary.is_(True), Resume.is_archived.is_(False)
+    ))
+    if not primary_resume:
+        return None
+    return db.scalar(select(CareerProfile).where(
+        CareerProfile.user_id == user.id, CareerProfile.resume_id == primary_resume.id
+    ))
 
 
 @app.put("/career-profile", response_model=CareerProfileResponse)
 def upsert_career_profile(payload: CareerProfileRequest, request: Request, db: Session = Depends(get_db)):
     user = get_current_user(request, db)
-    profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user.id))
+    primary_resume = db.scalar(select(Resume).where(
+        Resume.user_id == user.id, Resume.is_primary.is_(True), Resume.is_archived.is_(False)
+    ))
+    if not primary_resume:
+        raise HTTPException(status_code=409, detail="Select a primary resume before editing its career profile.")
+    profile = db.scalar(select(CareerProfile).where(
+        CareerProfile.user_id == user.id, CareerProfile.resume_id == primary_resume.id
+    ))
+    values = payload.model_dump(exclude={"is_user_confirmed"})
     if not profile:
-        profile = CareerProfile(user_id=user.id, **payload.model_dump()); db.add(profile)
+        profile = CareerProfile(user_id=user.id, resume_id=primary_resume.id, **values)
+        db.add(profile)
     else:
-        for key, value in payload.model_dump().items(): setattr(profile, key, value)
-    db.commit(); db.refresh(profile)
+        for key, value in values.items():
+            setattr(profile, key, value)
+    profile.is_user_confirmed = False
+    profile.is_user_managed = True
+    profile.confirmed_at = None
+    db.flush()
+    from .r1_profile import profile_snapshot
+    from .r1_routes import _refresh_embedding_state
+    _refresh_embedding_state(db, user.id, profile_snapshot(db, user.id, primary_resume.id))
+    db.commit()
+    db.refresh(profile)
     return profile
 
 
