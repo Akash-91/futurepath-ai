@@ -146,7 +146,8 @@ def confirm_profile(db: Session, user_id: UUID, resume_id: UUID) -> CareerProfil
     profile.confirmed_at = datetime.now(timezone.utc)
     for model_cls in (Experience, Education, Project, Certification):
         for row in db.scalars(select(model_cls).where(
-            model_cls.user_id == user_id, model_cls.source_resume_id == resume_id
+            model_cls.user_id == user_id, model_cls.source_resume_id == resume_id,
+            model_cls.is_superseded.is_(False)
         )).all():
             row.is_user_confirmed = True
             row.is_user_managed = True
