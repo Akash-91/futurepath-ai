@@ -352,6 +352,7 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
                 model_cls.user_id == user.id,
                 model_cls.source_resume_id == primary_resume.id,
                 model_cls.is_user_confirmed.is_(True),
+                model_cls.is_superseded.is_(False),
             )
         ).all()
         confirmed_sections[model_cls.__tablename__] = [
