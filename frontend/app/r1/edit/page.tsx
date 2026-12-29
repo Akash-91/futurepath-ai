@@ -42,7 +42,7 @@ const asList = (v: unknown) => Array.isArray(v) ? v.map(String).join('\n') : '';
 
 export default function R1EditPage() {
   const router = useRouter();
-  const [profile,setProfile] = useState({headline:'',professional_summary:'',current_location:'',years_experience:'',target_roles:'',preferred_work_modes:''});
+  const [profile,setProfile] = useState({headline:'',professional_summary:'',current_location:'',years_experience:'',target_roles:'',preferred_work_modes:'',preferred_locations:'',is_open_to_opportunities:false});
   const [sections,setSections] = useState<Sections>({experiences:[],education:[],projects:[],certifications:[],skills:[]});
   const [resumeName,setResumeName] = useState('');
   const [loading,setLoading] = useState(true);
@@ -60,7 +60,7 @@ export default function R1EditPage() {
       setProfile({
         headline:asText(p.headline),professional_summary:asText(p.professional_summary),current_location:asText(p.current_location),
         years_experience:asText(p.years_experience),target_roles:Array.isArray(p.target_roles)?p.target_roles.join(', '):'',
-        preferred_work_modes:Array.isArray(p.preferred_work_modes)?p.preferred_work_modes.join(', '):''
+        preferred_work_modes:Array.isArray(p.preferred_work_modes)?p.preferred_work_modes.join(', '):'',\n        preferred_locations:Array.isArray(p.preferred_locations)?p.preferred_locations.join(', '):'',is_open_to_opportunities:Boolean(p.is_open_to_opportunities)
       });
       setSections({
         experiences:(value.experiences||[]).map((x:Item)=>({...x,achievements:asList(x.achievements)})),
@@ -90,7 +90,7 @@ export default function R1EditPage() {
         profile:{headline:profile.headline.trim()||null,professional_summary:profile.professional_summary.trim()||null,
           current_location:profile.current_location.trim()||null,years_experience:years,
           target_roles:profile.target_roles.split(',').map(x=>x.trim()).filter(Boolean),
-          preferred_work_modes:profile.preferred_work_modes.split(',').map(x=>x.trim()).filter(Boolean)},
+          preferred_work_modes:profile.preferred_work_modes.split(',').map(x=>x.trim()).filter(Boolean),\n          preferred_locations:profile.preferred_locations.split(',').map(x=>x.trim()).filter(Boolean),is_open_to_opportunities:profile.is_open_to_opportunities},
         experiences:sections.experiences.map(x=>({...x,achievements:asText(x.achievements).split('\n').map(v=>v.trim()).filter(Boolean)})),
         education:sections.education,
         projects:sections.projects.map(x=>({...x,technologies:asText(x.technologies).split('\n').map(v=>v.trim()).filter(Boolean)})),
@@ -120,11 +120,12 @@ export default function R1EditPage() {
           <div><h2 style={{margin:0}}>Professional identity</h2><p style={{margin:'5px 0 0',color:'#64748b',fontSize:13}}>Your positioning, summary and career preferences.</p></div>
           {([
             ['headline','Professional headline'],['professional_summary','Professional summary'],['current_location','Current location'],
-            ['years_experience','Years of experience'],['target_roles','Target roles (comma-separated)'],['preferred_work_modes','Preferred work modes (comma-separated)']
+            ['years_experience','Years of experience'],['target_roles','Target roles (comma-separated)'],['preferred_work_modes','Preferred work modes (comma-separated)'],['preferred_locations','Preferred locations (comma-separated)']
           ] as const).map(([key,label])=><label key={key} style={labelStyle}>{label}
             {key==='professional_summary'?<textarea value={profile[key]} onChange={e=>setProfile(s=>({...s,[key]:e.target.value}))} style={{...inputStyle,minHeight:110}}/>:
             <input type={key==='years_experience'?'number':'text'} value={profile[key]} onChange={e=>setProfile(s=>({...s,[key]:e.target.value}))} style={inputStyle}/>}
           </label>)}
+          <label style={{display:'flex',gap:8,alignItems:'center',fontSize:13}}><input type="checkbox" checked={profile.is_open_to_opportunities} onChange={e=>setProfile(s=>({...s,is_open_to_opportunities:e.target.checked}))}/> Open to opportunities</label>
         </section>
         {(Object.keys(specs) as SectionKey[]).map(section=><section style={cardStyle} key={section}>
           <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
