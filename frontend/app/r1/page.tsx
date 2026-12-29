@@ -40,7 +40,6 @@ type Item = {
   issue_date?: string | null;
   expiry_date?: string | null;
   proficiency_level?: number | null;
-  years_experience?: number | null;
   last_used_date?: string | null;
 };
 type R1 = { confirmed: boolean; primary_resume: PrimaryResume | null; profile: Item | null; experiences: Item[]; education: Item[]; projects: Item[]; certifications: Item[]; skills: Item[]; evidence: Record<string, Evidence> };
