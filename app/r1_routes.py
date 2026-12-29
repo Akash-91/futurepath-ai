@@ -493,6 +493,11 @@ def reprocess_resume(resume_id: UUID, request: Request, db: Session = Depends(ge
 def get_r1_profile(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
     snapshot = profile_snapshot(db, user.id)
+    primary_resume = db.scalar(select(Resume).where(
+        Resume.user_id == user.id,
+        Resume.is_primary.is_(True),
+        Resume.is_archived.is_(False),
+    ))
     resume_ids = {x.source_resume_id for group in (snapshot["experiences"], snapshot["education"], snapshot["projects"], snapshot["certifications"]) for x in group if x.source_resume_id}
     resume_ids.update(x["source_resume_id"] for x in snapshot["skills"] if x["source_resume_id"])
     evidence = {}
@@ -501,6 +506,11 @@ def get_r1_profile(request: Request, db: Session = Depends(get_db)):
             evidence[str(resume.id)] = {"id": str(resume.id), "filename": resume.original_filename, "created_at": resume.created_at}
     return {
         "confirmed": bool(snapshot["profile"] and snapshot["profile"].is_user_confirmed),
+        "primary_resume": ({
+            "id": str(primary_resume.id),
+            "original_filename": primary_resume.original_filename,
+            "created_at": primary_resume.created_at,
+        } if primary_resume else None),
         "profile": _serialize_model(snapshot["profile"]),
         "experiences": [_serialize_model(x) for x in snapshot["experiences"]],
         "education": [_serialize_model(x) for x in snapshot["education"]],
