@@ -505,18 +505,22 @@ def get_r1_profile(request: Request, db: Session = Depends(get_db)):
         return {"confirmed": False, "primary_resume": None, "profile": None,
                 "experiences": [], "education": [], "projects": [],
                 "certifications": [], "skills": [], "evidence": {}}
-    snapshot = profile_snapshot(db, user.id, primary_resume.id)
-    primary_extraction = None
-    if primary_resume:
-        primary_extraction = db.scalar(
-            select(ResumeExtraction)
-            .where(
-                ResumeExtraction.resume_id == primary_resume.id,
-                ResumeExtraction.status == "succeeded",
-            )
-            .order_by(ResumeExtraction.run_number.desc())
-            .limit(1)
+    primary_extraction = db.scalar(
+        select(ResumeExtraction)
+        .where(
+            ResumeExtraction.resume_id == primary_resume.id,
+            ResumeExtraction.status == "succeeded",
         )
+        .order_by(ResumeExtraction.run_number.desc())
+        .limit(1)
+    )
+    # Idempotently reconcile source facts from this resume's own latest extraction.
+    # This repairs profiles created before resume-scoped facts were backfilled while
+    # preserving any user-managed or user-confirmed corrections.
+    if primary_extraction and isinstance(primary_extraction.extracted_data, dict):
+        persist_extraction(db, primary_resume, primary_extraction.extracted_data)
+        db.commit()
+    snapshot = profile_snapshot(db, user.id, primary_resume.id)
     resume_ids = {x.source_resume_id for group in (snapshot["experiences"], snapshot["education"], snapshot["projects"], snapshot["certifications"]) for x in group if x.source_resume_id}
     resume_ids.update(x["source_resume_id"] for x in snapshot["skills"] if x["source_resume_id"])
     evidence = {}
