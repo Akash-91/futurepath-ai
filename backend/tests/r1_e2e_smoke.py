@@ -130,9 +130,16 @@ def main() -> None:
             client,
             resume_lines("Candidate One", "QA Engineer", "Example Systems", "Selenium"),
         )
+        first_primary = client.post(f"/resumes/{first_resume}/primary")
+        assert first_primary.status_code == 200, first_primary.text
+        assert first_primary.json()["is_primary"] is True
+        first_library = client.get("/resumes")
+        first_library.raise_for_status()
+        assert sum(item["is_primary"] for item in first_library.json()) == 1
         profile = client.get("/r1/career-profile")
         profile.raise_for_status()
         first_profile = profile.json()
+        assert first_profile["primary_resume"]["id"] == first_resume, first_profile
         assert first_profile["profile"], first_profile
         assert first_profile["experiences"], first_profile
         assert first_profile["education"], first_profile
@@ -464,6 +471,12 @@ def main() -> None:
         after_second_upload = client.get("/r1/career-profile")
         after_second_upload.raise_for_status()
         final_profile = after_second_upload.json()
+        second_primary = client.post(f"/resumes/{second_resume}/primary")
+        assert second_primary.status_code == 200, second_primary.text
+        assert second_primary.json()["is_primary"] is True
+        switched_profile = client.get("/r1/career-profile")
+        switched_profile.raise_for_status()
+        assert switched_profile.json()["primary_resume"]["id"] == second_resume
         assert final_profile["confirmed"] is True
         assert final_profile["profile"]["headline"] == revised_headline
         assert first_resume != second_resume
