@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from .db import get_db
 from .models.career import CareerProfile, Skill, UserSkill, Experience, Education, Project, Certification
 from .models.r2 import CareerAction, GapAssessment, RequirementMatch, RoleRequirement, RoleSource, TargetRole
-from .models.core import User
+from .models.core import Resume, User
 from .document_ingestion import extract_document_text
 from .r1_routes import current_user
 
@@ -296,9 +296,16 @@ def confirm_source_requirements(role_id: UUID, source_id: UUID, payload: dict, r
 def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None = None, db: Session = Depends(get_db)):
     user = current_user(request, db)
     _owned_role(db, user, role_id)
-    profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user.id))
+    primary_resume = db.scalar(select(Resume).where(
+        Resume.user_id == user.id, Resume.is_primary.is_(True), Resume.is_archived.is_(False)
+    ))
+    if not primary_resume:
+        raise HTTPException(status_code=409, detail="Select a primary resume and confirm its career profile before creating a gap assessment.")
+    profile = db.scalar(select(CareerProfile).where(
+        CareerProfile.user_id == user.id, CareerProfile.resume_id == primary_resume.id
+    ))
     if not profile or not profile.is_user_confirmed:
-        raise HTTPException(status_code=409, detail="Confirm your R1 career profile before creating a gap assessment.")
+        raise HTTPException(status_code=409, detail="Confirm the career profile for your primary resume before creating a gap assessment.")
 
     # A user may keep several job-description versions for one target role.
     # Assess the exact source currently under review instead of silently choosing
@@ -333,7 +340,7 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
     user_skills = db.execute(
         select(UserSkill, Skill)
         .join(Skill, Skill.id == UserSkill.skill_id)
-        .where(UserSkill.user_id == user.id, UserSkill.is_user_confirmed.is_(True))
+        .where(UserSkill.user_id == user.id, UserSkill.source_resume_id == primary_resume.id, UserSkill.is_user_confirmed.is_(True))
     ).all()
     canonical_skills = []
     for user_skill, skill in user_skills:
@@ -343,6 +350,7 @@ def create_gap_assessment(role_id: UUID, request: Request, payload: dict | None 
         rows = db.scalars(
             select(model_cls).where(
                 model_cls.user_id == user.id,
+                model_cls.source_resume_id == primary_resume.id,
                 model_cls.is_user_confirmed.is_(True),
             )
         ).all()
