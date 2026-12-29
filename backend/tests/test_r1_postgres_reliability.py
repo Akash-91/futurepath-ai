@@ -311,6 +311,80 @@ def test_outbox_publish_success_marks_event_dispatched(postgres, monkeypatch):
         verify.close()
 
 
+
+def test_resume_extraction_snapshot_reconciles_all_resume_scoped_facts(postgres):
+    """A profile read can safely backfill missing facts from its own extraction."""
+    from app.models.career import CareerProfile, Experience, Project, Certification, UserSkill, Skill
+    from app.resume_processing import persist_extraction
+    from app.r1_profile import profile_snapshot
+
+    factory, ids = postgres
+    db = factory()
+    try:
+        resume = db.get(Resume, ids["resume_id"])
+        extraction_data = {
+            "headline": "Platform Engineer",
+            "summary": "Builds resilient distributed systems.",
+            "current_location": "Warsaw",
+            "years_experience": 9,
+            "experiences": [{
+                "company_name": "Example Corp",
+                "job_title": "Senior Engineer",
+                "description": "Built cloud-native services.",
+                "achievements": ["Reduced deployment time by 40%"],
+            }],
+            "education": [{
+                "institution": "Example University",
+                "qualification": "MSc",
+                "field_of_study": "Computer Science",
+            }],
+            "projects": [{
+                "name": "Event Platform",
+                "description": "Distributed event processing.",
+                "technologies": ["Java", "Kafka"],
+            }],
+            "certifications": [{
+                "name": "Cloud Certification",
+                "issuing_organization": "Example Cloud",
+            }],
+            "skills": [{"name": "Kubernetes"}, {"name": "Spring Boot"}],
+        }
+        db.add(ResumeExtraction(
+            resume_id=resume.id,
+            run_number=1,
+            extractor_version="r1-backfill-test",
+            status="succeeded",
+            extracted_data=extraction_data,
+            source_checksum=resume.checksum_sha256,
+            completed_at=datetime.now(timezone.utc),
+        ))
+        db.flush()
+
+        # Simulate the legacy state: extraction snapshot exists but profile facts do not.
+        persist_extraction(db, resume, extraction_data)
+        persist_extraction(db, resume, extraction_data)  # reconciliation is idempotent
+        db.commit()
+
+        snapshot = profile_snapshot(db, ids["user_id"], resume.id)
+        assert snapshot["profile"].headline == "Platform Engineer"
+        assert len(snapshot["experiences"]) == 1
+        assert len(snapshot["education"]) == 1
+        assert len(snapshot["projects"]) == 1
+        assert len(snapshot["certifications"]) == 1
+        assert {item["name"] for item in snapshot["skills"]} == {"Kubernetes", "Spring Boot"}
+
+        # User-managed edits survive a subsequent reconciliation.
+        snapshot["experiences"][0].description = "My corrected description."
+        snapshot["experiences"][0].is_user_managed = True
+        db.commit()
+        persist_extraction(db, resume, extraction_data)
+        db.commit()
+        refreshed = profile_snapshot(db, ids["user_id"], resume.id)
+        assert refreshed["experiences"][0].description == "My corrected description."
+    finally:
+        db.close()
+
+
 def test_career_profiles_and_facts_are_isolated_per_resume_and_cascade_on_delete(postgres):
     from app.models.career import CareerProfile, Experience
     from app.r1_profile import profile_snapshot, save_user_corrections, confirm_profile
