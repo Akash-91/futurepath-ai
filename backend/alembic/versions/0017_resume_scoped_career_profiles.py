@@ -23,23 +23,35 @@ def upgrade():
     # Keep the existing canonical profile and legacy unscoped facts with the
     # current primary resume. Nothing is copied to every resume.
     op.execute("""
-        UPDATE career_profiles cp SET resume_id = r.id
-        FROM resumes r
-        WHERE r.user_id = cp.user_id
-          AND r.is_primary IS TRUE
-          AND r.is_archived IS FALSE
+        UPDATE career_profiles cp
+        SET resume_id = (
+            SELECT r.id FROM resumes r
+            WHERE r.user_id = cp.user_id AND r.is_archived IS FALSE
+            ORDER BY r.is_primary DESC, r.created_at DESC
+            LIMIT 1
+        )
+        WHERE EXISTS (
+            SELECT 1 FROM resumes r
+            WHERE r.user_id = cp.user_id AND r.is_archived IS FALSE
+        )
     """)
     for table, alias in (
         ("experiences", "e"), ("education", "e"), ("projects", "p"),
         ("certifications", "c"), ("user_skills", "us"),
     ):
         op.execute(f"""
-            UPDATE {table} AS {alias} SET source_resume_id = r.id
-            FROM resumes r
-            WHERE {alias}.user_id = r.user_id
-              AND {alias}.source_resume_id IS NULL
-              AND r.is_primary IS TRUE
-              AND r.is_archived IS FALSE
+            UPDATE {table} AS {alias}
+            SET source_resume_id = (
+                SELECT r.id FROM resumes r
+                WHERE r.user_id = {alias}.user_id AND r.is_archived IS FALSE
+                ORDER BY r.is_primary DESC, r.created_at DESC
+                LIMIT 1
+            )
+            WHERE {alias}.source_resume_id IS NULL
+              AND EXISTS (
+                  SELECT 1 FROM resumes r
+                  WHERE r.user_id = {alias}.user_id AND r.is_archived IS FALSE
+              )
         """)
 
     op.drop_constraint("uq_career_profiles_user_id", "career_profiles", type_="unique")
