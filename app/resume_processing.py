@@ -575,6 +575,7 @@ def _upsert_source_fact(
 ) -> Any:
     query = select(model_cls).where(
         model_cls.user_id == resume.user_id,
+        model_cls.source_resume_id == resume.id,
         model_cls.is_superseded.is_(False),
     )
     for field, value in identity.items():
@@ -620,9 +621,9 @@ def _upsert_source_fact(
 
 def persist_extraction(db: Session, resume: Resume, data: dict[str, Any]) -> None:
     user_id = resume.user_id
-    profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user_id))
+    profile = db.scalar(select(CareerProfile).where(CareerProfile.user_id == user_id, CareerProfile.resume_id == resume.id))
     if not profile:
-        profile = CareerProfile(user_id=user_id)
+        profile = CareerProfile(user_id=user_id, resume_id=resume.id)
         db.add(profile)
         db.flush()
     profile_is_protected = profile.is_user_managed or profile.is_user_confirmed
@@ -760,6 +761,7 @@ def persist_extraction(db: Session, resume: Resume, data: dict[str, Any]) -> Non
             select(UserSkill).where(
                 UserSkill.user_id == user_id,
                 UserSkill.skill_id == skill.id,
+                UserSkill.source_resume_id == resume.id,
             )
         )
         values = {
