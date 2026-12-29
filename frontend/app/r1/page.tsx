@@ -11,6 +11,10 @@ type Item = {
   id?: string;
   headline?: string | null;
   professional_summary?: string | null;
+  current_location?: string | null;
+  years_experience?: number | null;
+  target_roles?: string[] | null;
+  preferred_work_modes?: string[] | null;
   job_title?: string | null;
   company_name?: string | null;
   start_date?: string | null;
