@@ -59,6 +59,7 @@ export default function TargetRolesPage() {
   const [sourceText, setSourceText] = useState("");
   const [sourceLabel, setSourceLabel] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [jdInputMode, setJdInputMode] = useState<"paste" | "upload">("paste");
   const [sources, setSources] = useState<RoleSource[]>([]);
   const [showDeletedRoles, setShowDeletedRoles] = useState(false);
   const [editingRoleId, setEditingRoleId] = useState("");
@@ -398,29 +399,41 @@ export default function TargetRolesPage() {
         <section className="workspace-card">
           <p className="card-kicker">02 · JOB DESCRIPTION</p>
           <h2 className="r2-card-title">Add the role requirements</h2>
-          <form onSubmit={addSource} className="r2-form">
-            <label className="r2-field">Source label (optional)
-              <input className="r2-control" value={sourceLabel} onChange={e => setSourceLabel(e.target.value)} placeholder="Company / role / posting" maxLength={200} />
-            </label>
-            <label className="r2-field">Paste job description
-              <textarea className="r2-control r2-textarea" value={sourceText} onChange={e => setSourceText(e.target.value)} placeholder={"Paste the job description here. Bullet points work best.\n\nExample:\n- Python and SQL experience required\n- AWS preferred"} maxLength={20000} required />
-              <small>{sourceText.length.toLocaleString()} / 20,000 characters. Remote URLs are not fetched in this MVP.</small>
-            </label>
-            <button className="save-button" type="submit" disabled={busy || !roleId}>{busy ? "Extracting…" : "Extract requirements"} <span>→</span></button>
-          </form>
-          <form onSubmit={uploadSource} className="r2-form">
-            <div className="r2-field">
-              <span>Upload a job description</span>
-              <label className="r2-upload-zone">
-                <input className="r2-file-input" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => setSelectedFile(e.target.files?.[0] ?? null)} />
-                <span className="r2-upload-icon">↑</span>
-                <strong>{selectedFile ? selectedFile.name : "Choose a PDF or DOCX file"}</strong>
-                <small>{selectedFile ? "File selected · ready to extract" : "Click to browse · maximum 10 MB"}</small>
-              </label>
-              {selectedFile && <button className="r2-file-clear" type="button" onClick={() => setSelectedFile(null)}>Remove selected file</button>}
+          <div className="r2-jd-intake">
+            <div className="r2-jd-intake-heading">
+              <div><span className="r2-intake-step">START HERE</span><h3>Bring in a job description</h3><p>Paste the posting or upload the original document. We will extract requirements for your review.</p></div>
             </div>
-            <button className="save-button" type="submit" disabled={busy || !roleId || !selectedFile}>{busy ? "Uploading…" : "Upload and extract"} <span>→</span></button>
-          </form>
+            <div className="r2-jd-tabs" role="tablist" aria-label="Job description input method">
+              <button type="button" role="tab" aria-selected={jdInputMode === "paste"} className={jdInputMode === "paste" ? "active" : ""} onClick={() => setJdInputMode("paste")}>Paste text</button>
+              <button type="button" role="tab" aria-selected={jdInputMode === "upload"} className={jdInputMode === "upload" ? "active" : ""} onClick={() => setJdInputMode("upload")}>Upload PDF / DOCX</button>
+            </div>
+            <label className="r2-field">Source label <span className="r2-optional">(optional)</span>
+              <input className="r2-control" value={sourceLabel} onChange={e => setSourceLabel(e.target.value)} placeholder="e.g. Senior Java Engineer · Company name" maxLength={200} />
+            </label>
+            {jdInputMode === "paste" ? (
+              <form onSubmit={addSource} className="r2-form r2-jd-form">
+                <label className="r2-field">Job description text
+                  <textarea className="r2-control r2-textarea" value={sourceText} onChange={e => setSourceText(e.target.value)} placeholder={"Paste the complete job posting here. Include responsibilities, required skills and preferred qualifications.\n\nExample:\n- Java and Spring Boot experience required\n- Kafka and distributed systems preferred"} maxLength={20000} required />
+                  <small>{sourceText.length.toLocaleString()} / 20,000 characters · Remote URLs are not fetched in this MVP.</small>
+                </label>
+                <button className="save-button" type="submit" disabled={busy || !roleId || !sourceText.trim()}>{busy ? "Extracting…" : "Save and extract requirements"} <span>→</span></button>
+              </form>
+            ) : (
+              <form onSubmit={uploadSource} className="r2-form r2-jd-form">
+                <div className="r2-field">
+                  <span>Job description file</span>
+                  <label className="r2-upload-zone">
+                    <input className="r2-file-input" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => setSelectedFile(e.target.files?.[0] ?? null)} />
+                    <span className="r2-upload-icon">↑</span>
+                    <strong>{selectedFile ? selectedFile.name : "Choose a PDF or DOCX file"}</strong>
+                    <small>{selectedFile ? "File selected · ready to extract" : "Click to browse · maximum 10 MB"}</small>
+                  </label>
+                  {selectedFile && <button className="r2-file-clear" type="button" onClick={() => setSelectedFile(null)}>Remove selected file</button>}
+                </div>
+                <button className="save-button" type="submit" disabled={busy || !roleId || !selectedFile}>{busy ? "Uploading…" : "Upload and extract requirements"} <span>→</span></button>
+              </form>
+            )}
+          </div>
           <div className="r2-source-library"><h3>Saved job descriptions</h3>
             {sources.length === 0 ? <p>No saved job descriptions for this role yet.</p> : sources.map(source => <div className="r2-source-row" key={source.id}><span><strong>{source.source_label || source.original_filename || "Job description"}{activeSourceId === source.id ? " · currently reviewing" : ""}</strong><small>{new Date(source.created_at).toLocaleString()} · {source.content_hash.slice(0, 10)}… · {source.requirements_confirmed_at ? "requirements confirmed" : "review required"}</small></span><div>{source.is_active && <button type="button" onClick={() => reviewSource(source.id)} disabled={busy}>{activeSourceId === source.id ? "Reload review" : "Review"}</button>}{source.is_active ? <button type="button" onClick={() => archiveSource(source.id)} disabled={busy}>Archive</button> : <button type="button" onClick={() => restoreSource(source.id)} disabled={busy}>Restore</button>}</div></div>)}
           </div>
