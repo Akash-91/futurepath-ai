@@ -146,7 +146,7 @@ async def google_link(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=503, detail="Google SSO is not configured on this deployment.")
     user = get_current_user(request, db)
     request.session["google_link_user_id"] = str(user.id)
-    redirect_uri = f"{settings.backend_url.rstrip('/')}/auth/google/callback"
+    redirect_uri = google_oauth_redirect_uri()
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
 
