@@ -6,7 +6,7 @@ import { apiFetch } from '../lib/api';
 import { EmptyState, ErrorState, LoadingState } from '../ui/PageStates';
 
 type Evidence = { id: string; filename: string };
-type PrimaryResume = { id: string; original_filename: string; created_at: string; extraction: { id: string; run_number: number; completed_at: string | null; data: Record<string, unknown> } | null };
+type PrimaryResume = { id: string; original_filename: string; created_at: string };
 type Item = {
   id?: string;
   headline?: string | null;
@@ -49,27 +49,6 @@ function formatCareerDate(value?: string | null): string | null {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
   return new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
-}
-
-function PrimaryResumeSnapshot({ data }: { data: Record<string, unknown> }) {
-  const experiences = Array.isArray(data.experiences) ? data.experiences as Record<string, unknown>[] : [];
-  const education = Array.isArray(data.education) ? data.education as (string | Record<string, unknown>)[] : [];
-  const skills = Array.isArray(data.skills) ? data.skills as (string | Record<string, unknown>)[] : [];
-  const projects = Array.isArray(data.projects) ? data.projects as Record<string, unknown>[] : [];
-  const certifications = Array.isArray(data.certifications) ? data.certifications as Record<string, unknown>[] : [];
-  const list = (value: unknown) => Array.isArray(value) ? value.filter(Boolean).join(', ') : '';
-  return <div style={{ marginTop: 16 }}>
-    {(typeof data.headline === 'string' || typeof data.summary === 'string') && <div style={item}>
-      {typeof data.headline === 'string' && <h3 style={{ marginTop: 0 }}>{data.headline}</h3>}
-      {typeof data.summary === 'string' && <p>{data.summary}</p>}
-    </div>}
-    {experiences.length > 0 && <div style={item}><h3>Extracted experience ({experiences.length})</h3>{experiences.map((x, i) => <article key={i} style={{ marginBottom: 14 }}><strong>{String(x.job_title || x.title || 'Role')} · {String(x.company_name || x.company || 'Company not captured')}</strong><p>{[x.start_date, x.end_date || (x.is_current ? 'Present' : '')].filter(Boolean).join(' – ')}</p>{typeof x.description === 'string' && <p>{x.description}</p>}{list(x.achievements) && <ul>{(x.achievements as string[]).map((a, j) => <li key={j}>{a}</li>)}</ul>}</article>)}</div>}
-    {education.length > 0 && <div style={item}><h3>Extracted education ({education.length})</h3>{education.map((x, i) => <p key={i}>{typeof x === 'string' ? x : [x.qualification || x.degree, x.field_of_study || x.field, x.institution || x.school].filter(Boolean).join(' · ')}</p>)}</div>}
-    {skills.length > 0 && <div style={item}><h3>Extracted skills ({skills.length})</h3><p>{skills.map(x => typeof x === 'string' ? x : String(x.name || '')).filter(Boolean).join(' · ')}</p></div>}
-    {projects.length > 0 && <div style={item}><h3>Extracted projects ({projects.length})</h3>{projects.map((x, i) => <p key={i}><strong>{String(x.name || 'Project')}</strong>{x.description ? ` — ${String(x.description)}` : ''}</p>)}</div>}
-    {certifications.length > 0 && <div style={item}><h3>Extracted certifications ({certifications.length})</h3><p>{certifications.map(x => String(x.name || '')).filter(Boolean).join(' · ')}</p></div>}
-    {![data.headline, data.summary, experiences.length, education.length, skills.length, projects.length, certifications.length].some(Boolean) && <p>No structured details were returned by the latest extraction.</p>}
-  </div>;
 }
 
 function EvidenceBadge({ id, evidence }: { id?: string | null; evidence: Record<string, Evidence> }) {
@@ -127,7 +106,7 @@ export default function R1Page() {
   return <main className="r1-page r1-profile-page">
     <section style={{ maxWidth: 1050, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
-        <div><div style={{ letterSpacing: 2, fontSize: 12 }}>FUTUREPATH AI · R1</div><h1 style={{ margin: '8px 0' }}>Career Profile</h1><p style={{ margin: 0 }}>AI-extracted facts are evidence; your confirmed corrections are authoritative.</p></div>
+        <div><div style={{ letterSpacing: 2, fontSize: 12 }}>FUTUREPATH AI · R1</div><h1 style={{ margin: '8px 0' }}>Career Profile</h1><p style={{ margin: 0 }}>Each resume has its own saved career profile. The selected primary resume determines which profile is shown and used by R2.</p></div>
         <div style={{ display: 'flex', gap: 14 }}><a href="/r1/history" style={{ color: 'inherit' }}>Extraction history</a><a href="/r1/edit" style={{ color: 'inherit' }}>Edit profile</a><a href="/welcome" style={{ color: 'inherit' }}>Back to dashboard</a></div>
       </div>
 
@@ -140,20 +119,8 @@ export default function R1Page() {
           <a href="/resumes" style={{ color: 'inherit', fontWeight: 700 }}>Manage resumes →</a>
         </div>
         <p style={{ margin: '8px 0 0', fontSize: 12, opacity: .7 }}>
-          This is your selected source document. Career facts below remain consolidated across your reviewed resume evidence and profile edits.
+          This resume has its own career profile. Switching the primary resume loads that resume’s saved profile; profiles are never merged.
         </p>
-      </section>
-
-      <section style={card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div>
-            <h2 style={{ margin: 0 }}>Primary resume extraction</h2>
-            <p style={{ margin: '6px 0 0' }}>{data.primary_resume?.extraction ? `Latest successful extraction · Run #${data.primary_resume.extraction.run_number}` : 'No successful extraction is available for the selected resume.'}</p>
-          </div>
-          {data.primary_resume?.extraction && <a href="/r1/history" style={{ color: 'inherit', fontWeight: 700 }}>Review extraction evidence →</a>}
-        </div>
-        {data.primary_resume?.extraction ? <PrimaryResumeSnapshot data={data.primary_resume.extraction.data} /> : <p>Upload or reprocess this resume to make its extracted content available here.</p>}
-        <p style={{ marginBottom: 0, fontSize: 12, opacity: .7 }}>This section follows the selected primary resume. The canonical Career Profile below remains consolidated and preserves your reviewed or manually managed facts.</p>
       </section>
 
       <section style={card}>
