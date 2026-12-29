@@ -6,6 +6,7 @@ import { apiFetch } from '../lib/api';
 import { EmptyState, ErrorState, LoadingState } from '../ui/PageStates';
 
 type Evidence = { id: string; filename: string };
+type PrimaryResume = { id: string; original_filename: string; created_at: string };
 type Item = {
   id?: string;
   headline?: string | null;
@@ -24,7 +25,7 @@ type Item = {
   category?: string | null;
   issuing_organization?: string | null;
 };
-type R1 = { confirmed: boolean; profile: Item | null; experiences: Item[]; education: Item[]; projects: Item[]; certifications: Item[]; skills: Item[]; evidence: Record<string, Evidence> };
+type R1 = { confirmed: boolean; primary_resume: PrimaryResume | null; profile: Item | null; experiences: Item[]; education: Item[]; projects: Item[]; certifications: Item[]; skills: Item[]; evidence: Record<string, Evidence> };
 
 function formatCareerDate(value?: string | null): string | null {
   if (!value) return null;
@@ -91,6 +92,19 @@ export default function R1Page() {
         <div><div style={{ letterSpacing: 2, fontSize: 12 }}>FUTUREPATH AI · R1</div><h1 style={{ margin: '8px 0' }}>Career Profile</h1><p style={{ margin: 0 }}>AI-extracted facts are evidence; your confirmed corrections are authoritative.</p></div>
         <div style={{ display: 'flex', gap: 14 }}><a href="/r1/history" style={{ color: 'inherit' }}>Extraction history</a><a href="/r1/edit" style={{ color: 'inherit' }}>Edit profile</a><a href="/welcome" style={{ color: 'inherit' }}>Back to dashboard</a></div>
       </div>
+
+      <section style={card}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 16 }}>Primary resume</h2>
+            <p style={{ margin: '6px 0 0' }}>{data.primary_resume?.original_filename || 'No primary resume selected'}</p>
+          </div>
+          <a href="/resumes" style={{ color: 'inherit', fontWeight: 700 }}>Manage resumes →</a>
+        </div>
+        <p style={{ margin: '8px 0 0', fontSize: 12, opacity: .7 }}>
+          This is your selected source document. Career facts below remain consolidated across your reviewed resume evidence and profile edits.
+        </p>
+      </section>
 
       <section style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, alignItems: 'center' }}>
