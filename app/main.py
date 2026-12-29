@@ -304,6 +304,12 @@ def set_primary_resume(resume_id: UUID, request: Request, db: Session = Depends(
         synchronize_session="fetch",
     )
     resume.is_primary = True
+    # Keep the user-level embedding cache aligned with the newly active,
+    # resume-scoped profile. R2 reads the profile directly; this also keeps
+    # subsequent semantic retrieval from using the previous resume's content.
+    from .r1_profile import profile_snapshot
+    from .r1_routes import _refresh_embedding_state
+    _refresh_embedding_state(db, user.id, profile_snapshot(db, user.id, resume.id))
     db.commit()
     db.refresh(resume)
     return resume
