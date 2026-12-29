@@ -558,6 +558,9 @@ def update_r1_profile(payload: dict, request: Request, db: Session = Depends(get
         db.commit()
         db.refresh(profile)
         return {"saved": True, "confirmed": bool(profile.is_user_confirmed), "profile_id": str(profile.id)}
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as exc:
         db.rollback()
         raise HTTPException(status_code=422, detail=f"Could not save R1 profile: {exc}") from exc
