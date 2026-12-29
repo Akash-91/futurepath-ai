@@ -492,12 +492,16 @@ def reprocess_resume(resume_id: UUID, request: Request, db: Session = Depends(ge
 @router.get("/career-profile")
 def get_r1_profile(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
-    snapshot = profile_snapshot(db, user.id)
     primary_resume = db.scalar(select(Resume).where(
         Resume.user_id == user.id,
         Resume.is_primary.is_(True),
         Resume.is_archived.is_(False),
     ))
+    if not primary_resume:
+        return {"confirmed": False, "primary_resume": None, "profile": None,
+                "experiences": [], "education": [], "projects": [],
+                "certifications": [], "skills": [], "evidence": {}}
+    snapshot = profile_snapshot(db, user.id, primary_resume.id)
     primary_extraction = None
     if primary_resume:
         primary_extraction = db.scalar(
@@ -544,9 +548,12 @@ def update_r1_profile(payload: dict, request: Request, db: Session = Depends(get
     if not isinstance(payload, dict):
         raise HTTPException(status_code=422, detail="R1 profile payload must be an object.")
     try:
-        profile = save_user_corrections(db, user.id, payload)
+        primary_resume = db.scalar(select(Resume).where(Resume.user_id == user.id, Resume.is_primary.is_(True), Resume.is_archived.is_(False)))
+        if not primary_resume:
+            raise HTTPException(status_code=409, detail="Select a primary resume before editing its career profile.")
+        profile = save_user_corrections(db, user.id, primary_resume.id, payload)
         db.commit()
-        snapshot = profile_snapshot(db, user.id)
+        snapshot = profile_snapshot(db, user.id, primary_resume.id)
         _refresh_embedding_state(db, user.id, snapshot)
         db.commit()
         db.refresh(profile)
@@ -559,7 +566,10 @@ def update_r1_profile(payload: dict, request: Request, db: Session = Depends(get
 @router.post("/career-profile/confirm")
 def confirm_r1_profile(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
-    snapshot = profile_snapshot(db, user.id)
+    primary_resume = db.scalar(select(Resume).where(Resume.user_id == user.id, Resume.is_primary.is_(True), Resume.is_archived.is_(False)))
+    if not primary_resume:
+        raise HTTPException(status_code=409, detail="Select a primary resume before confirming its career profile.")
+    snapshot = profile_snapshot(db, user.id, primary_resume.id)
     profile_data = snapshot["profile"]
     has_profile_content = bool(
         profile_data
@@ -579,8 +589,8 @@ def confirm_r1_profile(request: Request, db: Session = Depends(get_db)):
             status_code=422,
             detail="Add or extract at least one career profile detail before confirming your profile.",
         )
-    profile = confirm_profile(db, user.id)
-    snapshot = profile_snapshot(db, user.id)
+    profile = confirm_profile(db, user.id, primary_resume.id)
+    snapshot = profile_snapshot(db, user.id, primary_resume.id)
     _refresh_embedding_state(db, user.id, snapshot)
     db.commit()
     return {"confirmed": True, "confirmed_at": profile.confirmed_at}
