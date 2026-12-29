@@ -742,7 +742,7 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 }
 
 /* Explicit layout declarations were missing from the JD tabs/intake wrappers. */
-.workspace-shell:has(.r2-layout) .r2-jd-intake {
+.workspace-shell .r2-jd-intake {
   display: grid !important;
   gap: 18px !important;
   padding: 20px !important;
@@ -750,7 +750,7 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   border-radius: 16px !important;
   background: #f7faf7 !important;
 }
-.workspace-shell:has(.r2-layout) .r2-jd-tabs {
+.workspace-shell .r2-jd-tabs {
   display: inline-flex !important;
   width: fit-content !important;
   max-width: 100% !important;
@@ -762,7 +762,7 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   border-radius: 12px !important;
   background: #edf3ee !important;
 }
-.workspace-shell:has(.r2-layout) .r2-jd-tabs button {
+.workspace-shell .r2-jd-tabs button {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -775,19 +775,19 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   font: 750 12px 'DM Sans',sans-serif !important;
   cursor: pointer !important;
 }
-.workspace-shell:has(.r2-layout) .r2-jd-tabs button.active {
+.workspace-shell .r2-jd-tabs button.active {
   background: #fff !important;
   color: #246247 !important;
   box-shadow: 0 2px 8px rgba(34,68,49,.09) !important;
 }
 
 /* Career-role suggestions: real selectable cards, not browser-default buttons. */
-.workspace-shell:has(.r2-layout) .r2-suggestion-grid {
+.workspace-shell .r2-suggestion-grid {
   display: grid !important;
   grid-template-columns: repeat(2,minmax(0,1fr)) !important;
   gap: 10px !important;
 }
-.workspace-shell:has(.r2-layout) .r2-suggestion-grid > button.r2-suggestion-card {
+.workspace-shell .r2-suggestion-grid > button.r2-suggestion-card {
   display: grid !important;
   grid-template-columns: 30px minmax(0,1fr) !important;
   grid-template-rows: auto auto !important;
@@ -808,17 +808,17 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   cursor: pointer !important;
   transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease !important;
 }
-.workspace-shell:has(.r2-layout) .r2-suggestion-grid > button.r2-suggestion-card:hover {
+.workspace-shell .r2-suggestion-grid > button.r2-suggestion-card:hover {
   border-color: #b99bd9 !important;
   background: #fbf7ff !important;
   transform: translateY(-1px);
 }
-.workspace-shell:has(.r2-layout) .r2-suggestion-grid > button.r2-suggestion-card.is-selected {
+.workspace-shell .r2-suggestion-grid > button.r2-suggestion-card.is-selected {
   border-color: #8052b5 !important;
   background: #f4edfc !important;
   box-shadow: 0 0 0 2px rgba(128,82,181,.12) !important;
 }
-.workspace-shell:has(.r2-layout) .r2-suggestion-number {
+.workspace-shell .r2-suggestion-number {
   grid-row: 1 / 3 !important;
   display: grid !important;
   place-items: center !important;
@@ -830,18 +830,18 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   font-size: 10px !important;
   font-weight: 850 !important;
 }
-.workspace-shell:has(.r2-layout) .r2-suggestion-card strong {
+.workspace-shell .r2-suggestion-card strong {
   display: block !important;
   color: #302747 !important;
   font: 800 12px/1.4 'Manrope',sans-serif !important;
 }
-.workspace-shell:has(.r2-layout) .r2-suggestion-card small {
+.workspace-shell .r2-suggestion-card small {
   display: block !important;
   color: #82788f !important;
   font: 600 10px/1.35 'DM Sans',sans-serif !important;
 }
-.workspace-shell:has(.r2-layout) .r2-role-actions button,
-.workspace-shell:has(.r2-layout) .r2-source-row > div button {
+.workspace-shell .r2-role-actions button,
+.workspace-shell .r2-source-row > div button {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -854,21 +854,21 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   font: 700 11px 'DM Sans',sans-serif !important;
   cursor: pointer !important;
 }
-.workspace-shell:has(.r2-layout) .r2-role-actions button:hover,
-.workspace-shell:has(.r2-layout) .r2-source-row > div button:hover {
+.workspace-shell .r2-role-actions button:hover,
+.workspace-shell .r2-source-row > div button:hover {
   border-color: #a9c8b3 !important;
   background: #f1f7f2 !important;
   color: #205b3e !important;
 }
-.workspace-shell:has(.r2-layout) .r2-role-actions .r2-action-delete {
+.workspace-shell .r2-role-actions .r2-action-delete {
   border-color: #efd9d6 !important;
   color: #a34d48 !important;
 }
-.workspace-shell:has(.r2-layout) .r2-role-actions .r2-action-delete:hover {
+.workspace-shell .r2-role-actions .r2-action-delete:hover {
   border-color: #e6b9b4 !important;
   background: #fff5f4 !important;
 }
-.workspace-shell:has(.r2-layout) .r2-checkbox-field {
+.workspace-shell .r2-checkbox-field {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
@@ -876,13 +876,13 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   width: fit-content !important;
   margin: 4px 0 8px !important;
 }
-.workspace-shell:has(.r2-layout) .r2-checkbox-field input {
+.workspace-shell .r2-checkbox-field input {
   width: 16px !important;
   height: 16px !important;
   margin: 0 !important;
 }
 @media(max-width:650px) {
-  .workspace-shell:has(.r2-layout) .r2-suggestion-grid { grid-template-columns: 1fr !important; }
-  .workspace-shell:has(.r2-layout) .r2-jd-tabs { width: 100% !important; }
-  .workspace-shell:has(.r2-layout) .r2-jd-tabs button { flex: 1 1 auto !important; }
+  .workspace-shell .r2-suggestion-grid { grid-template-columns: 1fr !important; }
+  .workspace-shell .r2-jd-tabs { width: 100% !important; }
+  .workspace-shell .r2-jd-tabs button { flex: 1 1 auto !important; }
 }
