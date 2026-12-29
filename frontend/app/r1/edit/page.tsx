@@ -38,7 +38,8 @@ const cardStyle: React.CSSProperties = { border:'1px solid #e3e7ed',borderRadius
 const labelStyle: React.CSSProperties = { display:'grid',gap:6,color:'#334155',fontSize:13,fontWeight:600 };
 const buttonStyle: React.CSSProperties = { padding:'9px 13px',borderRadius:9,border:'1px solid #d5dce5',background:'#f8fafc',color:'#26384c',cursor:'pointer',font:'inherit' };
 const asText = (v: unknown) => v == null ? '' : String(v);
-const asList = (v: unknown) => Array.isArray(v) ? v.map(String).join('\n') : '';
+const asList = (v: unknown) => Array.isArray(v) ? v.map(String).join('
+') : '';
 
 export default function R1EditPage() {
   const router = useRouter();
@@ -60,7 +61,8 @@ export default function R1EditPage() {
       setProfile({
         headline:asText(p.headline),professional_summary:asText(p.professional_summary),current_location:asText(p.current_location),
         years_experience:asText(p.years_experience),target_roles:Array.isArray(p.target_roles)?p.target_roles.join(', '):'',
-        preferred_work_modes:Array.isArray(p.preferred_work_modes)?p.preferred_work_modes.join(', '):'',\n        preferred_locations:Array.isArray(p.preferred_locations)?p.preferred_locations.join(', '):'',is_open_to_opportunities:Boolean(p.is_open_to_opportunities)
+        preferred_work_modes:Array.isArray(p.preferred_work_modes)?p.preferred_work_modes.join(', '):'',
+        preferred_locations:Array.isArray(p.preferred_locations)?p.preferred_locations.join(', '):'',is_open_to_opportunities:Boolean(p.is_open_to_opportunities)
       });
       setSections({
         experiences:(value.experiences||[]).map((x:Item)=>({...x,achievements:asList(x.achievements)})),
@@ -90,10 +92,13 @@ export default function R1EditPage() {
         profile:{headline:profile.headline.trim()||null,professional_summary:profile.professional_summary.trim()||null,
           current_location:profile.current_location.trim()||null,years_experience:years,
           target_roles:profile.target_roles.split(',').map(x=>x.trim()).filter(Boolean),
-          preferred_work_modes:profile.preferred_work_modes.split(',').map(x=>x.trim()).filter(Boolean),\n          preferred_locations:profile.preferred_locations.split(',').map(x=>x.trim()).filter(Boolean),is_open_to_opportunities:profile.is_open_to_opportunities},
-        experiences:sections.experiences.map(x=>({...x,achievements:asText(x.achievements).split('\n').map(v=>v.trim()).filter(Boolean)})),
+          preferred_work_modes:profile.preferred_work_modes.split(',').map(x=>x.trim()).filter(Boolean),
+          preferred_locations:profile.preferred_locations.split(',').map(x=>x.trim()).filter(Boolean),is_open_to_opportunities:profile.is_open_to_opportunities},
+        experiences:sections.experiences.map(x=>({...x,achievements:asText(x.achievements).split('
+').map(v=>v.trim()).filter(Boolean)})),
         education:sections.education,
-        projects:sections.projects.map(x=>({...x,technologies:asText(x.technologies).split('\n').map(v=>v.trim()).filter(Boolean)})),
+        projects:sections.projects.map(x=>({...x,technologies:asText(x.technologies).split('
+').map(v=>v.trim()).filter(Boolean)})),
         certifications:sections.certifications,
         skills:sections.skills.map(x=>({...x,proficiency_level:x.proficiency_level===''?null:x.proficiency_level,
           years_experience:asText(x.years_experience).trim()?Number(x.years_experience):null}))
