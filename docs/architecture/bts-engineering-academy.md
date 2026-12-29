@@ -471,3 +471,18 @@ This creates three separate provenance boundaries:
 Migration `0015_r2_assessment_snapshots` backfills per-match snapshots for existing assessments. Historical aggregate requirement hashes remain null when the old reviewed set cannot be reconstructed safely. The new E2E test edits a source after assessment and verifies that the old assessment response remains unchanged.
 
 **Validation status:** migration and test changes are committed; execution is pending on the latest branch.
+
+---
+
+## Phase C — Guided engineering learning programme
+
+The authoritative study sequence, module outcomes, exact repository source map, labs, interview checkpoints, Java/Spring comparisons and capstone requirements now live in:
+
+- [Phase C — FuturePath AI Engineering Learning Programme](phase-c-engineering-learning-program.md)
+
+Use that programme as the learning order. The Engineering Library remains the lesson catalogue and reference material; this programme defines how to study it and what evidence is required to complete each module.
+
+**Learning standard:** read → trace source → draw execution/data flow → inspect tests → reproduce or reason through failure → compare with Java/Spring → answer interview questions without notes → teach back. Reading a lesson or revealing an answer is not proof of mastery.
+
+The existing lesson catalogue is already substantial. Improve it incrementally where a lesson is generic, lacks an exact FuturePath source map, has an inaccurate implementation claim, or lacks a practical lab. Do not duplicate the whole curriculum or claim persisted mastery tracking unless it has been implemented and verified.
+
