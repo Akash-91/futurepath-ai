@@ -128,7 +128,7 @@ export default function TargetRoleInsights({
         {!missing.length && <p className="tri-empty">No requirements are currently classified as missing.</p>}
       </Section>
       <Section title="Partial matches" description="You have some evidence for these capabilities, but the assessment found a gap against the requirement.">
-        <MatchList items={partial} />
+        {renderMatchList(partial)}
         {!partial.length && <p className="tri-empty">No partial matches in this assessment.</p>}
       </Section>
       <Section title="Evidence to verify" description="Unknown means there is insufficient evidence to determine whether you have the capability. It is not proof that you lack it.">
