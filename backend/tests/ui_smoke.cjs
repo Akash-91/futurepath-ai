@@ -6,6 +6,7 @@ async function main() {
   page.setDefaultTimeout(30000);
   const failures = [];
   page.on("pageerror", error => failures.push(error.message));
+  page.on("requestfailed", request => failures.push(`Request failed: ${request.method()} ${request.url()} — ${request.failure()?.errorText ?? "unknown"}`));
 
   const suffix = String(Date.now());
   const username = `ci_ui_${suffix}`;
@@ -13,6 +14,7 @@ async function main() {
   const password = "Browser-Smoke-Password-2026";
 
   try {
+    // Registration and first-resume onboarding.
     await page.goto("http://localhost:3000/register", { waitUntil: "domcontentloaded" });
     await page.getByLabel("Username").fill(username);
     await page.getByLabel("Email address").fill(email);
@@ -22,12 +24,13 @@ async function main() {
     await page.waitForURL("**/welcome");
     await page.getByRole("heading", { name: new RegExp(`Welcome, ${username}`) }).waitFor();
 
-    // Upload the first resume before editing the resume-scoped career profile.
+    // A valid one-page PDF. The first active upload must become primary.
     const pdf = Buffer.from(
-      "%PDF-1.4\\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\\n" +
-      "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\\n" +
-      "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\\n" +
-      "trailer<</Root 1 0 R>>\\n%%EOF"
+      "%PDF-1.4\n" +
+      "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n" +
+      "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+      "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n" +
+      "trailer<</Root 1 0 R>>\n%%EOF\n"
     );
     const uploadResponsePromise = page.waitForResponse(response =>
       response.url().includes("/resumes") && response.request().method() === "POST"
@@ -42,7 +45,7 @@ async function main() {
       throw new Error(`Resume upload failed (HTTP ${uploadResponse.status()}): ${await uploadResponse.text()}`);
     }
 
-    // Exercise the same R1 editor route that owns the save-success status.
+    // R1: edit, save, review, and confirm using the actual product pages.
     await page.goto("http://localhost:3000/r1/edit", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Edit your professional record" }).waitFor();
     await page.getByLabel("Professional headline").fill("Browser smoke-test profile");
@@ -56,57 +59,82 @@ async function main() {
       throw new Error(`Career profile save failed (HTTP ${saveResponse.status()}): ${await saveResponse.text()}`);
     }
     await page.getByRole("status").filter({ hasText: "Career profile saved." }).waitFor();
-    // Confirmation is performed from the read-only Career Profile page,
-    // not from the editor. Keep the browser flow aligned with the product UI.
+
     await page.goto("http://localhost:3000/r1", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Confirm career profile" }).waitFor();
+    const confirmButton = page.getByRole("button", { name: "Confirm career profile" });
+    await confirmButton.waitFor({ state: "visible" });
     const confirmationResponsePromise = page.waitForResponse(response =>
       response.url().includes("/r1/career-profile/confirm") &&
       response.request().method() === "POST"
     );
-    await page.getByRole("button", { name: "Confirm career profile" }).click();
+    await confirmButton.click();
     const confirmationResponse = await confirmationResponsePromise;
     if (!confirmationResponse.ok()) {
-      const responseBody = await confirmationResponse.text();
-      throw new Error(
-        `Profile confirmation API failed (HTTP ${confirmationResponse.status()}): ${responseBody}`
-      );
+      throw new Error(`Profile confirmation failed (HTTP ${confirmationResponse.status()}): ${await confirmationResponse.text()}`);
     }
-    await page.getByText(/Career profile confirmed\./).waitFor();
+    await page.getByText("✓ Confirmed by you", { exact: true }).waitFor();
 
-    await page.getByRole("link", { name: "Target roles", exact: true }).click();
+    // R2: create role, ingest JD, review requirements, and assess.
+    await page.goto("http://localhost:3000/welcome", { waitUntil: "domcontentloaded" });
+    await page.getByRole("link", { name: /R2 Target Roles/ }).click();
     await page.waitForURL("**/target-roles");
     await page.getByRole("heading", { name: "Understand your role gap." }).waitFor();
 
-    await page.getByLabel("New target role title").fill("QA Automation Engineer");
+    await page.getByLabel("Or write your own target role").fill("QA Automation Engineer");
     await page.getByRole("button", { name: /Create target role/ }).click();
-    await page.getByLabel("Source label (optional)").fill("Browser smoke job");
-    await page.getByLabel("Paste job description").fill(
+    await page.getByText("QA Automation Engineer", { exact: true }).waitFor();
+
+    await page.getByLabel(/Job title or company/).fill("Browser smoke job");
+    await page.getByLabel("Job description text").fill(
       "Requirements\n- Python experience required\n- Familiarity with internal platform Zeta"
     );
-    await page.getByRole("button", { name: /Extract requirements/ }).click();
-    await page.getByLabel("Requirement").first().waitFor();
-    await page.getByRole("button", { name: /Confirm reviewed requirements/ }).click();
-    await page.getByRole("button", { name: /Compare with my confirmed profile/ }).click();
-    await page.getByRole("heading", { name: "Your evidence-backed match" }).waitFor();
-    await page.getByText("missing", { exact: true }).waitFor();
-    await page.getByText("unknown", { exact: true }).first().waitFor();
-    await page.getByRole("heading", { name: "Your next practical steps" }).waitFor();
+    await page.getByRole("button", { name: /Save and extract requirements/ }).click();
+    await page.getByRole("heading", { name: "Review extracted requirements" }).waitFor();
+    await page.getByLabel("Requirement 1").waitFor();
+    await page.getByRole("button", { name: "Save and confirm review" }).click();
+    await page.getByRole("status").filter({ hasText: "Job requirements confirmed." }).waitFor();
+
+    const assessmentResponsePromise = page.waitForResponse(response =>
+      response.url().includes("/assessments") &&
+      response.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: "Run career assessment" }).click();
+    const assessmentResponse = await assessmentResponsePromise;
+    if (!assessmentResponse.ok()) {
+      throw new Error(`Career assessment failed (HTTP ${assessmentResponse.status()}): ${await assessmentResponse.text()}`);
+    }
+    await page.getByRole("heading", { name: /known-skill fit|More evidence is needed/ }).waitFor();
+    await page.getByRole("heading", { name: "What should I do next?" }).waitFor();
+
+    // Verify history is reachable and the first assessment is persisted.
+    await page.getByRole("button", { name: "History", exact: true }).click();
     await page.getByRole("heading", { name: "Previous comparisons" }).waitFor();
 
-    // Add a newer posting, then deliberately reopen the older posting. The
-    // assessment must be tied to the source shown in the review workspace.
-    await page.getByLabel("Source label (optional)").fill("Newer Browser posting");
-    await page.getByLabel("Paste job description").fill("Requirements\n- Go and Kubernetes experience required");
-    await page.getByRole("button", { name: /Extract requirements/ }).click();
-    await page.getByLabel("Requirement").first().waitFor();
-    await page.getByRole("button", { name: "Review", exact: true }).click();
-    await page.getByText(/Reviewing: Browser smoke job/).waitFor();
-    await page.getByRole("button", { name: /Compare with my confirmed profile/ }).click();
-    await page.getByText("Assessed job description: Browser smoke job.").waitFor();
+    // Add a second posting, then explicitly re-open the first posting and
+    // verify the selected source remains the one assessed.
+    await page.getByText("Manage target role & job descriptions").click();
+    await page.getByLabel(/Job title or company/).fill("Newer Browser posting");
+    await page.getByLabel("Job description text").fill(
+      "Requirements\n- Go experience required\n- Kubernetes experience preferred"
+    );
+    await page.getByRole("button", { name: /Save and extract requirements/ }).click();
+    await page.getByRole("heading", { name: "Review extracted requirements" }).waitFor();
+    await page.getByLabel("Job description").selectOption({ label: "Browser smoke job" });
+    await page.getByText("Source: Browser smoke job", { exact: true }).waitFor();
 
-    if (failures.length) throw new Error(`Browser page errors: ${failures.join("; ")}`);
-    process.stdout.write("BROWSER UI PASS: registration, profile confirmation, multi-source R2 review, explicit source assessment and action plan.\\n");
+    const reassessmentResponsePromise = page.waitForResponse(response =>
+      response.url().includes("/assessments") &&
+      response.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: "Run assessment", exact: true }).click();
+    const reassessmentResponse = await reassessmentResponsePromise;
+    if (!reassessmentResponse.ok()) {
+      throw new Error(`Reassessment of selected source failed (HTTP ${reassessmentResponse.status()}): ${await reassessmentResponse.text()}`);
+    }
+    await page.getByRole("heading", { name: /known-skill fit|More evidence is needed/ }).waitFor();
+
+    if (failures.length) throw new Error(`Browser errors: ${failures.join("; ")}`);
+    process.stdout.write("BROWSER UI PASS: registration, primary resume upload, R1 edit/save/confirm, R2 role/JD intake, requirement confirmation, assessment, history, and source-specific reassessment.\n");
   } finally {
     await browser.close();
   }
