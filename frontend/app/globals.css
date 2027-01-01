@@ -1363,3 +1363,41 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 .workspace-shell:has(.r2-layout) .r2-source-row>span>small {
   display:block; margin-top:5px; color:#7a8982; font-size:10px; line-height:1.55;
 }
+
+
+/* Companion AI v1 — accessible project-knowledge chat panel. */
+.fp-companion-chat{position:fixed;right:24px;bottom:22px;z-index:950;display:flex;width:min(430px,calc(100vw - 28px));height:min(640px,calc(100dvh - 40px));flex-direction:column;overflow:hidden;border:1px solid #ded8ec;border-radius:20px;background:#fff;color:#25213c;box-shadow:0 24px 80px rgba(27,22,55,.24);font-family:'DM Sans',sans-serif;pointer-events:auto}
+.fp-companion-chat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;background:#24345f;color:#fff}
+.fp-companion-chat-identity{display:flex;align-items:center;gap:10px}
+.fp-companion-chat-identity>div{display:grid;gap:3px}
+.fp-companion-chat-identity strong{font:800 13px Manrope,sans-serif}
+.fp-companion-chat-identity small{color:#d0d8e9;font-size:10px}
+.fp-companion-chat-status{width:9px;height:9px;border-radius:50%;background:#79d6a8;box-shadow:0 0 0 4px rgba(121,214,168,.14)}
+.fp-companion-chat-head>button{width:30px;height:30px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:20px;cursor:pointer}
+.fp-companion-chat-intro{padding:13px 17px;border-bottom:1px solid #eeeaf4;background:#faf9fd}
+.fp-companion-chat-intro strong{color:#49337b;font:800 12px Manrope,sans-serif}
+.fp-companion-chat-intro p{margin:5px 0 0;color:#6b687e;font-size:11px;line-height:1.5}
+.fp-companion-chat-messages{display:flex;min-height:0;flex:1;flex-direction:column;gap:12px;overflow-y:auto;padding:15px;background:#fff}
+.fp-companion-message{max-width:94%;padding:11px 12px;border:1px solid #ebe7f2;border-radius:13px;background:#faf9fd}
+.fp-companion-message.user{align-self:flex-end;border-color:#e4dcf3;background:#f2edfa}
+.fp-companion-message.assistant{align-self:flex-start}
+.fp-companion-message-role{margin-bottom:5px;color:#8062ae;font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+.fp-companion-message p{margin:0;color:#35334a;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.fp-companion-sources{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #e8e3f0}
+.fp-companion-sources>b{color:#60468d;font-size:9px;letter-spacing:.5px;text-transform:uppercase}
+.fp-companion-sources>div{display:grid;gap:2px}
+.fp-companion-sources span{color:#51416f;font-size:10px;font-weight:700}
+.fp-companion-sources code{color:#89839a;font-size:9px;overflow-wrap:anywhere}
+.fp-companion-starters{display:grid;gap:8px;margin:auto 0}
+.fp-companion-starters button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid #e5deef;border-radius:11px;background:#fbf9fe;color:#59417e;text-align:left;font-size:11px;font-weight:700;cursor:pointer}
+.fp-companion-starters button:hover{border-color:#b9a6d9;background:#f5f0fb}
+.fp-companion-chat-error{margin:0 14px 8px;padding:9px 11px;border:1px solid #f1d4d1;border-radius:9px;background:#fff5f4;color:#a33e37;font-size:10px;line-height:1.5}
+.fp-companion-composer{display:flex;align-items:flex-end;gap:8px;padding:11px 12px;border-top:1px solid #eeeaf4;background:#fff}
+.fp-companion-composer textarea{min-width:0;min-height:46px;max-height:120px;flex:1;resize:vertical;padding:10px 11px;border:1px solid #ded8e9;border-radius:10px;background:#fcfbfe;color:#29263d;font:11px/1.5 'DM Sans',sans-serif;outline:none}
+.fp-companion-composer textarea:focus{border-color:#9b80c6;box-shadow:0 0 0 3px rgba(128,93,177,.12)}
+.fp-companion-composer button{min-width:58px;height:38px;padding:0 13px;border:0;border-radius:9px;background:#6940ad;color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+.fp-companion-composer button:disabled{opacity:.45;cursor:not-allowed}
+.fp-companion-composer button.stop{background:#a34545}
+.fp-companion-chat-foot{padding:8px 13px;border-top:1px solid #f0edf5;background:#faf9fd;color:#918ba0;text-align:center;font-size:9px}
+@media(max-width:700px){.fp-companion-chat{right:10px;bottom:10px;width:calc(100vw - 20px);height:min(620px,calc(100dvh - 20px));border-radius:16px}.fp-companion-chat-messages{padding:12px}.fp-companion-chat-intro{padding:11px 13px}}
+@media(prefers-reduced-motion:reduce){.fp-companion-chat *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
