@@ -52,6 +52,14 @@ function deriveSuggestedRoles(data: CareerProfileForSuggestions): string[] {
 }
 
 
+function buildJobDescriptionLabel(text: string, roleTitle: string, sequence: number): string {
+  const firstLine = text.split(/\\r?\\n/).map(line => line.replace(/^\\s*(?:[-•*#]|\\d+[.)])\\s*/, "").trim()).find(Boolean) ?? "";
+  const usefulLine = firstLine.length >= 8 && !/^(job description|about the role|role overview|responsibilities|requirements|who you are)$/i.test(firstLine)
+    ? firstLine.slice(0, 72).trim()
+    : "";
+  return usefulLine || `${roleTitle} · JD ${String(sequence).padStart(2, "0")}`;
+}
+
 export default function TargetRolesPage() {
   const [roles, setRoles] = useState<TargetRole[]>([]);
   const [roleId, setRoleId] = useState("");
@@ -150,7 +158,7 @@ export default function TargetRolesPage() {
     try {
       const result = await apiJson<{source_id: string; requirements?: Requirement[]; requirement_count: number}>(`/r2/target-roles/${roleId}/sources`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source_text: sourceText, source_label: sourceLabel || "Pasted job description" }),
+        body: JSON.stringify({ source_text: sourceText, source_label: sourceLabel.trim() || buildJobDescriptionLabel(sourceText, selectedRole?.title || "Target role", sources.length + 1) }),
       });
       setActiveSourceId(result.source_id);
       setActiveView("requirements");
@@ -435,8 +443,9 @@ export default function TargetRolesPage() {
               <button type="button" role="tab" aria-selected={jdInputMode === "paste"} className={jdInputMode === "paste" ? "active" : ""} onClick={() => setJdInputMode("paste")}>Paste text</button>
               <button type="button" role="tab" aria-selected={jdInputMode === "upload"} className={jdInputMode === "upload" ? "active" : ""} onClick={() => setJdInputMode("upload")}>Upload PDF / DOCX</button>
             </div>
-            <label className="r2-field">Source label <span className="r2-optional">(optional)</span>
-              <input className="r2-control" value={sourceLabel} onChange={e => setSourceLabel(e.target.value)} placeholder="e.g. Senior Java Engineer · Company name" maxLength={200} />
+            <label className="r2-field">Job title or company <span className="r2-optional">(optional)</span>
+              <input className="r2-control" value={sourceLabel} onChange={e => setSourceLabel(e.target.value)} placeholder="e.g. Senior Java Engineer · Acme" maxLength={200} />
+              <small>If left blank, FuturePath creates a recognisable name from the first line of the job description.</small>
             </label>
             {jdInputMode === "paste" ? (
               <form onSubmit={addSource} className="r2-form r2-jd-form">
@@ -463,7 +472,7 @@ export default function TargetRolesPage() {
             )}
           </div>
           <div className="r2-source-library"><h3>Saved job descriptions</h3>
-            {sources.length === 0 ? <p>No saved job descriptions for this role yet.</p> : sources.map(source => <div className="r2-source-row" key={source.id}><span><strong>{source.source_label || source.original_filename || "Job description"}{activeSourceId === source.id ? " · currently reviewing" : ""}</strong><small>{new Date(source.created_at).toLocaleString()} · {source.content_hash.slice(0, 10)}… · {source.requirements_confirmed_at ? "requirements confirmed" : "review required"}</small></span><div>{source.is_active && <button type="button" onClick={() => reviewSource(source.id)} disabled={busy}>{activeSourceId === source.id ? "Reload review" : "Review"}</button>}{source.is_active ? <button type="button" onClick={() => archiveSource(source.id)} disabled={busy}>Archive</button> : <button type="button" onClick={() => restoreSource(source.id)} disabled={busy}>Restore</button>}</div></div>)}
+            {sources.length === 0 ? <p>No saved job descriptions for this role yet.</p> : sources.map((source, index) => <div className="r2-source-row" key={source.id}><span><strong>{source.source_label || source.original_filename || `Job description ${String(index + 1).padStart(2, "0")}`}{activeSourceId === source.id ? " · currently reviewing" : ""}</strong><small>{`JD ${String(index + 1).padStart(2, "0")}`} · {new Date(source.created_at).toLocaleString()} · {source.requirements_confirmed_at ? "requirements confirmed" : "review required"}</small></span><div>{source.is_active && <button type="button" onClick={() => reviewSource(source.id)} disabled={busy}>{activeSourceId === source.id ? "Reload review" : "Review"}</button>}{source.is_active ? <button type="button" onClick={() => archiveSource(source.id)} disabled={busy}>Archive</button> : <button type="button" onClick={() => restoreSource(source.id)} disabled={busy}>Restore</button>}</div></div>)}
           </div>
         </section>
       </div>
