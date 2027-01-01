@@ -1159,3 +1159,9 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
  .tri-match-detail>summary{align-items:flex-start}
  .tri-match-detail>summary small{max-width:60vw}
 }
+
+
+.role-source-picker{display:grid;gap:4px;min-width:190px;color:#777487;font-size:9px;font-weight:800}
+.role-source-picker select{height:37px;max-width:250px;padding:0 10px;border:1px solid #e1dce9;border-radius:9px;background:#fff;color:#343047;font:600 10px 'DM Sans',sans-serif}
+.role-source-picker select:focus{outline:0;border-color:#a88bc1;box-shadow:0 0 0 3px rgba(129,91,157,.1)}
+@media(max-width:620px){.role-source-picker{flex:1 1 100%}.role-source-picker select{max-width:none;width:100%}}
