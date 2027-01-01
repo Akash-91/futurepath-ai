@@ -117,7 +117,7 @@ async function main() {
 
     await page.getByLabel("Or write your own target role").fill("QA Automation Engineer");
     await page.getByRole("button", { name: /Create target role/ }).click();
-    await page.getByText("QA Automation Engineer", { exact: true }).waitFor();
+    await page.locator(".role-context-main").getByText("QA Automation Engineer", { exact: true }).waitFor();
 
     await page.getByLabel(/Job title or company/).fill("Browser smoke job");
     await page.getByLabel("Job description text").fill(
