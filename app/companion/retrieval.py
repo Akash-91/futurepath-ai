@@ -45,7 +45,12 @@ def retrieve_knowledge(question: str, limit: int = 4) -> list[KnowledgeChunk]:
             if not overlap:
                 continue
             score = len(overlap) * 3
-            score += sum(2 for term in query if term in heading.lower())
+            # A matching section heading is a strong relevance signal. Without
+            # this boost, broad infrastructure terms (e.g. PostgreSQL/Redis)
+            # can push the explicitly requested backend/architecture section
+            # below the retrieval cutoff.
+            heading_tokens = _tokens(heading)
+            score += sum(8 for term in query if term in heading_tokens)
             if score:
                 matches.append(KnowledgeChunk(text=text[:4200], source_path=f"app/companion/knowledge/{filename}", title=heading, score=score))
     matches.sort(key=lambda item: item.score, reverse=True)
