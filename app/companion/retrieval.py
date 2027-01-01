@@ -7,6 +7,7 @@ KNOWLEDGE_DIR = Path(__file__).with_name("knowledge")
 ALLOWED_FILES = (
     "futurepath-overview.md",
     "architecture-and-workflows.md",
+    "implementation-map.md",
 )
 
 
