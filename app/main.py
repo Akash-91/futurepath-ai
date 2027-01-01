@@ -324,12 +324,57 @@ def set_primary_resume(resume_id: UUID, request: Request, db: Session = Depends(
     if not resume:
         raise HTTPException(status_code=404, detail="Active resume not found.")
 
+    # Capture the currently selected resume's curated profile before switching.
+    # Career facts remain resume-scoped, but user-managed profile metadata (headline,
+    # summary, preferences, etc.) must survive a primary-resume change. Otherwise a
+    # newly selected resume exposes only its raw extraction and appears to erase the
+    # user's confirmed profile.
+    previous_primary = db.scalar(select(Resume).where(
+        Resume.user_id == user.id,
+        Resume.is_primary.is_(True),
+        Resume.is_archived.is_(False),
+    ))
+    previous_profile = None
+    if previous_primary and previous_primary.id != resume.id:
+        previous_profile = db.scalar(select(CareerProfile).where(
+            CareerProfile.user_id == user.id,
+            CareerProfile.resume_id == previous_primary.id,
+        ))
+
     # Clear all previous selections, then persist exactly one active selection.
     db.query(Resume).filter(Resume.user_id == user.id).update(
         {Resume.is_primary: False},
         synchronize_session="fetch",
     )
     resume.is_primary = True
+
+    # Carry forward only user-managed profile metadata. Do not copy resume-scoped
+    # experience/education/project/skill facts: those remain tied to their source
+    # resume and are imported through the evidence-review workflow.
+    if previous_profile and previous_profile.is_user_managed:
+        target_profile = db.scalar(select(CareerProfile).where(
+            CareerProfile.user_id == user.id,
+            CareerProfile.resume_id == resume.id,
+        ))
+        if not target_profile:
+            target_profile = CareerProfile(user_id=user.id, resume_id=resume.id)
+            db.add(target_profile)
+        if not (target_profile.is_user_managed or target_profile.is_user_confirmed):
+            for field in (
+                "headline",
+                "professional_summary",
+                "current_location",
+                "preferred_locations",
+                "preferred_work_modes",
+                "target_roles",
+                "years_experience",
+                "is_open_to_opportunities",
+            ):
+                setattr(target_profile, field, getattr(previous_profile, field))
+            target_profile.is_user_managed = True
+            target_profile.is_user_confirmed = previous_profile.is_user_confirmed
+            target_profile.confirmed_at = previous_profile.confirmed_at
+
     # Keep the user-level embedding cache aligned with the newly active,
     # resume-scoped profile. R2 reads the profile directly; this also keeps
     # subsequent semantic retrieval from using the previous resume's content.
