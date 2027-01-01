@@ -108,6 +108,10 @@ async function main() {
       throw new Error(`Profile confirmation failed (HTTP ${confirmationResponse.status()}): ${await confirmationResponse.text()}`);
     }
     await page.getByText("✓ Confirmed by you", { exact: true }).waitFor();
+    // Wait for the confirmation handler to finish its post-confirm profile reload
+    // before navigating away; otherwise Chromium can report the still-settling
+    // same-origin request as ERR_ABORTED during the next navigation.
+    await page.getByText("Career profile confirmed. Future resume processing will not overwrite confirmed data.", { exact: true }).waitFor();
 
     // R2: create role, ingest JD, review requirements, and assess.
     await page.goto("http://localhost:3000/welcome", { waitUntil: "domcontentloaded" });
