@@ -362,7 +362,7 @@ export default function TargetRolesPage() {
 
       {error && <section className="workspace-alert" role="alert"><strong>Could not complete this step.</strong><span>{error}</span><button onClick={() => setError("")}>Dismiss</button></section>}
       {notice && <p className="r2-notice" role="status">{notice}</p>}
-      {(assessment || requirements.length > 0) && <nav className="tri-view-nav" aria-label="Target role assessment views">
+      {(assessment || requirements.length > 0 || assessmentHistory.length > 0) && <nav className="tri-view-nav" aria-label="Target role assessment views">
         {assessment && <button type="button" className={activeView === "overview" ? "active" : ""} onClick={() => setActiveView("overview")}>Overview</button>}
         {assessment && <button type="button" className={activeView === "strengths" ? "active" : ""} onClick={() => setActiveView("strengths")}>What matches</button>}
         {assessment && <button type="button" className={activeView === "gaps" ? "active" : ""} onClick={() => setActiveView("gaps")}>Skill gaps</button>}
