@@ -24,7 +24,7 @@ async function main() {
 
     await page.getByLabel("Headline").fill("Browser smoke-test profile");
     await page.getByRole("button", { name: /Save career profile/ }).click();
-    await page.getByText("Saved successfully ✓", { exact: true }).waitFor();
+    await page.getByRole("status").filter({ hasText: "Career profile saved." }).waitFor();
     const confirmationResponsePromise = page.waitForResponse(response =>
       response.url().includes("/r1/career-profile/confirm") &&
       response.request().method() === "POST"
