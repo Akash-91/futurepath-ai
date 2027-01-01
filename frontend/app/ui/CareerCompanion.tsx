@@ -41,7 +41,11 @@ function initialPosition(pathname: string): Position {
 
 export default function CareerCompanion() {
   const pathname = usePathname() || "/";
-  const [open, setOpen] = useState(false);
+  const [openState, setOpenState] = useState<{ pathname: string; value: boolean } | null>(null);
+  const open = openState?.pathname === pathname && openState.value;
+  const setOpen = (value: boolean | ((current: boolean) => boolean)) => {
+    setOpenState(current => ({ pathname, value: typeof value === "function" ? value(current?.pathname === pathname && current.value) : value }));
+  };
   const [resting, setResting] = useState(false);
   const [positionState, setPositionState] = useState<{ pathname: string; value: Position } | null>(null);
   const position = positionState?.pathname === pathname ? positionState.value : initialPosition(pathname);
@@ -73,10 +77,6 @@ export default function CareerCompanion() {
       image.src = src;
     });
   }, []);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     const onResize = () => {
