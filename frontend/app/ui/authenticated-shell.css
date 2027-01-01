@@ -65,3 +65,27 @@
 .fp-app-shell.is-immersive-learning .fp-app-main{margin-left:0}
 .fp-app-shell.is-immersive-learning .fp-app-content{min-height:calc(100vh - 66px)}
 @media(max-width:700px){.fp-technical-nav{gap:3px;margin:0 6px;overflow-x:auto}.fp-technical-nav a{padding:8px 9px;font-size:9px}.fp-app-shell.is-immersive-learning .fp-app-topbar{height:58px;padding:0 10px;gap:5px}.fp-app-shell.is-immersive-learning .fp-app-breadcrumb{display:none}.fp-app-shell.is-immersive-learning .fp-app-account-trigger{gap:5px}.fp-app-shell.is-immersive-learning .fp-app-account-name{display:none}}
+
+/* Unified navy header for the Engineering workspace: replaces the separate white utility bar. */
+.fp-app-shell.is-immersive-learning .fp-engineering-topbar{height:66px;justify-content:space-between;gap:22px;padding:0 38px;border-bottom:1px solid rgba(255,255,255,.12);background:#24345f;color:#f5f7fb;backdrop-filter:none}
+.fp-engineering-brand{display:inline-flex;flex:0 0 auto;align-items:center;gap:11px;color:#fff;text-decoration:none;font:800 18px/1 Manrope,sans-serif;letter-spacing:-.55px}
+.fp-engineering-brand:hover{opacity:.9}
+.fp-engineering-brand:focus-visible{outline:3px solid #e6a18f;outline-offset:4px;border-radius:7px}
+.fp-engineering-brand-mark{display:grid;width:30px;height:30px;place-items:center;border-radius:9px;background:#d17b6d;color:#fff;font:800 17px Manrope,sans-serif}
+.fp-engineering-brand>span:last-child>span{color:#d9a094}
+.fp-app-shell.is-immersive-learning .fp-technical-nav{flex:1;justify-content:center;gap:8px;margin:0}
+.fp-app-shell.is-immersive-learning .fp-technical-nav a{padding:9px 14px;border:1px solid transparent;border-radius:9px;color:#d4dced;font-size:11px;font-weight:700}
+.fp-app-shell.is-immersive-learning .fp-technical-nav a:hover{background:rgba(255,255,255,.09);color:#fff}
+.fp-app-shell.is-immersive-learning .fp-technical-nav a.is-active{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.13);color:#fff}
+.fp-app-shell.is-immersive-learning .fp-app-account-trigger{color:#fff}
+.fp-app-shell.is-immersive-learning .fp-app-avatar{background:#dff4e9;color:#12654f}
+.fp-app-shell.is-immersive-learning .fp-app-account-menu{border-color:#dbe2ef}
+@media(max-width:700px){
+ .fp-app-shell.is-immersive-learning .fp-engineering-topbar{height:58px;padding:0 12px;gap:8px}
+ .fp-engineering-brand{gap:7px;font-size:14px}
+ .fp-engineering-brand-mark{width:27px;height:27px}
+ .fp-app-shell.is-immersive-learning .fp-technical-nav{justify-content:flex-start;gap:3px;overflow-x:auto}
+ .fp-app-shell.is-immersive-learning .fp-technical-nav a{padding:7px 8px;font-size:9px}
+ .fp-app-shell.is-immersive-learning .fp-app-account-trigger{gap:5px}
+ .fp-app-shell.is-immersive-learning .fp-app-account-name{display:none}
+}

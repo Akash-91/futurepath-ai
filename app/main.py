@@ -25,6 +25,7 @@ from .tasks import process_resume_job
 from .outbox import enqueue_processing_job
 from .architecture_routes import router as architecture_router
 from .learning_routes import router as learning_router
+from .companion.routes import router as companion_router
 
 app = FastAPI(title="FuturePath AI API", version="0.4.0")
 app.add_middleware(SessionMiddleware, secret_key=settings.jwt_secret, same_site="lax", https_only=settings.cookie_secure)
@@ -271,7 +272,24 @@ async def upload_resume(request: Request, file: UploadFile = File(...), db: Sess
         raise HTTPException(status_code=409, detail=f"This file is already in your Resume Library (resume id: {duplicate.id}).")
     resume_id = uuid4()
     storage_key = resume_storage.key_for(user.id, resume_id)
-    resume = Resume(id=resume_id, user_id=user.id, original_filename=filename[:255], content_type=allowed_types[extension], file_size_bytes=len(content), storage_key=storage_key, checksum_sha256=checksum)
+    # The first active resume becomes primary automatically. Otherwise a new
+    # user can upload a resume but cannot save or confirm a career profile until
+    # they discover and perform a separate primary-resume action.
+    has_primary = db.scalar(select(Resume.id).where(
+        Resume.user_id == user.id,
+        Resume.is_primary.is_(True),
+        Resume.is_archived.is_(False),
+    )) is not None
+    resume = Resume(
+        id=resume_id,
+        user_id=user.id,
+        original_filename=filename[:255],
+        content_type=allowed_types[extension],
+        file_size_bytes=len(content),
+        storage_key=storage_key,
+        checksum_sha256=checksum,
+        is_primary=not has_primary,
+    )
     db.add(resume); db.flush()
     job = ProcessingJob(user_id=user.id, resume_id=resume.id, job_type="resume_extraction", status="queued")
     db.add(job)
@@ -323,12 +341,57 @@ def set_primary_resume(resume_id: UUID, request: Request, db: Session = Depends(
     if not resume:
         raise HTTPException(status_code=404, detail="Active resume not found.")
 
+    # Capture the currently selected resume's curated profile before switching.
+    # Career facts remain resume-scoped, but user-managed profile metadata (headline,
+    # summary, preferences, etc.) must survive a primary-resume change. Otherwise a
+    # newly selected resume exposes only its raw extraction and appears to erase the
+    # user's confirmed profile.
+    previous_primary = db.scalar(select(Resume).where(
+        Resume.user_id == user.id,
+        Resume.is_primary.is_(True),
+        Resume.is_archived.is_(False),
+    ))
+    previous_profile = None
+    if previous_primary and previous_primary.id != resume.id:
+        previous_profile = db.scalar(select(CareerProfile).where(
+            CareerProfile.user_id == user.id,
+            CareerProfile.resume_id == previous_primary.id,
+        ))
+
     # Clear all previous selections, then persist exactly one active selection.
     db.query(Resume).filter(Resume.user_id == user.id).update(
         {Resume.is_primary: False},
         synchronize_session="fetch",
     )
     resume.is_primary = True
+
+    # Carry forward only user-managed profile metadata. Do not copy resume-scoped
+    # experience/education/project/skill facts: those remain tied to their source
+    # resume and are imported through the evidence-review workflow.
+    if previous_profile and previous_profile.is_user_managed:
+        target_profile = db.scalar(select(CareerProfile).where(
+            CareerProfile.user_id == user.id,
+            CareerProfile.resume_id == resume.id,
+        ))
+        if not target_profile:
+            target_profile = CareerProfile(user_id=user.id, resume_id=resume.id)
+            db.add(target_profile)
+        if not (target_profile.is_user_managed or target_profile.is_user_confirmed):
+            for field in (
+                "headline",
+                "professional_summary",
+                "current_location",
+                "preferred_locations",
+                "preferred_work_modes",
+                "target_roles",
+                "years_experience",
+                "is_open_to_opportunities",
+            ):
+                setattr(target_profile, field, getattr(previous_profile, field))
+            target_profile.is_user_managed = True
+            target_profile.is_user_confirmed = previous_profile.is_user_confirmed
+            target_profile.confirmed_at = previous_profile.confirmed_at
+
     # Keep the user-level embedding cache aligned with the newly active,
     # resume-scoped profile. R2 reads the profile directly; this also keeps
     # subsequent semantic retrieval from using the previous resume's content.
@@ -418,3 +481,4 @@ app.include_router(r1_router)
 app.include_router(r2_router)
 app.include_router(architecture_router)
 app.include_router(learning_router)
+app.include_router(companion_router)

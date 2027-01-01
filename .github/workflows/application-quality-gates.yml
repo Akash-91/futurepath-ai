@@ -1,13 +1,14 @@
-name: R1 validation
-
+name: Application quality gates
 # Validate the active development branch and pull requests before release.
 on:
   push:
     branches:
       - main
+      - release/2.0.0
   pull_request:
     branches:
       - main
+      - release/2.0.0
 
 jobs:
   r1-postgres-reliability:
@@ -63,6 +64,8 @@ jobs:
           POSTGRES_PASSWORD=futurepath_ci_password
           POSTGRES_DB=futurepath
           POSTGRES_USER=futurepath
+          DATABASE_URL=postgresql+psycopg://futurepath:futurepath_ci_password@db:5432/futurepath
+          REDIS_URL=redis://redis:6379/0
           EOF
       - name: Validate frontend lint and production build
         run: |

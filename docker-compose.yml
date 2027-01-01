@@ -35,13 +35,11 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-futurepath}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-futurepath}
       FRONTEND_URL: http://localhost:3000
       FRONTEND_ORIGINS: http://localhost:3000,http://192.168.1.144:3000
       BACKEND_URL: http://localhost:8000
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       GOOGLE_FRONTEND_URL: ${GOOGLE_FRONTEND_URL:-}
-      REDIS_URL: redis://redis:6379/0
       RESUME_STORAGE_PATH: /app/data/resumes
     ports:
       - "8000:8000"
@@ -62,8 +60,6 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-futurepath}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-futurepath}
-      REDIS_URL: redis://redis:6379/0
       RESUME_STORAGE_PATH: /app/data/resumes
     volumes:
       - ./backend/data:/app/data
@@ -82,8 +78,6 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-futurepath}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-futurepath}
-      REDIS_URL: redis://redis:6379/0
       RESUME_STORAGE_PATH: /app/data/resumes
     volumes:
       - ./backend/data:/app/data
