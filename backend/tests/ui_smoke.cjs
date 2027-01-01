@@ -53,12 +53,6 @@ async function main() {
       pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
       return Buffer.from(pdf, "ascii");
     }
-      pdf += \`trailer\n<< /Size \${objects.length + 1} /Root 1 0 R >>\nstartxref\n\${xrefOffset}\n%%EOF\n\`;
-      return Buffer.from(pdf, "ascii");
-    }
-      pdf += `trailer\\n<< /Size ${objects.length + 1} /Root 1 0 R >>\\nstartxref\\n${xrefOffset}\\n%%EOF\\n`;
-      return Buffer.from(pdf, "ascii");
-    }
     const pdf = createTextPdf([
       "Alex Example | Software Engineer",
       "PROFESSIONAL SUMMARY",
