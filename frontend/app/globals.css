@@ -365,13 +365,16 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 }
 /* Library and Architecture Explorer share a proportional hero position.
    CareerCompanion supplies the left offset so drag and resize behavior remain active. */
-.fp-companion.fp-companion-library,
-.fp-companion.fp-companion-architecture{right:auto!important;bottom:auto!important;top:66px!important;align-items:flex-start}
-.fp-companion.fp-companion-architecture{top:8px!important}
-.career-companion.fp-companion.fp-companion-library .career-companion-avatar,
-.career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:82px;height:112px;min-width:82px;min-height:112px}
-.career-companion.fp-companion.fp-companion-library .fp-companion-bubble,
-.career-companion.fp-companion.fp-companion-architecture .fp-companion-bubble{--companion-x:70vw}
+.fp-companion.fp-companion-library{right:auto!important;bottom:auto!important;top:66px!important;align-items:flex-start}
+.career-companion.fp-companion.fp-companion-library .career-companion-avatar{width:82px;height:112px;min-width:82px;min-height:112px}
+.career-companion.fp-companion.fp-companion-library .fp-companion-bubble{--companion-x:70vw}
+
+/* Architecture Explorer / BTS uses the same full-size, freely draggable companion as workspace pages. */
+.fp-companion.fp-companion-architecture{right:auto!important;bottom:auto!important;align-items:center}
+.career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:clamp(112px,10vw,138px);height:clamp(150px,13vw,184px);min-width:0;min-height:0}
+@media(max-width:700px){
+  .career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:88px;height:120px}
+}
 
 /* Target Roles — restore intentional styling for suggested roles and role management. */
 .r2-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:22px}
