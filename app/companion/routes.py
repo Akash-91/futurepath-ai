@@ -66,7 +66,7 @@ def _current_user(request: Request, db: Session) -> User:
     return user
 
 
-def _owned_conversation(db: Session = Depends(get_db), user_id: UUID, conversation_id: UUID) -> CompanionConversation:
+def _owned_conversation(db: Session, user_id: UUID, conversation_id: UUID) -> CompanionConversation:
     conversation = db.scalar(
         select(CompanionConversation).where(
             CompanionConversation.id == conversation_id,
@@ -131,7 +131,7 @@ def list_messages(
 
 
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_conversation(conversation_id: UUID, request: Request, db: Session):
+def delete_conversation(conversation_id: UUID, request: Request, db: Session = Depends(get_db)):
     user = _current_user(request, db)
     conversation = _owned_conversation(db, user.id, conversation_id)
     db.delete(conversation)
@@ -140,7 +140,7 @@ def delete_conversation(conversation_id: UUID, request: Request, db: Session):
 
 
 @router.post("/conversations/{conversation_id}/messages:stream")
-async def stream_message(conversation_id: UUID, payload: MessageRequest, request: Request, db: Session):
+async def stream_message(conversation_id: UUID, payload: MessageRequest, request: Request, db: Session = Depends(get_db)):
     user = _current_user(request, db)
     conversation = _owned_conversation(db, user.id, conversation_id)
     message = payload.message.strip()
