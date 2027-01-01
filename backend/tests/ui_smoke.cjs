@@ -42,8 +42,19 @@ async function main() {
       throw new Error(`Resume upload failed (HTTP ${uploadResponse.status()}): ${await uploadResponse.text()}`);
     }
 
-    await page.getByLabel("Headline").fill("Browser smoke-test profile");
-    await page.getByRole("button", { name: /Save career profile/ }).click();
+    // Exercise the same R1 editor route that owns the save-success status.
+    await page.goto("http://localhost:3000/r1/edit", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Edit your professional record" }).waitFor();
+    await page.getByLabel("Professional headline").fill("Browser smoke-test profile");
+    const saveResponsePromise = page.waitForResponse(response =>
+      response.url().includes("/r1/career-profile") &&
+      response.request().method() === "PUT"
+    );
+    await page.getByRole("button", { name: "Save career profile" }).click();
+    const saveResponse = await saveResponsePromise;
+    if (!saveResponse.ok()) {
+      throw new Error(`Career profile save failed (HTTP ${saveResponse.status()}): ${await saveResponse.text()}`);
+    }
     await page.getByRole("status").filter({ hasText: "Career profile saved." }).waitFor();
     const confirmationResponsePromise = page.waitForResponse(response =>
       response.url().includes("/r1/career-profile/confirm") &&
