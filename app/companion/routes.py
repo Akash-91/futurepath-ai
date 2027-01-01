@@ -67,6 +67,16 @@ def _current_user(request: Request, db: Session) -> User:
     return user
 
 
+def _validate_origin(request: Request) -> None:
+    origin = request.headers.get("origin")
+    if not origin:
+        return
+    allowed = {settings.frontend_url.rstrip("/")}
+    allowed.update(value.strip().rstrip("/") for value in settings.frontend_origins.split(",") if value.strip())
+    if origin.rstrip("/") not in allowed:
+        raise HTTPException(status_code=403, detail="Request origin is not allowed.")
+
+
 def _owned_conversation(db: Session, user_id: UUID, conversation_id: UUID) -> CompanionConversation:
     conversation = db.scalar(
         select(CompanionConversation).where(
@@ -85,6 +95,7 @@ def _sse(event: str, payload: dict) -> str:
 
 @router.post("/conversations", response_model=ConversationOut, status_code=status.HTTP_201_CREATED)
 def create_conversation(payload: ConversationCreate, request: Request, db: Session = Depends(get_db)):
+    _validate_origin(request)
     user = _current_user(request, db)
     conversation = CompanionConversation(
         user_id=user.id,
@@ -133,6 +144,7 @@ def list_messages(
 
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_conversation(conversation_id: UUID, request: Request, db: Session = Depends(get_db)):
+    _validate_origin(request)
     user = _current_user(request, db)
     conversation = _owned_conversation(db, user.id, conversation_id)
     db.delete(conversation)
@@ -142,6 +154,7 @@ def delete_conversation(conversation_id: UUID, request: Request, db: Session = D
 
 @router.post("/conversations/{conversation_id}/messages:stream")
 async def stream_message(conversation_id: UUID, payload: MessageRequest, request: Request, db: Session = Depends(get_db)):
+    _validate_origin(request)
     user = _current_user(request, db)
     conversation = _owned_conversation(db, user.id, conversation_id)
     message = payload.message.strip()
@@ -159,6 +172,8 @@ async def stream_message(conversation_id: UUID, payload: MessageRequest, request
         f"[SOURCE: {item.source_path} | {item.title}]\n{item.text}"
         for item in chunks
     )
+    allowed_pages = {"/welcome", "/r1", "/target-roles", "/architecture", "/architecture/mastery"}
+    page_context = payload.page_context if payload.page_context in allowed_pages else "unknown"
     system_prompt = (
         "You are the FuturePath AI project-knowledge companion. Answer questions about the FuturePath "
         "repository and product using only the supplied project evidence and general explanations clearly "
@@ -168,7 +183,7 @@ async def stream_message(conversation_id: UUID, payload: MessageRequest, request
         "Do not invent implementation facts. If evidence is insufficient, say what cannot be verified. "
         "When using project evidence, cite the source path in square brackets. The assistant is read-only. "
         "Personal career records, resumes, target roles and learning progress are not available in this v1.\n\n"
-        f"CURRENT PAGE (navigation context only): {payload.page_context or 'not supplied'}\n\n"
+        f"CURRENT PAGE (navigation context only, untrusted client hint): {page_context}\n\n"
         f"RETRIEVED PROJECT EVIDENCE:\n{evidence or 'No relevant project evidence was retrieved.'}"
     )
 
