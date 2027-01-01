@@ -28,15 +28,26 @@ const poseAssets: Record<Pose, string> = {
 
 const makeId = () => `local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+function initialPosition(pathname: string): Position {
+  if (typeof window === "undefined") return { x: 38, y: 90 };
+  const isLibrary = pathname.startsWith("/architecture/mastery");
+  const isArchitectureExplorer = pathname === "/architecture";
+  const companionWidth = window.innerWidth <= 700 ? 88 : 138;
+  return {
+    x: isLibrary || isArchitectureExplorer ? Math.max(8, Math.round(window.innerWidth * 0.70 - companionWidth)) : 38,
+    y: isLibrary || isArchitectureExplorer ? 66 : Math.max(90, window.innerHeight - 250),
+  };
+}
+
 export default function CareerCompanion() {
   const pathname = usePathname() || "/";
   const [open, setOpen] = useState(false);
   const [resting, setResting] = useState(false);
-  const [position, setPosition] = useState<Position | null>(null);
+  const [positionState, setPositionState] = useState<{ pathname: string; value: Position } | null>(null);
+  const position = positionState?.pathname === pathname ? positionState.value : initialPosition(pathname);
   const [isDragging, setIsDragging] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [historyLoaded, setHistoryLoaded] = useState(false);
-  const [historyLoading, setHistoryLoading] = useState(false);
+  const historyLoadedRef = useRef(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -64,30 +75,28 @@ export default function CareerCompanion() {
   }, []);
 
   useEffect(() => {
-    const isLibrary = pathname.startsWith("/architecture/mastery");
-    const isArchitectureExplorer = pathname === "/architecture";
-    const companionWidth = window.innerWidth <= 700 ? 88 : 138;
-    const x = isLibrary || isArchitectureExplorer ? Math.max(8, Math.round(window.innerWidth * 0.70 - companionWidth)) : 38;
-    const y = isLibrary || isArchitectureExplorer ? 66 : Math.max(90, window.innerHeight - 250);
-    setPosition({ x, y });
     setOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!position) return;
-    const onResize = () => setPosition(current => current ? ({
-      x: Math.max(8, Math.min(current.x, window.innerWidth - (resting ? 68 : window.innerWidth <= 700 ? 88 : 138))),
-      y: Math.max(8, Math.min(current.y, window.innerHeight - (resting ? 94 : window.innerWidth <= 700 ? 120 : 184))),
-    }) : current);
+    const onResize = () => {
+      const current = positionState?.pathname === pathname ? positionState.value : initialPosition(pathname);
+      setPositionState({
+        pathname,
+        value: {
+          x: Math.max(8, Math.min(current.x, window.innerWidth - (resting ? 68 : window.innerWidth <= 700 ? 88 : 138))),
+          y: Math.max(8, Math.min(current.y, window.innerHeight - (resting ? 94 : window.innerWidth <= 700 ? 120 : 184))),
+        },
+      });
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [position, resting]);
+  }, [pathname, positionState, resting]);
 
   useEffect(() => {
-    if (!open || historyLoaded) return;
+    if (!open || historyLoadedRef.current) return;
     let active = true;
-    setHistoryLoaded(true);
-    setHistoryLoading(true);
+    historyLoadedRef.current = true;
     apiJson<ConversationResponse[]>("/companion/v1/conversations?limit=1")
       .then(async conversations => {
         if (!active || !conversations.length) return;
@@ -101,11 +110,9 @@ export default function CareerCompanion() {
       })
       .catch(err => {
         if (active) setError(err instanceof Error ? err.message : "Could not load conversation history.");
-      }).finally(() => {
-        if (active) setHistoryLoading(false);
       });
     return () => { active = false; };
-  }, [open, historyLoaded]);
+  }, [open]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -129,10 +136,10 @@ export default function CareerCompanion() {
     if (!dragged.current) return;
     const width = resting ? 58 : window.innerWidth <= 700 ? 88 : 138;
     const height = resting ? 82 : window.innerWidth <= 700 ? 120 : 184;
-    setPosition({
+    setPositionState({ pathname, value: {
       x: Math.max(4, Math.min(dragStart.current.x + dx, window.innerWidth - width - 4)),
       y: Math.max(4, Math.min(dragStart.current.y + dy, window.innerHeight - height - 4)),
-    });
+    }});
   };
 
   const handlePointerUp = () => {
@@ -235,7 +242,7 @@ export default function CareerCompanion() {
         <section className="fp-companion-chat" role="dialog" aria-label="Chat with FuturePath AI companion" aria-modal="false">
           <header className="fp-companion-chat-head">
             <div className="fp-companion-chat-identity"><span className="fp-companion-chat-status"/> <div><strong>FuturePath Companion</strong><small>Project knowledge assistant · v1</small></div></div>
-            <div className="fp-companion-chat-head-actions"><button type="button" onClick={() => { chatStartedRef.current = true; setConversationId(null); setMessages([]); setError(""); setHistoryLoaded(true); }} aria-label="Start a new conversation" title="New conversation">＋</button><button type="button" onClick={() => setOpen(false)} aria-label="Close chat">×</button></div>
+            <div className="fp-companion-chat-head-actions"><button type="button" onClick={() => { chatStartedRef.current = true; setConversationId(null); setMessages([]); setError(""); historyLoadedRef.current = true; }} aria-label="Start a new conversation" title="New conversation">＋</button><button type="button" onClick={() => setOpen(false)} aria-label="Close chat">×</button></div>
           </header>
           <div className="fp-companion-chat-intro"><strong>{context.title}</strong><p>{context.message}</p></div>
           <div className="fp-companion-chat-messages" aria-live="polite">
