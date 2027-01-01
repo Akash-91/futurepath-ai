@@ -36,6 +36,7 @@ export default function CareerCompanion() {
   const [position, setPosition] = useState<Position | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -80,6 +81,24 @@ export default function CareerCompanion() {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [position, resting]);
+
+  useEffect(() => {
+    if (!open || historyLoaded) return;
+    let active = true;
+    setHistoryLoaded(true);
+    apiJson<ConversationResponse[]>("/companion/v1/conversations?limit=1")
+      .then(async conversations => {
+        if (!active || !conversations.length) return;
+        const latest = conversations[0];
+        setConversationId(latest.id);
+        const previous = await apiJson<MessageResponse[]>(`/companion/v1/conversations/${latest.id}/messages?limit=50`);
+        if (active) setMessages(previous.map(item => ({ id: item.id, role: item.role, content: item.content, sources: item.sources ?? [] })));
+      })
+      .catch(err => {
+        if (active) setError(err instanceof Error ? err.message : "Could not load conversation history.");
+      });
+    return () => { active = false; };
+  }, [open, historyLoaded]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -207,7 +226,7 @@ export default function CareerCompanion() {
         <section className="fp-companion-chat" role="dialog" aria-label="Chat with FuturePath AI companion" aria-modal="false">
           <header className="fp-companion-chat-head">
             <div className="fp-companion-chat-identity"><span className="fp-companion-chat-status"/> <div><strong>FuturePath Companion</strong><small>Project knowledge assistant · v1</small></div></div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close chat">×</button>
+            <div className="fp-companion-chat-head-actions"><button type="button" onClick={() => { setConversationId(null); setMessages([]); setError(""); setHistoryLoaded(true); }} aria-label="Start a new conversation" title="New conversation">＋</button><button type="button" onClick={() => setOpen(false)} aria-label="Close chat">×</button></div>
           </header>
           <div className="fp-companion-chat-intro"><strong>{context.title}</strong><p>{context.message}</p></div>
           <div className="fp-companion-chat-messages" aria-live="polite">
