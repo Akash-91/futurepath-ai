@@ -379,7 +379,7 @@ export default function TargetRolesPage() {
         {requirements.length > 0 && <button type="button" className={activeView === "requirements" ? "active" : ""} onClick={() => setActiveView("requirements")}>Job requirements{!requirementsConfirmed ? " · review" : ""}</button>}
         {assessmentHistory.length > 0 && <button type="button" className={activeView === "history" ? "active" : ""} onClick={() => setActiveView("history")}>History</button>}
       </nav>}
-      <details className="r2-setup-panel" id="role-management-panel" open={!roleId}>
+      <details className="r2-setup-panel" id="role-management-panel" open={!roleId || !activeSourceId}>
         <summary><span><strong>Manage target role & job descriptions</strong><small>Switch roles, add a job posting, review sources or update role details.</small></span><span className="r2-setup-chevron">⌄</span></summary>
       <div className="r2-layout">
         <section className="workspace-card">
