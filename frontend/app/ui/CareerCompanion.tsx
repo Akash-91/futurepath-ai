@@ -36,6 +36,7 @@ export default function CareerCompanion() {
   const [isDragging, setIsDragging] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -85,6 +86,7 @@ export default function CareerCompanion() {
     if (!open || historyLoaded) return;
     let active = true;
     setHistoryLoaded(true);
+    setHistoryLoading(true);
     apiJson<ConversationResponse[]>("/companion/v1/conversations?limit=1")
       .then(async conversations => {
         if (!active || !conversations.length) return;
@@ -95,6 +97,8 @@ export default function CareerCompanion() {
       })
       .catch(err => {
         if (active) setError(err instanceof Error ? err.message : "Could not load conversation history.");
+      }).finally(() => {
+        if (active) setHistoryLoading(false);
       });
     return () => { active = false; };
   }, [open, historyLoaded]);
@@ -147,7 +151,7 @@ export default function CareerCompanion() {
   async function sendMessage(event?: FormEvent, suggested?: string) {
     event?.preventDefault();
     const text = (suggested ?? draft).trim();
-    if (!text || sending) return;
+    if (!text || sending || historyLoading) return;
     setDraft("");
     setError("");
     setSending(true);
@@ -229,7 +233,7 @@ export default function CareerCompanion() {
           </header>
           <div className="fp-companion-chat-intro"><strong>{context.title}</strong><p>{context.message}</p></div>
           <div className="fp-companion-chat-messages" aria-live="polite">
-            {messages.length === 0 && <div className="fp-companion-starters">{context.actions.map(action => <button key={action} type="button" disabled={sending} onClick={() => void sendMessage(undefined, action)}>{action} <span>↗</span></button>)}</div>}
+            {messages.length === 0 && <div className="fp-companion-starters">{context.actions.map(action => <button key={action} type="button" disabled={sending || historyLoading} onClick={() => void sendMessage(undefined, action)}>{action} <span>↗</span></button>)}</div>}
             {messages.map(item => <article key={item.id} className={`fp-companion-message ${item.role}`}>
               <div className="fp-companion-message-role">{item.role === "assistant" ? "Companion" : "You"}</div>
               <p>{item.content || (sending && item.role === "assistant" ? "Thinking…" : "")}</p>
@@ -239,8 +243,8 @@ export default function CareerCompanion() {
           </div>
           {error && <div className="fp-companion-chat-error" role="alert">{error}</div>}
           <form className="fp-companion-composer" onSubmit={event => void sendMessage(event)}>
-            <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ask about FuturePath architecture, APIs or workflows…" rows={2} maxLength={8000} disabled={sending} aria-label="Your message"/>
-            {sending ? <button type="button" className="stop" onClick={() => abortRef.current?.abort()}>Stop</button> : <button type="submit" disabled={!draft.trim()}>Send</button>}
+            <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder={historyLoading ? "Loading your conversation…" : "Ask about FuturePath architecture, APIs or workflows…"} rows={2} maxLength={8000} disabled={sending || historyLoading} aria-label="Your message"/>
+            {sending ? <button type="button" className="stop" onClick={() => abortRef.current?.abort()}>Stop</button> : <button type="submit" disabled={!draft.trim() || historyLoading}>Send</button>}
           </form>
           <footer className="fp-companion-chat-foot">Project documentation only · No personal career data access</footer>
         </section>
