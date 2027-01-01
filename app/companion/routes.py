@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from app.companion.provider import CompanionProviderError, stream_chat
 from app.companion.retrieval import retrieve_knowledge
 from app.config import settings
-from app.db import get_db\nfrom app.db.session import SessionLocal
+from app.db import get_db
+from app.db.session import SessionLocal
 from app.models.companion import CompanionConversation, CompanionMessage
 from app.models.core import User
 from app.security import decode_access_token
