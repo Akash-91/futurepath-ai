@@ -111,7 +111,7 @@ async function main() {
 
     // R2: create role, ingest JD, review requirements, and assess.
     await page.goto("http://localhost:3000/welcome", { waitUntil: "domcontentloaded" });
-    await page.getByRole("link", { name: "Target role analysis", exact: true }).click();
+    await page.locator('.fp-reference-modules a[href="/target-roles"]').click();
     await page.waitForURL("**/target-roles");
     await page.getByRole("heading", { name: "Understand your role gap." }).waitFor();
 
