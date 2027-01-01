@@ -53,7 +53,7 @@ function deriveSuggestedRoles(data: CareerProfileForSuggestions): string[] {
 
 
 function buildJobDescriptionLabel(text: string, roleTitle: string, sequence: number): string {
-  const firstLine = text.split(/\\r?\\n/).map(line => line.replace(/^\\s*(?:[-•*#]|\\d+[.)])\\s*/, "").trim()).find(Boolean) ?? "";
+  const firstLine = text.split(/\r?\n/).map(line => line.replace(/^\s*(?:[-•*#]|\d+[.)])\s*/, "").trim()).find(Boolean) ?? "";
   const usefulLine = firstLine.length >= 8 && !/^(job description|about the role|role overview|responsibilities|requirements|who you are)$/i.test(firstLine)
     ? firstLine.slice(0, 72).trim()
     : "";
