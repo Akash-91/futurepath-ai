@@ -125,7 +125,7 @@ async function main() {
     );
     await page.getByRole("button", { name: /Save and extract requirements/ }).click();
     await page.getByRole("heading", { name: "Review extracted requirements" }).waitFor();
-    await page.getByLabel("Requirement 1").waitFor();
+    await page.getByRole("textbox", { name: "Requirement 1", exact: true }).waitFor();
     await page.getByRole("button", { name: "Save and confirm review" }).click();
     await page.getByRole("status").filter({ hasText: "Job requirements confirmed." }).waitFor();
 
