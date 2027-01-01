@@ -272,7 +272,24 @@ async def upload_resume(request: Request, file: UploadFile = File(...), db: Sess
         raise HTTPException(status_code=409, detail=f"This file is already in your Resume Library (resume id: {duplicate.id}).")
     resume_id = uuid4()
     storage_key = resume_storage.key_for(user.id, resume_id)
-    resume = Resume(id=resume_id, user_id=user.id, original_filename=filename[:255], content_type=allowed_types[extension], file_size_bytes=len(content), storage_key=storage_key, checksum_sha256=checksum)
+    # The first active resume becomes primary automatically. Otherwise a new
+    # user can upload a resume but cannot save or confirm a career profile until
+    # they discover and perform a separate primary-resume action.
+    has_primary = db.scalar(select(Resume.id).where(
+        Resume.user_id == user.id,
+        Resume.is_primary.is_(True),
+        Resume.is_archived.is_(False),
+    )) is not None
+    resume = Resume(
+        id=resume_id,
+        user_id=user.id,
+        original_filename=filename[:255],
+        content_type=allowed_types[extension],
+        file_size_bytes=len(content),
+        storage_key=storage_key,
+        checksum_sha256=checksum,
+        is_primary=not has_primary,
+    )
     db.add(resume); db.flush()
     job = ProcessingJob(user_id=user.id, resume_id=resume.id, job_type="resume_extraction", status="queued")
     db.add(job)
