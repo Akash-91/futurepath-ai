@@ -1401,3 +1401,8 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 .fp-companion-chat-foot{padding:8px 13px;border-top:1px solid #f0edf5;background:#faf9fd;color:#918ba0;text-align:center;font-size:9px}
 @media(max-width:700px){.fp-companion-chat{right:10px;bottom:10px;width:calc(100vw - 20px);height:min(620px,calc(100dvh - 20px));border-radius:16px}.fp-companion-chat-messages{padding:12px}.fp-companion-chat-intro{padding:11px 13px}}
 @media(prefers-reduced-motion:reduce){.fp-companion-chat *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+
+.fp-companion-chat-head-actions{display:flex;align-items:center;gap:6px}
+.fp-companion-chat-head-actions button{display:grid;width:30px;height:30px;place-items:center;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:19px;cursor:pointer}
+.fp-companion-chat-head-actions button:hover{background:rgba(255,255,255,.2)}
