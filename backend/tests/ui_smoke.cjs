@@ -27,7 +27,7 @@ async function main() {
     // Build a structurally valid, text-bearing PDF so the real worker can
     // exercise extraction instead of failing on an empty page fixture.
     function createTextPdf(lines) {
-      const escapePdfText = value => value.replace(/\\\\/g, "\\\\\\\\").replace(/\\(/g, "\\\\(").replace(/\\)/g, "\\\\)");
+      const escapePdfText = value => value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
       const textCommands = lines.map((line, index) =>
         index === 0
           ? `BT /F1 11 Tf 50 750 Td (${escapePdfText(line)}) Tj`
