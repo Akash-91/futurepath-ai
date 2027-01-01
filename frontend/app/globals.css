@@ -1060,3 +1060,102 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   .tri-match-title { align-items: flex-start; flex-direction: column; }
   .tri-status-control { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Target Role Intelligence — compact workspace and requirement-review table */
+.role-context-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:22px;margin-top:22px;
+  padding:17px 20px;border:1px solid #e3e1eb;border-radius:15px;background:#fff;
+  box-shadow:0 7px 22px rgba(34,28,54,.035)
+}
+.role-context-main{display:grid;gap:5px;min-width:0}
+.role-context-label{color:#8061a5;font-size:9px;font-weight:850;letter-spacing:1.15px}
+.role-context-main>strong{color:#20243b;font:800 18px/1.35 Manrope,sans-serif}
+.role-context-main>span:last-child{overflow:hidden;color:#788092;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.role-context-meta{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.role-context-meta>span{display:grid;gap:4px;padding-right:13px;border-right:1px solid #e9e7ef}
+.role-context-meta small{color:#85899a;font-size:9px}
+.role-context-meta>span strong{color:#3e4357;font-size:11px}
+.role-context-meta .save-button,.role-context-meta .ghost-button{min-height:37px;padding:0 13px;font-size:10px}
+.workspace-shell:has(.tri-view-nav) .r2-setup-panel{margin-top:14px}
+.workspace-shell:has(.tri-view-nav) .r2-setup-panel>summary{min-height:53px;padding:11px 16px}
+.workspace-shell:has(.tri-view-nav) .r2-setup-panel>summary strong{font-size:11px}
+.workspace-shell:has(.tri-view-nav) .r2-layout{margin-top:12px}
+.workspace-shell:has(.tri-view-nav) .tri-view-nav{margin:18px 0 14px;padding:5px;border-radius:12px;background:#f0edf5;border-color:#e4deed}
+.workspace-shell:has(.tri-view-nav) .tri-view-nav button{min-height:38px;padding:0 14px;color:#716780;font-size:10px}
+.workspace-shell:has(.tri-view-nav) .tri-view-nav button.active{border-color:#e3d9ee;background:#fff;color:#68418c;box-shadow:0 2px 7px rgba(70,43,94,.08)}
+.requirement-review{padding:clamp(18px,2.4vw,27px)}
+.requirement-review-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.requirement-review-heading .r2-card-title{margin-bottom:5px;font-size:21px}
+.requirement-source{margin:0;color:#7a8190;font-size:10px}
+.requirement-confirmation{flex:0 0 auto;padding:7px 10px;border:1px solid #eadfc9;border-radius:8px;background:#fffaf0;color:#916c30;font-size:9px;font-weight:800}
+.requirement-confirmation.is-confirmed{border-color:#d8e8df;background:#f1f8f3;color:#35704e}
+.requirement-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0;padding:13px;border:1px solid #ebe8f0;border-radius:12px;background:#faf9fc}
+.requirement-metrics>div{display:grid;gap:4px;padding-left:13px;border-left:2px solid #e1d7ec}
+.requirement-metrics strong{color:#2e2940;font:800 20px/1.1 Manrope,sans-serif}
+.requirement-metrics span{color:#858093;font-size:9px;font-weight:700}
+.requirement-filters{display:grid;grid-template-columns:minmax(180px,1.7fr) repeat(3,minmax(120px,1fr));gap:10px;align-items:end;margin:16px 0}
+.requirement-filters label{display:grid;gap:6px;min-width:0;color:#596174;font-size:9px;font-weight:800}
+.requirement-filters input,.requirement-filters select,.requirement-table input,.requirement-table select,.requirement-table textarea{
+  box-sizing:border-box;width:100%;min-width:0;border:1px solid #e0dce8;border-radius:8px;background:#fff;color:#303348;
+  font:500 11px/1.45 'DM Sans',sans-serif;outline:0
+}
+.requirement-filters input,.requirement-filters select,.requirement-table input,.requirement-table select{height:36px;padding:0 10px}
+.requirement-table textarea{min-height:50px;padding:8px 9px;resize:vertical}
+.requirement-filters input:focus,.requirement-filters select:focus,.requirement-table input:focus,.requirement-table select:focus,.requirement-table textarea:focus{border-color:#a88bc1;box-shadow:0 0 0 3px rgba(129,91,157,.1)}
+.requirement-table-wrap{overflow-x:auto;border:1px solid #e9e6ee;border-radius:11px}
+.requirement-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.requirement-table th{padding:11px 12px;background:#f7f5f9;color:#747083;text-align:left;font-size:9px;font-weight:850;letter-spacing:.35px}
+.requirement-table th:first-child{width:39%}.requirement-table th:nth-child(2){width:27%}.requirement-table th:nth-child(3){width:16%}.requirement-table th:nth-child(4){width:18%}
+.requirement-table td{padding:9px 10px;border-top:1px solid #efedf2;vertical-align:middle}
+.requirement-table td:first-child{padding-left:12px}
+.mapping-state{display:inline-flex;padding:5px 8px;border-radius:7px;font-size:9px;font-weight:800}
+.mapping-state.mapped{background:#edf6f0;color:#39734f}.mapping-state.unmapped{background:#fff5e9;color:#96672d}
+.requirement-no-results{margin:0;padding:25px;text-align:center;color:#828596;font-size:11px}
+.requirement-review-footer{position:sticky;bottom:10px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:15px;padding:12px 14px;border:1px solid #e7e2ec;border-radius:11px;background:rgba(255,255,255,.97);box-shadow:0 8px 26px rgba(34,28,54,.1);backdrop-filter:blur(10px)}
+.requirement-review-footer p{max-width:560px;margin:0;color:#747b89;font-size:10px;line-height:1.55}
+.requirement-review-footer>div{display:flex;gap:8px;flex:0 0 auto}
+.requirement-review-footer button{min-height:38px;padding:0 13px;font-size:10px}
+.requirement-assess-button{border:1px solid #755095;border-radius:9px;background:#755095;color:#fff;font-weight:750;cursor:pointer}
+.requirement-assess-button:hover:not(:disabled){background:#603e7c}
+.requirement-assess-button:disabled{opacity:.45;cursor:not-allowed}
+.tri-match-detail{margin-top:8px;border:1px solid #e8e5ed;border-radius:10px;background:#fff}
+.tri-match-detail>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;cursor:pointer;list-style:none}
+.tri-match-detail>summary::-webkit-details-marker{display:none}
+.tri-match-detail>summary>span:first-child{display:grid;gap:4px;min-width:0}
+.tri-match-detail>summary strong{color:#333248;font-size:11px}
+.tri-match-detail>summary small{overflow:hidden;color:#818494;font-size:10px;line-height:1.45;text-overflow:ellipsis}
+.tri-match-detail-body{padding:0 14px 13px;border-top:1px solid #f0edf3}
+.tri-match-detail-body>p{margin:10px 0;color:#626a7a;font-size:11px;line-height:1.6}
+.tri-subheading{margin:18px 0 8px;color:#4b3b5d;font:800 12px Manrope,sans-serif}
+.tri-unlabelled-action{margin-top:10px;padding:14px;border:1px solid #e8e5ed;border-radius:10px}
+.tri-unlabelled-action>p{color:#6e7785;font-size:11px;line-height:1.6}
+@media(max-width:850px){
+ .role-context-bar{align-items:flex-start;flex-direction:column}
+ .role-context-meta{width:100%;flex-wrap:wrap}
+ .requirement-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .requirement-filters .requirement-search{grid-column:1/-1}
+}
+@media(max-width:620px){
+ .role-context-meta{align-items:stretch}
+ .role-context-meta>span{flex:1}
+ .role-context-meta .save-button,.role-context-meta .ghost-button{flex:1}
+ .requirement-review-heading{flex-direction:column}
+ .requirement-metrics{gap:5px;padding:10px}
+ .requirement-metrics>div{padding-left:8px}
+ .requirement-metrics strong{font-size:17px}
+ .requirement-metrics span{font-size:8px}
+ .requirement-filters{grid-template-columns:1fr 1fr}
+ .requirement-filters .requirement-search{grid-column:1/-1}
+ .requirement-table-wrap{overflow:visible;border:0}
+ .requirement-table,.requirement-table tbody,.requirement-table tr,.requirement-table td{display:block;width:100%;box-sizing:border-box}
+ .requirement-table thead{display:none}
+ .requirement-table tr{margin:0 0 10px;padding:11px;border:1px solid #e9e6ee;border-radius:10px;background:#fff}
+ .requirement-table td{display:grid;grid-template-columns:94px minmax(0,1fr);align-items:center;gap:8px;padding:7px 0;border:0}
+ .requirement-table td:before{content:attr(data-label);color:#747083;font-size:9px;font-weight:800}
+ .requirement-table td:first-child{padding-left:0}
+ .requirement-review-footer{position:static;align-items:stretch;flex-direction:column}
+ .requirement-review-footer>div{display:grid;grid-template-columns:1fr}
+ .tri-match-detail>summary{align-items:flex-start}
+ .tri-match-detail>summary small{max-width:60vw}
+}
