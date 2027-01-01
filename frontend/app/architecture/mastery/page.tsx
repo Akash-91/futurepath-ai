@@ -2,6 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import "./mastery.css";
 import StudyLesson from "./study-lesson";
 import { advancedTracks } from "./advanced-tracks";
@@ -115,6 +116,7 @@ function TechnicalMasteryContent() {
   async function copyBrief(){const brief="Research request for FuturePath AI\nQuestion: "+liveQuestion+"\nContext: distinguish current repository implementation from external recommendations.\nSources: prioritize official vendor documentation, release notes, standards and security advisories.\nOutput: retrieval date, applicable versions, citations for every time-sensitive claim, compatibility impact, security/performance trade-offs, migration steps, rollback plan and unresolved uncertainty. Do not modify project code or architecture records.";try{await navigator.clipboard.writeText(brief);setCopied(true);setTimeout(()=>setCopied(false),1800);}catch{setCopied(false);}}
   function openSearch(){window.open("https://www.google.com/search?q="+encodeURIComponent(liveQuestion+" official documentation"),"_blank","noopener,noreferrer");}
   return <main className="mastery-shell">
+    <div className="mastery-brand-bar"><Link href="/welcome" className="mastery-brand-link" aria-label="FuturePath AI — return to career workspace"><span className="mastery-brand-mark">F</span><span>futurepath<span className="mastery-brand-dot">.ai</span></span></Link></div>
     <section className="mastery-hero"><div><p className="mastery-kicker">SENIOR ENGINEER → SOLUTION ARCHITECT</p><h1>Technical Mastery Library</h1><p>A deeply nested engineering handbook. Learn the internals, inspect how the concept applies to FuturePath, challenge the design, and practise senior-level interview answers.</p></div><div className="mastery-count"><strong>{allLessons.length}</strong><span>deep-dive lessons<br/>across {tracks.length} domains</span></div></section>
     <section className="mastery-study-method" aria-label="How to use the Engineering Library">
       <div><p className="mastery-kicker">A PRACTICAL STUDY METHOD</p><h2>Understand the mechanism. Trace it in FuturePath. Defend the decision.</h2><p>Each lesson follows the same learning standard. Use the domain tiles below to choose a subject, then work through the implementation evidence, examples, failure modes and interview questions.</p></div>
