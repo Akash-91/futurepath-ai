@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.companion.provider import CompanionProviderError, stream_chat
 from app.companion.retrieval import retrieve_knowledge
 from app.config import settings
-from app.db.session import SessionLocal
+from app.db import get_db\nfrom app.db.session import SessionLocal
 from app.models.companion import CompanionConversation, CompanionMessage
 from app.models.core import User
 from app.security import decode_access_token
@@ -66,7 +66,7 @@ def _current_user(request: Request, db: Session) -> User:
     return user
 
 
-def _owned_conversation(db: Session, user_id: UUID, conversation_id: UUID) -> CompanionConversation:
+def _owned_conversation(db: Session = Depends(get_db), user_id: UUID, conversation_id: UUID) -> CompanionConversation:
     conversation = db.scalar(
         select(CompanionConversation).where(
             CompanionConversation.id == conversation_id,
@@ -83,7 +83,7 @@ def _sse(event: str, payload: dict) -> str:
 
 
 @router.post("/conversations", response_model=ConversationOut, status_code=status.HTTP_201_CREATED)
-def create_conversation(payload: ConversationCreate, request: Request, db: Session):
+def create_conversation(payload: ConversationCreate, request: Request, db: Session = Depends(get_db)):
     user = _current_user(request, db)
     conversation = CompanionConversation(
         user_id=user.id,
