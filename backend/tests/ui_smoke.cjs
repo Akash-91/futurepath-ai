@@ -154,7 +154,7 @@ async function main() {
     );
     await page.getByRole("button", { name: /Save and extract requirements/ }).click();
     await page.getByRole("heading", { name: "Review extracted requirements" }).waitFor();
-    await page.getByLabel("Job description").selectOption({ label: "Browser smoke job" });
+    await page.locator(".role-source-picker select").selectOption({ label: "Browser smoke job" });
     await page.getByText("Source: Browser smoke job", { exact: true }).waitFor();
 
     const reassessmentResponsePromise = page.waitForResponse(response =>
