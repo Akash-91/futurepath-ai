@@ -261,6 +261,8 @@ async def stream_message(conversation_id: UUID, payload: MessageRequest, request
         except Exception:
             yield _sse("error", {"code": "COMPANION_ERROR", "message": "The companion could not complete this response. Please retry.", "retryable": True})
 
+    # Release the request-scoped database connection before the long-lived model stream.
+    db.close()
     return StreamingResponse(
         event_stream(),
         media_type="text/event-stream",
