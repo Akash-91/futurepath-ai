@@ -1,8 +1,8 @@
 # FuturePath AI — R1 Final Acceptance Record
 
 **Release:** R1 — Career Profile Intelligence  
-**Status:** Complete  
-**Decision:** R2 may begin after local acceptance validation
+**Status:** Implementation record — formal release acceptance pending  
+**Decision:** R2 development may proceed on the feature branch; do not mark R1 accepted or release it until the current CI and full local acceptance journey pass
 
 ## 1. What R1 now delivers
 
@@ -267,4 +267,4 @@ Prioritized Skill Gaps
 
 The first R2 architecture decision should also finalize whether the R1 JSONB embedding foundation should become native pgvector storage based on the actual semantic matching workload.
 
-**R1 is closed. R2 is the next release.**
+**R1 implementation is substantially complete, but formal release acceptance is pending.** The previous CI run passed the backend unit tests, clean PostgreSQL migrations and reliability tests, but failed in the browser smoke test on an outdated navigation selector. The R1 API/worker acceptance step was skipped as a result. The selector has since been corrected; a successful run on the current branch is still required.

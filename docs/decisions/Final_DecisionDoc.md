@@ -1635,3 +1635,15 @@ This is the **architecture baseline**.
 Any future change must be based on evidence, documented here, and accompanied by a clear explanation of:
 
 **what changed → why it changed → what we considered → what we chose → what trade-off we accepted.**
+
+## ADR-011 — Persist learning engagement in PostgreSQL
+
+**Status:** Accepted for the current modular-monolith scale.  
+**Decision:** Store one aggregated learning_sessions row per authenticated visit and expose user-scoped FastAPI endpoints.  
+**Why:** The feature needs reliable account history and simple per-topic aggregates; PostgreSQL is already the transactional source of truth.  
+**Alternatives considered:** browser-only localStorage, Redis counters, event streaming/Kafka, separate analytics warehouse.  
+**Trade-offs:** PostgreSQL adds write/query load and a retention responsibility, but avoids introducing new infrastructure. Browser-only data would not sync across devices or survive browser storage loss. A streaming platform would be unjustified complexity at current scale.  
+**Privacy:** persist active-time aggregates, progress, interaction count, completion marker and reflection length only; do not persist reflection text or notebook content.  
+**Limitations:** browser visibility/focus are approximate signals, not proof of reading. Heartbeat caps and sequence numbers reduce accidental inflation/replay but cannot make an untrusted browser truthful.  
+**Implementation:** app/models/learning.py, app/learning_routes.py, backend/alembic/versions/0005_learning_analytics.py, frontend/app/architecture/tools/reading-coach.tsx.  
+**Verification:** source is committed; migration, test suite and authenticated UI still require execution against local/CI environments.

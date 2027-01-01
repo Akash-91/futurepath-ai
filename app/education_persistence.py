@@ -3,10 +3,10 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models.career import Education, ResumeExtraction
+from .models.career import Education
 from .models.core import Resume
 
 
@@ -54,13 +54,10 @@ def _normalize(item: Any) -> dict[str, Any] | None:
     )
     qualification = _value(item, "qualification", "degree", "degree_name", "program", "program_name")
     field = _value(item, "field_of_study", "field", "major", "specialization", "subject")
-
-    # Some extractors return a single `name` field for the institution.
     if not institution:
         name = _value(item, "name")
         if name and (qualification or field):
             institution = name
-
     if not institution:
         return None
 
@@ -76,45 +73,31 @@ def _normalize(item: Any) -> dict[str, Any] | None:
 
 
 def ensure_education_persisted(db: Session, resume: Resume, data: dict[str, Any]) -> int:
-    """Persist R1 education data and enforce the DB postcondition.
+    """Validate the education persistence postcondition without rewriting facts.
 
-    This is intentionally idempotent for one resume: existing rows sourced from
-    this resume are replaced with the normalized extraction result.
+    Fact upserts are performed by persist_extraction in the same worker
+    transaction. This guard must never delete or replace user-confirmed or
+    user-managed education rows as a side effect of validation.
     """
     raw_items = data.get("education") or []
     if not isinstance(raw_items, list):
         raw_items = [raw_items]
-
     normalized = [item for raw in raw_items if (item := _normalize(raw)) is not None]
 
-    db.execute(delete(Education).where(Education.source_resume_id == resume.id))
-    for item in normalized:
-        db.add(
-            Education(
-                user_id=resume.user_id,
-                institution=item["institution"],
-                qualification=item["qualification"],
-                field_of_study=item["field_of_study"],
-                start_date=item["start_date"],
-                end_date=item["end_date"],
-                grade=item["grade"],
-                description=item["description"],
-                source_resume_id=resume.id,
+    if normalized:
+        persisted_ids = db.scalars(
+            select(Education.id)
+            .where(
+                Education.source_resume_id == resume.id,
+                Education.user_id == resume.user_id,
             )
-        )
-
-    db.flush()
-
-    persisted = db.scalar(
-        select(Education.id)
-        .where(Education.source_resume_id == resume.id)
-        .limit(1)
-    )
-    if normalized and persisted is None:
-        keys = sorted({key for raw in raw_items if isinstance(raw, dict) for key in raw})
-        raise RuntimeError(
-            "R1 education persistence invariant failed: extraction contained "
-            f"{len(normalized)} education item(s), but no education row was persisted; "
-            f"received keys: {keys}"
-        )
+            .limit(1)
+        ).all()
+        if not persisted_ids:
+            keys = sorted({key for raw in raw_items if isinstance(raw, dict) for key in raw})
+            raise RuntimeError(
+                "R1 education persistence invariant failed: extraction contained "
+                f"{len(normalized)} education item(s), but no education row was persisted; "
+                f"received keys: {keys}"
+            )
     return len(normalized)

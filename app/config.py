@@ -6,7 +6,10 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-change-me"
     jwt_expire_minutes: int = 30
     frontend_url: str = "http://localhost:3000"
+    frontend_origins: str = ""
     backend_url: str = "http://localhost:8000"
+    google_redirect_uri: str = ""
+    google_frontend_url: str = ""
     google_client_id: str = ""
     google_client_secret: str = ""
     auth_cookie_name: str = "futurepath_session"
@@ -17,6 +20,11 @@ class Settings(BaseSettings):
     extractor_version: str = "r1-v1"
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
+    companion_api_key: str = ""
+    companion_base_url: str = "https://api.openai.com/v1"
+    companion_model: str = "gpt-4o-mini"
+    companion_timeout_seconds: int = 45
+    companion_max_output_tokens: int = 1200
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

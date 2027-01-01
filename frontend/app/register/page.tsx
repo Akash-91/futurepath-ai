@@ -1,10 +1,12 @@
 'use client';
 
 import { FormEvent, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { apiFetch } from "../lib/api";
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,7 +37,7 @@ export default function RegisterPage() {
 
     setBusy(true);
     try {
-      const response = await fetch(`${API_BASE}/auth/register`, {
+      const response = await apiFetch("/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -56,7 +58,7 @@ export default function RegisterPage() {
       }
 
       // The API sets the HttpOnly session cookie; JavaScript never reads the JWT.
-      window.location.assign("/welcome");
+      router.push("/welcome");
     } catch (registrationError) {
       setError(
         registrationError instanceof Error
@@ -72,10 +74,10 @@ export default function RegisterPage() {
     <main className="auth-shell">
       <section className="visual-panel" aria-label="FuturePath AI introduction">
         <div className="visual-top">
-          <a className="brand" href="/" aria-label="FuturePath AI home">
+          <Link className="brand" href="/" aria-label="FuturePath AI home">
             <span className="brand-mark"><span /></span>
             <span>futurepath<span className="brand-ai">.ai</span></span>
-          </a>
+          </Link>
           <span className="secure-label"><span className="secure-dot" /> YOUR NEXT CHAPTER</span>
         </div>
 
@@ -223,7 +225,7 @@ export default function RegisterPage() {
           </form>
 
           <p className="signup-prompt">
-            Already have an account? <a href="/">Sign in <span>↗</span></a>
+            Already have an account? <Link href="/">Sign in <span>↗</span></Link>
           </p>
         </div>
         <footer className="form-footer">

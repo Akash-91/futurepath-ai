@@ -225,10 +225,23 @@ Distributed architecture is introduced only when measurable architectural pressu
 
 | Release | Product Question | Main Capability |
 |---|---|---|
-| R1 | What do we know about me? | Career profile |
-| R2 | What am I missing for a target role? | Gap analysis |
-| R3 | What does the market demand and what should I learn? | Market + learning intelligence |
-| R4 | How can FuturePath continuously guide my career? | Continuous intelligence |
+| R1 | What do we know about me? | Career profile foundation |
+| R2 | What am I missing for a target role, and what should I do next? | Career intelligence MVP |
+| R3 | How do we build advanced AI capabilities? | Embeddings, semantic search, vector database, RAG, AI/ML, evaluation and agentic AI |
+| R4 | How can I improve my resume for a target job? | ATS analysis and resume optimization |
+| R5 | Which real jobs are relevant to me? | Job-market integrations, discovery and matching |
+| R6 | How can I manage and automate applications? | Application preparation, user-approved automation and tracking |
+
+### Release numbering alignment
+
+This roadmap is the current product-scope authority. Some detailed sections later in this HLD were drafted under an earlier release numbering. Preserve their technical ideas, but interpret them using this current mapping:
+
+- **R3 AI Engineering:** embeddings, semantic retrieval, vector storage, RAG, evaluation, learning-resource retrieval and agentic workflows. The technical material in the RAG sections remains relevant to R3.
+- **R4 ATS and resume optimization:** job-specific resume analysis, evidence-backed keyword/skill alignment, resume variants and cover-letter support. This is a new product scope to detail when R4 begins.
+- **R5 Job Market Intelligence:** job-description ingestion at scale, supported job-source integrations, market demand, role clusters, job discovery and matching. Earlier market-intelligence sections are future R5 material, not current R3 scope.
+- **R6 Application Automation:** user-approved application preparation, form/workflow automation, application tracking and follow-up. Earlier agent, MCP, event and service-evolution designs are candidate implementation patterns for R6 where justified.
+
+Do not start R3–R6 implementation before R2 acceptance. This crosswalk changes product release sequencing; it does not claim that those future capabilities are implemented.
 
 ---
 
@@ -630,138 +643,141 @@ Answer:
 
 R2 adds:
 
-- target role
-- target capability model
-- job description ingestion
-- requirement extraction
-- skill normalization
-- exact matching
-- semantic matching
-- gap scoring
-- evidence-backed explanations
-- prioritized recommendations
-- role comparison
+- target-role create, edit, archive, restore and delete lifecycle
+- job-description paste and PDF/DOCX ingestion
+- deterministic requirement extraction with source traceability
+- user review/correction and explicit requirement confirmation
+- versioned starter skill aliases and explicit related-skill rules
+- deterministic gap scoring against confirmed R1 profile evidence
+- matched / partial / missing / unknown classifications
+- evidence-backed explanations and immutable assessment history
+- prioritized learning, practice and practical-project actions
+- persisted action progress tracking
+
+Semantic retrieval, embeddings, vector databases and RAG are intentionally reserved for R3.
 
 ---
 
 # 16. R2 Architecture
 
 ```text
-                  R1 Career Profile
+                 Confirmed R1 Profile
                          │
                          ▼
-                  ┌──────────────┐
-                  │ Target Role  │
-                  └──────┬───────┘
+ Target Role + Job Description (pasted / PDF / DOCX)
                          │
                          ▼
-                ┌──────────────────┐
-                │ Requirement      │
-                │ Extraction       │
-                └────────┬─────────┘
+              Deterministic Extraction
                          │
                          ▼
-                ┌──────────────────┐
-                │ Skill             │
-                │ Normalization     │
-                └────────┬─────────┘
+           User Review / Correction / Confirm
+                         │
+                         ▼
+              Explicit Skill Normalization
+                         │
+                         ▼
+              Deterministic Gap Engine
+                         │
+                         ▼
+       Matched / Partial / Missing / Unknown
                          │
              ┌───────────┴───────────┐
              ▼                       ▼
-       Exact Matching        Semantic Matching
-             │                       │
-             └───────────┬───────────┘
-                         ▼
-                 ┌──────────────┐
-                 │ Gap Engine   │
-                 └──────┬───────┘
-                        ▼
-                Prioritized Gaps
+     Evidence Explanation      Prioritized Actions
+                                     │
+                                     ▼
+                             Progress Tracking
 ```
 
 ---
 
 # 17. R2 Matching Model
 
-R2 should not rely on an LLM alone.
+R2 deliberately uses a transparent deterministic baseline. It does not claim semantic similarity.
 
 Use:
 
 ```text
-Exact Identity
+Exact / Alias Skill Identity
       +
-Semantic Similarity
+Explicit Related-Skill Rules
       +
 Deterministic Scoring
       +
-Evidence
+Confirmed R1 Evidence
 ```
 
 Example:
 
 ```text
 Target: Kubernetes
+User: Kubernetes
+→ matched
 
-User:
-Kubernetes → exact match
+Target: Playwright
+User: Selenium
+→ partial (explicitly related tools)
 
-Target:
-Distributed Systems
+Target: Azure
+User: no confirmed cloud skill
+→ missing
 
-User:
-Kafka + Kubernetes + system design
-→ semantic adjacency
+Target: proprietary platform Zeta
+User: no reliable taxonomy mapping
+→ unknown
 ```
+
+Semantic similarity and embedding-based matching are R3 capabilities, and should be introduced only with an evaluation set that demonstrates measurable improvement over this baseline.
 
 ---
 
 # 18. R2 Gap Categories
 
-```text
-Strong Match
-Partial Match
-Adjacent Skill
-Missing Skill
-Unknown Evidence
-```
+| Classification | Meaning |
+|---|---|
+| matched | Confirmed profile evidence directly demonstrates the requirement |
+| partial | Related or overlapping confirmed evidence exists, but does not fully demonstrate it |
+| missing | No confirmed profile skill demonstrates the mapped requirement |
+| unknown | Requirement is not mapped with adequate confidence and needs manual review |
 
 Important:
 
-> Unknown evidence does not automatically mean the user does not possess the skill.
+> Unknown does not mean missing. The user can correct or map a requirement before confirming it.
 
 ---
 
 # 19. R2 Output
 
-Example:
+The user sees:
 
-```text
-Target Role: Solution Architect
+- overall known-requirement fit and scoring version;
+- mapped and unknown requirement counts;
+- matched / partial / missing / unknown classifications;
+- the confirmed R1 evidence and rationale behind each result;
+- prioritized learning, practice and project actions;
+- persisted action progress and previous assessment history.
 
-Strong:
-✓ Kubernetes
-✓ Java
-✓ Distributed Systems
+The score is not a hiring probability. Unknown requirements are excluded from the known-requirement denominator.
 
-Partial:
-~ Cloud Architecture
+### R2 assessment provenance
 
-Gap:
-✗ Event-driven Architecture
+Each assessment records three separate provenance values:
 
-Priority:
-HIGH
-```
+- raw job-description `source_content_hash`;
+- user-reviewed `requirements_snapshot_hash`;
+- confirmed candidate `profile_snapshot_hash`.
+
+Each `RequirementMatch` stores the exact requirement wording, normalized skill and importance used at assessment time. Later edits to the source affect only future assessments. Migrations `0014_r2_career_actions` and `0015_r2_assessment_snapshots` persist action tracking and immutable requirement snapshots.
 
 ---
 
-# 20. RELEASE 3 — Market & Learning Intelligence
+# 20. RELEASE 3 — AI Engineering Deep Dive
 
 ## Goal
 
 Answer:
 
-> **“What is the market demanding, where do I stand against it, and what should I learn next?”**
+> **“How do we build reliable AI systems that understand, retrieve, reason over and explain career knowledge?”**
 
 ---
 
@@ -769,56 +785,48 @@ Answer:
 
 R3 adds:
 
-- job-description ingestion at scale
-- market requirements
-- market skill taxonomy
-- market trends
-- role clustering
-- market intelligence
-- RAG
-- learning-resource ingestion
-- educational RAG
-- market-aware recommendations
-- personalized learning paths
-- semantic caching when justified
+- embedding fundamentals and embedding-generation pipelines
+- semantic search and similarity evaluation
+- vector database evaluation and integration
+- hybrid retrieval and reranking
+- production RAG ingestion, chunking, retrieval and grounded generation
+- structured LLM extraction and reasoning
+- prompt/version management and model evaluation
+- AI quality, latency, cost and observability measurement
+- learning-resource retrieval and grounded explanations
+- agentic workflows with bounded tools, approvals and guardrails
 
 ---
 
 # 22. R3 Architecture
 
 ```text
-                    ┌──────────────────┐
-                    │ Market JDs       │
-                    └────────┬─────────┘
-                             ▼
-                   ┌──────────────────┐
-                   │ JD Extraction    │
-                   └────────┬─────────┘
-                            ▼
-                   ┌──────────────────┐
-                   │ Skill Taxonomy   │
-                   └────────┬─────────┘
-                            ▼
-                  ┌─────────────────────┐
-                  │ Market Intelligence │
-                  └─────────┬───────────┘
-                            │
-                 ┌──────────┼───────────┐
-                 ▼          ▼           ▼
-              Skills     Market      Role
-                        Trends      Clusters
-                 │          │           │
-                 └──────────┼───────────┘
-                            ▼
-                      RAG Retrieval
-                            │
-                            ▼
-                  ┌──────────────────┐
-                  │ Recommendation   │
-                  │ Engine           │
-                  └────────┬─────────┘
-                           ▼
-                  Personalized Plan
+Confirmed Career Profile + Confirmed Role Requirements
+                         │
+                         ▼
+              Content Preparation
+        (normalization, chunking, metadata)
+                         │
+                         ▼
+               Embedding Generation
+                         │
+                         ▼
+              Vector + Keyword Index
+                         │
+                         ▼
+              Hybrid Retrieval / Filters
+                         │
+                         ▼
+                 Reranking + Context
+                         │
+                         ▼
+              Grounded LLM Generation
+                         │
+                         ▼
+             Evaluation + Observability
+                         │
+                         ▼
+            Explainable Career Guidance
 ```
 
 ---
@@ -901,7 +909,7 @@ Educational RAG is a future capability identified in the broader HLD.
 
 ---
 
-# 25. R3 Market Intelligence
+# 25. R5 Job Market Intelligence
 
 The system can calculate:
 
@@ -944,7 +952,7 @@ The broader HLD proposes DBSCAN-style market clustering as a future intelligence
 
 ---
 
-# 26. RELEASE 4 — Continuous Personal Career Intelligence
+# 26. RELEASE 4 — Resume and ATS Optimization
 
 ## Goal
 
@@ -958,26 +966,39 @@ Answer:
 
 # 27. R4 Capabilities
 
-R4 may introduce:
+R4 focuses on making a candidate's resume more relevant to a specific target role:
 
-- continuous feedback
-- user ratings
-- career progression tracking
-- observed career outcomes
-- feedback-driven recommendation learning
-- advanced market intelligence
-- autonomous workflows where justified
-- MCP/tool calling where justified
-- agents where justified
-- event-driven architecture where justified
-- Kafka where justified
-- microservices where justified
-- Kubernetes/OpenShift where justified
-- dedicated vector infrastructure where justified
+- ATS-oriented resume structure and readability analysis
+- job-description-to-resume keyword and skill alignment
+- evidence-backed recommendations for missing or weak resume content
+- user-approved resume rewrites and bullet improvements
+- role-specific resume versions and version history
+- cover-letter generation aligned to confirmed candidate evidence
+- safeguards against inventing experience, skills or achievements
 
 ---
 
-# 28. R4 Feedback Loop
+# 28. RELEASE 6 — Application Automation and Feedback Loop
+
+R6 application workflow:
+
+```text
+Relevant Job Selected
+       ↓
+Candidate Evidence + ATS-Ready Resume
+       ↓
+Application Packet Preparation
+       ↓
+User Review and Explicit Approval
+       ↓
+Supported Portal/API Submission
+       ↓
+Application Status Tracking
+       ↓
+Follow-up / Interview Workflow
+```
+
+Submission must use officially supported APIs or permitted workflows. The user remains in control of final submission; the system must not bypass portal protections or apply without authorization.
 
 ```text
 Recommendation
@@ -1007,7 +1028,7 @@ The broader HLD describes both implicit career progression and explicit user rat
 
 ---
 
-# 29. R4 Agents
+# 29. R6 Agents and Workflow Orchestration
 
 Agents are not automatically required.
 
@@ -1035,7 +1056,7 @@ Until that complexity exists:
 
 ---
 
-# 30. R4 MCP
+# 30. R6 MCP and External Tool Integrations
 
 MCP/tool calling becomes useful when FuturePath needs standardized access to external tools/data sources.
 
@@ -1054,7 +1075,7 @@ MCP should be introduced because of an integration requirement, not simply becau
 
 ---
 
-# 31. R4 Event Architecture
+# 31. R6 Event Architecture
 
 Potential evolution:
 
@@ -1076,7 +1097,7 @@ Kafka becomes a candidate when we have:
 
 ---
 
-# 32. R4 Microservices Evolution
+# 32. R6 Microservices Evolution
 
 The modular monolith may eventually evolve into:
 
@@ -1533,3 +1554,11 @@ Implement
 ```
 
 No architecture decision should change silently.
+
+# 44. Learning Analytics & Reading Intelligence
+
+FuturePath now includes a first-party learning-engagement capability inside the authenticated Behind the Scenes knowledge experiences. The Next.js ReadingCoach records one visit per stable content item, accumulates bounded active-time heartbeats, tracks maximum exploration progress and stores a completion marker after a learner writes a short explanation and self-attests understanding. FastAPI exposes authenticated /learning routes and PostgreSQL stores one compact learning_sessions row per visit. This remains part of the existing modular monolith; Redis, Celery, Kafka and a separate analytics store are not justified for this workload today.
+
+The metrics are deliberately modest: visits, total accepted active seconds, average and median active time per visit, completed checks, unique topics and last-viewed timestamps. A visit is not a unique person count. Average duration can be skewed by long sessions. Completion is not an objective mastery score. The browser's visibility/focus state is an estimate and cannot prove attention. The server caps each heartbeat against server-observed elapsed time and uses sequence numbers and row locks to reduce replay/concurrency errors.
+
+Privacy boundary: the server stores engagement aggregates and reflection character count only. It does not store raw reflection text, notebook notes, keystrokes or scroll trails. Learning records are user-scoped and cascade on account deletion. A formal retention/export/delete policy and durable offline heartbeat queue remain launch hardening items. See docs/architecture/learning-analytics-reading-intelligence.md for the detailed API, data model, threat controls, failure modes, test strategy and roadmap.

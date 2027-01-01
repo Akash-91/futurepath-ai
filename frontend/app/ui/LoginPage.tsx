@@ -1,10 +1,12 @@
 'use client';
 
 import { FormEvent, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { apiFetch } from "../lib/api";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -19,7 +21,7 @@ export default function LoginPage() {
       const body = new URLSearchParams();
       body.set("username", identifier);
       body.set("password", password);
-      const response = await fetch(`${API_BASE}/auth/login`, {
+      const response = await apiFetch("/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         credentials: "include",
@@ -27,7 +29,7 @@ export default function LoginPage() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.detail ?? "Unable to sign in. Please check your details.");
-      window.location.href = "/welcome";
+      router.push("/welcome");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     } finally {
@@ -36,17 +38,17 @@ export default function LoginPage() {
   }
 
   function handleGoogleSSO() {
-    window.location.href = `${API_BASE}/auth/google/login`;
+    window.location.assign(new URL("/api/auth/google/login", window.location.origin).toString());
   }
 
   return (
     <main className="auth-shell">
       <section className="visual-panel" aria-label="FuturePath AI introduction">
         <div className="visual-top">
-          <a className="brand" href="/" aria-label="FuturePath AI home">
+          <Link className="brand" href="/" aria-label="FuturePath AI home">
             <span className="brand-mark"><span /></span>
             <span>futurepath<span className="brand-ai">.ai</span></span>
-          </a>
+          </Link>
           <span className="secure-label"><span className="secure-dot" /> YOUR NEXT CHAPTER</span>
         </div>
 
@@ -85,7 +87,7 @@ export default function LoginPage() {
             {error && <p className="error-message" role="alert">{error}</p>}
             <button className="submit-button" type="submit" disabled={busy}><span>{busy ? "Signing in…" : "Sign in with password"}</span>{!busy && <span className="submit-arrow">→</span>}</button>
           </form>
-          <p className="signup-prompt">New to FuturePath? <a href="/register">Create an account <span>↗</span></a></p>
+          <p className="signup-prompt">New to FuturePath? <Link href="/register">Create an account <span>↗</span></Link></p>
         </div>
         <footer className="form-footer"><span>© 2026 FUTUREPATH AI</span><div><a href="#privacy">PRIVACY</a><span className="footer-dot">·</span><a href="#terms">TERMS</a></div></footer>
       </section>

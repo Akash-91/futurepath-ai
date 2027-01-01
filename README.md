@@ -39,6 +39,7 @@ FuturePath AI connects a person's current capabilities, career goals, market int
 - [R1 Implementation Status](docs/architecture/r1-implementation-status.md)
 - [R1 Complete Implementation](docs/architecture/r1-complete-implementation.md)
 - [R1 Final Acceptance](docs/architecture/r1-final-acceptance.md)
+- [LLM Engineering Code Map](docs/architecture/llm-engineering-code-map.md)
 
 ### Architecture Decisions
 

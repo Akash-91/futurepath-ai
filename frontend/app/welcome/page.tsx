@@ -1,27 +1,17 @@
 'use client';
 
-import { useEffect, useState } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { apiJson } from "../lib/api";
 type User = { id: string; username: string; email?: string | null; is_active: boolean; auth_provider: string };
 type Profile = { headline?: string | null; professional_summary?: string | null; current_location?: string | null; preferred_locations?: string[] | null; preferred_work_modes?: string[] | null; target_roles?: string[] | null; years_experience?: number | null; is_open_to_opportunities: boolean };
 type R1Response = { profile?: Profile | null; confirmed?: boolean; experiences?: unknown[]; education?: unknown[]; projects?: unknown[]; certifications?: unknown[]; skills?: unknown[] };
 type Resume = { id: string; original_filename: string; file_size_bytes?: number | null; created_at: string };
 type Job = { id: string; resume_id: string; status: string; attempt_count: number; max_attempts: number; error_message?: string | null };
 
-async function apiJson(path: string, init?: RequestInit) {
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${path}`, { ...init, credentials: "include" });
-  } catch {
-    throw new Error(`Cannot reach the FuturePath API at ${API_BASE}. Make sure Docker Compose is running.`);
-  }
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.detail ?? `Request failed (${response.status})`);
-  return data;
-}
-
 export default function WelcomePage() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile>({ is_open_to_opportunities: false });
   const [confirmed, setConfirmed] = useState(false);
@@ -35,39 +25,48 @@ export default function WelcomePage() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
 
-  async function loadData() {
-    setPageError("");
+  const loadData = useCallback(async () => {
     try {
-      const u = await apiJson("/auth/me");
+      const u = await apiJson<User>("/auth/me");
       setUser(u);
-      const [p, r] = await Promise.all([apiJson("/r1/career-profile"), apiJson("/resumes")]);
+      const [p, r] = await Promise.all([apiJson<R1Response>("/r1/career-profile"), apiJson<Resume[]>("/resumes")]);
       const r1 = p as R1Response;
       setProfile(r1.profile ?? { is_open_to_opportunities: false });
       setConfirmed(Boolean(r1.confirmed));
       setResumes(r);
       const entries = await Promise.all(r.map(async (resume: Resume) => {
-        try { return [resume.id, await apiJson(`/resumes/${resume.id}/processing-job`)] as const; }
+        try { return [resume.id, await apiJson<Job | null>(`/resumes/${resume.id}/processing-job`)] as const; }
         catch { return [resume.id, null] as const; }
       }));
-      setJobs(Object.fromEntries(entries.filter(([, job]) => job)));
+      setJobs(entries.reduce<Record<string, Job>>((acc, [resumeId, job]) => { if (job) acc[resumeId] = job; return acc; }, {}));
+      setPageError("");
     } catch (error) {
       setPageError(error instanceof Error ? error.message : "Unable to load your career workspace.");
     }
-  }
+  }, []);
 
-  useEffect(() => { loadData().finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void loadData().finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    });
+    return () => { cancelled = true; };
+  }, [loadData]);
 
   useEffect(() => {
     const active = Object.values(jobs).some(j => j.status === "queued" || j.status === "running");
     if (!active) return;
     const timer = setInterval(() => loadData().catch(() => undefined), 2500);
     return () => clearInterval(timer);
-  }, [jobs]);
+  }, [jobs, loadData]);
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setSaved(false);
+    event.preventDefault(); setPageError(""); setSaving(true); setSaved(false);
     try {
-      const result = await apiJson("/r1/career-profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile }) });
+      const result = await apiJson<{ confirmed?: boolean }>("/r1/career-profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile }) });
       setConfirmed(Boolean(result.confirmed));
       setSaved(true);
       await loadData();
@@ -79,7 +78,7 @@ export default function WelcomePage() {
     setConfirming(true);
     setPageError("");
     try {
-      const result = await apiJson("/r1/career-profile/confirm", { method: "POST" });
+      const result = await apiJson<{ confirmed?: boolean }>("/r1/career-profile/confirm", { method: "POST" });
       setConfirmed(Boolean(result.confirmed));
       await loadData();
     } catch (error) {
@@ -105,18 +104,40 @@ export default function WelcomePage() {
     catch (error) { setPageError(error instanceof Error ? error.message : "Unable to retry processing."); }
   }
 
-  async function logout() { try { await apiJson("/auth/logout", { method: "POST" }); } finally { window.location.href = "/"; } }
+  async function logout() {
+    try {
+      await apiJson("/auth/logout", { method: "POST" });
+    } finally {
+      router.push("/");
+    }
+  }
 
-  if (loading) return <main className="workspace-shell"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Preparing your career workspace</h1><p>Loading your profile and resume intelligence…</p></div></main>;
+  if (loading) return <main className="workspace-shell fp-shell">
+    <aside className="fp-side-rail">
+      <Link className="fp-rail-brand" href="/"><span>F</span><b>FuturePath <i>AI</i></b></Link>
+      <nav aria-label="Main navigation">
+        <Link className="selected" href="/welcome"><span>⌂</span>Home</Link>
+        <Link href="/welcome#career-profile"><span>▤</span>R1 Career Profile</Link>
+        <Link href="/target-roles"><span>◎</span>R2 Target Roles</Link>
+        <Link href="/architecture"><span>◇</span>Behind the Scenes</Link>
+        <hr/><Link href="/welcome#resume-workspace"><span>▧</span>Resume Workspace</Link>
+        <Link href="/architecture/mastery"><span>⌘</span>Learning Plan</Link>
+        <Link href="/architecture/tools"><span>◉</span>Interview Prep</Link><hr/>
+        <Link href="/architecture/learning-analytics"><span>▥</span>Learning Insights</Link>
+      </nav>
+      <div className="fp-rail-footer"><strong>✦ Your Career Co-Pilot</strong><p>Personalised guidance for your next move.</p></div>
+    </aside>
+    <div className="workspace-layout"><div className="workspace-loading"><div className="loading-mark">✦</div><h1>Preparing your career workspace</h1><p>Loading your profile and resume intelligence…</p></div></div></main>;
 
   return <main className="workspace-shell">
+    <div className="workspace-layout">
     <div className="workspace-container">
       <header className="workspace-nav">
-        <a className="workspace-brand" href="/" aria-label="FuturePath AI home"><span className="brand-mark"><span /></span><span>futurepath<span className="brand-ai">.ai</span></span></a>
-        <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<a className="ghost-button" href="/target-roles">Target role analysis</a><button className="ghost-button" onClick={logout}>Sign out</button></div>
+        <Link className="workspace-brand" href="/" aria-label="FuturePath AI home"><span className="brand-mark"><span /></span><span>futurepath<span className="brand-ai">.ai</span></span></Link>
+        <div className="nav-actions">{user && <span className="user-chip">{user.email ?? user.username}</span>}<Link className="ghost-button" href="/target-roles">Target role analysis</Link><Link className="ghost-button architecture-toggle" href="/architecture">Behind the Scenes <span aria-hidden="true">↗</span></Link><button className="ghost-button" onClick={logout}>Sign out</button></div>
       </header>
 
-      {pageError && <section className="workspace-alert"><strong>We couldn't finish loading this workspace.</strong><span>{pageError}</span><button onClick={loadData}>Retry</button></section>}
+      {pageError && <section className="workspace-alert" role="alert"><strong>We couldn&apos;t finish this workspace action.</strong><span>{pageError}</span><button onClick={loadData}>Retry</button></section>}
 
       {user && <>
         <section className="workspace-hero">
@@ -124,6 +145,8 @@ export default function WelcomePage() {
           <div className="hero-status"><span className="status-dot" /> R1 · CAREER PROFILE</div>
         </section>
 
+        <section className="fp-reference-banner"><div><span>YOUR NEXT CHAPTER STARTS HERE</span><h2>Plan. Build. <em>Grow.</em></h2><p>Turn your experience into opportunities with structured career insights and practical next steps.</p><div className="fp-reference-pills"><span>✓ Analyse your career</span><span>◎ Find target roles</span><span>↗ Close skill gaps</span></div></div><div className="fp-reference-orbit" aria-hidden="true"><span>F</span><i>✦</i></div></section>
+        <section className="fp-reference-modules"><Link href="/welcome#career-profile"><b>▤</b><strong>R1 · Career Profile</strong><p>Your verified career story, skills and experience.</p><small>Review your profile ↗</small></Link><Link href="/target-roles"><b>◎</b><strong>R2 · Target Roles</strong><p>Match job requirements and identify skill gaps.</p><small>Explore role intelligence ↗</small></Link><Link href="/architecture"><b>◇</b><strong>Behind the Scenes</strong><p>Explore system design, components and decisions.</p><small>Open engineering guide ↗</small></Link></section>
         <div className="workspace-grid">
           <section className="workspace-card upload-card">
             <div className="card-top"><div><p className="card-kicker">01 · RESUME EVIDENCE</p><h2>Build your profile</h2></div><span className="card-icon">↗</span></div>
@@ -151,15 +174,16 @@ export default function WelcomePage() {
             <label>Preferred work modes<input value={(profile.preferred_work_modes ?? []).join(", ")} onChange={e => setProfile({ ...profile, preferred_work_modes: e.target.value.split(",").map(v => v.trim()).filter(Boolean) })} placeholder="e.g. Remote, Hybrid" /></label>
             <label className="checkbox-row"><input type="checkbox" checked={profile.is_open_to_opportunities} onChange={e => setProfile({ ...profile, is_open_to_opportunities: e.target.checked })} /> Open to new opportunities</label>
             <div className="save-row">
-              <button className="save-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Save career profile"}<span>→</span></button>
+              <button className="save-button" type="submit" disabled={saving || confirming}>{saving ? "Saving…" : "Save career profile"}<span>→</span></button>
               {!confirmed
-                ? <button className="ghost-button" type="button" onClick={confirmProfile} disabled={confirming}>{confirming ? "Confirming…" : "Confirm reviewed profile"}</button>
+                ? <button className="ghost-button" type="button" onClick={confirmProfile} disabled={confirming || saving}>{confirming ? "Confirming…" : "Confirm reviewed profile"}</button>
                 : <span className="saved-message">Profile confirmed ✓</span>}
               {saved && <span className="saved-message">Saved successfully ✓</span>}
             </div>
           </form>
         </section>
       </>}
+    </div>
     </div>
   </main>;
 }

@@ -29,3 +29,6 @@ backend/*.db
 .DS_Store
 .idea/
 .vscode/
+
+# Local development inspection reports
+inspection-reports/

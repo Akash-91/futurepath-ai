@@ -1,0 +1,91 @@
+.fp-app-shell{--fp-ink:#172b28;--fp-muted:#667873;--fp-line:#e1e9e6;--fp-green:#16866a;display:flex;min-height:100vh;background:#f4f7f6;color:var(--fp-ink)}
+.fp-app-sidebar{position:fixed;inset:0 auto 0 0;z-index:60;display:flex;width:252px;flex-direction:column;padding:25px 17px 18px;background:#fff;border-right:1px solid var(--fp-line)}
+.fp-app-brand{display:flex;align-items:center;gap:11px;padding:4px 8px 30px;font-size:17px;font-weight:800;letter-spacing:-.5px}
+.fp-app-brand i{font-style:normal;color:var(--fp-green)}
+.fp-app-brand-mark{display:grid;width:34px;height:34px;place-items:center;border-radius:11px;background:#dff4e9;color:#12654f;font-weight:900}
+.fp-app-nav-label{padding:0 10px 10px;color:#94a29d;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.fp-app-nav{display:grid;gap:5px}
+.fp-app-nav a{display:flex;align-items:center;gap:12px;padding:12px 11px;border:1px solid transparent;border-radius:10px;color:#63736e;font-size:12px;font-weight:600;transition:background .16s,border-color .16s,color .16s}
+.fp-app-nav a>span{display:grid;width:21px;place-items:center;color:#83938d;font-size:17px}
+.fp-app-nav a:hover{background:#f5f8f6;color:var(--fp-ink)}
+.fp-app-nav a.is-active{border-color:#dcece3;background:#edf7f1;color:#145d49}
+.fp-app-nav a.is-active>span{color:#16866a}
+.fp-app-sidebar-footer{display:flex;align-items:center;gap:9px;margin-top:auto;padding:14px 8px 3px;border-top:1px solid var(--fp-line);color:#82918b;font-size:10px}
+.fp-app-status-dot{width:7px;height:7px;border-radius:50%;background:#32a477;box-shadow:0 0 0 4px #e8f6ee}
+.fp-app-main{display:flex;min-width:0;min-height:100vh;flex:1;flex-direction:column;margin-left:252px}
+.fp-app-topbar{position:sticky;top:0;z-index:40;display:flex;height:66px;align-items:center;justify-content:space-between;padding:0 30px;border-bottom:1px solid var(--fp-line);background:rgba(255,255,255,.94);backdrop-filter:blur(14px)}
+.fp-app-breadcrumb{color:#82918b;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.fp-app-breadcrumb span{padding:0 8px;color:#c0cbc5}
+.fp-app-account{position:relative}
+.fp-app-account-trigger{display:flex;align-items:center;gap:9px;border:0;background:transparent;color:var(--fp-ink);cursor:pointer;font-size:11px;font-weight:700}
+.fp-app-avatar{display:grid;width:31px;height:31px;place-items:center;border-radius:50%;background:#dff4e9;color:#12654f;font-size:12px;font-weight:800}
+.fp-app-account-name{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-app-account-menu{position:absolute;top:42px;right:0;z-index:80;min-width:210px;padding:8px;border:1px solid var(--fp-line);border-radius:12px;background:#fff;box-shadow:0 12px 35px rgba(20,50,40,.12)}
+.fp-app-account-detail{padding:9px 10px;color:var(--fp-muted);font-size:10px;overflow-wrap:anywhere}
+.fp-app-account-menu button{width:100%;padding:10px;border:0;border-radius:8px;background:#f6f8f6;text-align:left;color:#a52a2a;cursor:pointer;font-size:11px;font-weight:700}
+.fp-app-content{width:100%;min-width:0;flex:1}
+.fp-app-content>.workspace-shell{min-height:calc(100vh - 66px);padding-top:22px}
+.fp-app-content .workspace-nav{display:none}.fp-app-content .fp-side-rail{display:none}
+.fp-app-mobile-toggle{display:none;border:1px solid var(--fp-line);border-radius:8px;background:white;padding:7px 10px;color:var(--fp-ink);font-size:17px}
+.fp-app-mobile-backdrop{display:none}
+@media(max-width:850px){.fp-app-sidebar{width:220px}.fp-app-main{margin-left:220px}.fp-app-topbar{padding:0 18px}}
+@media(max-width:700px){.fp-app-sidebar{width:252px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:none}.fp-app-sidebar.is-mobile-open{transform:translateX(0);box-shadow:15px 0 45px rgba(20,50,40,.12)}.fp-app-main{margin-left:0}.fp-app-topbar{height:58px;padding:0 13px}.fp-app-mobile-toggle{display:inline-grid;place-items:center}.fp-app-breadcrumb{margin-right:auto;margin-left:12px;font-size:8px}.fp-app-account-name{display:none}.fp-app-content>.workspace-shell{min-height:calc(100vh - 58px);padding:14px 10px 35px}.fp-app-mobile-backdrop{position:fixed;inset:0;z-index:50;display:block;border:0;background:rgba(12,28,22,.34)}}
+@media(prefers-reduced-motion:reduce){.fp-app-nav a,.fp-app-sidebar{transition:none}}
+
+.fp-session-state{display:grid;min-height:100vh;place-content:center;justify-items:center;gap:12px;padding:24px;background:#f4f7f6;color:#172b28;text-align:center;font-size:14px}
+.fp-session-state p{margin:0;color:#667873}
+.fp-session-state button,.fp-state button{border:0;border-radius:9px;padding:10px 16px;background:#176d56;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.fp-app-nav a:focus-visible,.fp-app-brand:focus-visible,.fp-app-account button:focus-visible,.fp-app-mobile-toggle:focus-visible{outline:3px solid #78b99d;outline-offset:3px}
+.fp-state{display:grid;justify-items:center;gap:10px;max-width:620px;margin:48px auto;padding:30px 24px;border:1px solid #e1e9e6;border-radius:18px;background:#fff;color:#172b28;text-align:center;box-shadow:0 8px 28px rgba(20,50,40,.05)}
+.fp-state h2{margin:0;font-size:20px;letter-spacing:-.3px}
+.fp-state p{max-width:48ch;margin:0;color:#667873;line-height:1.6;font-size:14px}
+.fp-state-mark{display:grid;width:42px;height:42px;place-items:center;border-radius:13px;background:#e8f5ed;color:#176d56;font-size:20px}
+.fp-state-error{border-color:#f0d7d4;background:#fffafa}
+.fp-state-error .fp-state-mark{background:#fbe9e7;color:#a52a2a}
+.fp-state-action{margin-top:8px}
+.fp-status-message{padding:12px 14px;border-radius:10px;font-size:13px}
+.fp-status-info{background:#eef4f7;color:#345466}
+.fp-status-success{background:#eaf6ef;color:#176d56}
+.fp-status-error{background:#fff0ee;color:#a52a2a}
+@media(max-width:700px){.fp-state{margin:28px 14px;padding:24px 18px}.fp-session-state{min-height:100dvh}}
+
+
+/* Architecture Explorer and Engineering Library provide their own page navigation. */
+.fp-app-shell.is-immersive-learning .fp-app-sidebar{display:none}
+.fp-app-shell.is-immersive-learning .fp-app-main{margin-left:0}
+.fp-app-shell.is-immersive-learning .fp-app-content{min-height:100vh}
+.fp-app-shell.is-immersive-learning .fp-app-content>.arch-shell{min-height:100vh}
+@media(max-width:700px){.fp-app-shell.is-immersive-learning .fp-app-content>.workspace-shell{min-height:100vh;padding:0}}
+
+/* Shared engineering header: standard authenticated product navigation without the global workspace sidebar. */
+.fp-technical-nav{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto}
+.fp-technical-nav a{padding:9px 13px;border:1px solid transparent;border-radius:9px;color:#667873;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap;transition:background .16s,border-color .16s,color .16s}
+.fp-technical-nav a:hover{background:#f4f7f5;color:#172b28}
+.fp-technical-nav a.is-active{border-color:#dcece3;background:#edf7f1;color:#145d49}
+.fp-app-shell.is-immersive-learning .fp-app-main{margin-left:0}
+.fp-app-shell.is-immersive-learning .fp-app-content{min-height:calc(100vh - 66px)}
+@media(max-width:700px){.fp-technical-nav{gap:3px;margin:0 6px;overflow-x:auto}.fp-technical-nav a{padding:8px 9px;font-size:9px}.fp-app-shell.is-immersive-learning .fp-app-topbar{height:58px;padding:0 10px;gap:5px}.fp-app-shell.is-immersive-learning .fp-app-breadcrumb{display:none}.fp-app-shell.is-immersive-learning .fp-app-account-trigger{gap:5px}.fp-app-shell.is-immersive-learning .fp-app-account-name{display:none}}
+
+/* Unified navy header for the Engineering workspace: replaces the separate white utility bar. */
+.fp-app-shell.is-immersive-learning .fp-engineering-topbar{height:66px;justify-content:space-between;gap:22px;padding:0 38px;border-bottom:1px solid rgba(255,255,255,.12);background:#24345f;color:#f5f7fb;backdrop-filter:none}
+.fp-engineering-brand{display:inline-flex;flex:0 0 auto;align-items:center;gap:11px;color:#fff;text-decoration:none;font:800 18px/1 Manrope,sans-serif;letter-spacing:-.55px}
+.fp-engineering-brand:hover{opacity:.9}
+.fp-engineering-brand:focus-visible{outline:3px solid #e6a18f;outline-offset:4px;border-radius:7px}
+.fp-engineering-brand-mark{display:grid;width:30px;height:30px;place-items:center;border-radius:9px;background:#d17b6d;color:#fff;font:800 17px Manrope,sans-serif}
+.fp-engineering-brand>span:last-child>span{color:#d9a094}
+.fp-app-shell.is-immersive-learning .fp-technical-nav{flex:1;justify-content:center;gap:8px;margin:0}
+.fp-app-shell.is-immersive-learning .fp-technical-nav a{padding:9px 14px;border:1px solid transparent;border-radius:9px;color:#d4dced;font-size:11px;font-weight:700}
+.fp-app-shell.is-immersive-learning .fp-technical-nav a:hover{background:rgba(255,255,255,.09);color:#fff}
+.fp-app-shell.is-immersive-learning .fp-technical-nav a.is-active{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.13);color:#fff}
+.fp-app-shell.is-immersive-learning .fp-app-account-trigger{color:#fff}
+.fp-app-shell.is-immersive-learning .fp-app-avatar{background:#dff4e9;color:#12654f}
+.fp-app-shell.is-immersive-learning .fp-app-account-menu{border-color:#dbe2ef}
+@media(max-width:700px){
+ .fp-app-shell.is-immersive-learning .fp-engineering-topbar{height:58px;padding:0 12px;gap:8px}
+ .fp-engineering-brand{gap:7px;font-size:14px}
+ .fp-engineering-brand-mark{width:27px;height:27px}
+ .fp-app-shell.is-immersive-learning .fp-technical-nav{justify-content:flex-start;gap:3px;overflow-x:auto}
+ .fp-app-shell.is-immersive-learning .fp-technical-nav a{padding:7px 8px;font-size:9px}
+ .fp-app-shell.is-immersive-learning .fp-app-account-trigger{gap:5px}
+ .fp-app-shell.is-immersive-learning .fp-app-account-name{display:none}
+}

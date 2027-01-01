@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-futurepath}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - futurepath_db_data:/var/lib/postgresql/data
     healthcheck:
@@ -35,10 +35,11 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-futurepath}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-futurepath}
       FRONTEND_URL: http://localhost:3000
+      FRONTEND_ORIGINS: http://localhost:3000,http://192.168.1.144:3000
       BACKEND_URL: http://localhost:8000
-      REDIS_URL: redis://redis:6379/0
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      GOOGLE_FRONTEND_URL: ${GOOGLE_FRONTEND_URL:-}
       RESUME_STORAGE_PATH: /app/data/resumes
     ports:
       - "8000:8000"
@@ -59,8 +60,6 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-futurepath}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-futurepath}
-      REDIS_URL: redis://redis:6379/0
       RESUME_STORAGE_PATH: /app/data/resumes
     volumes:
       - ./backend/data:/app/data
@@ -72,11 +71,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  beat:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - .env
+    environment:
+      RESUME_STORAGE_PATH: /app/data/resumes
+    volumes:
+      - ./backend/data:/app/data
+    command: ["celery", "-A", "app.celery_app:celery_app", "beat", "--loglevel=INFO"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
   frontend:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+        NEXT_PUBLIC_API_BASE_URL: /api
     ports:
       - "3000:3000"
     depends_on:

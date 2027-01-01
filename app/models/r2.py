@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, func, Index
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
@@ -18,6 +18,7 @@ class TargetRole(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RoleSource(Base):
@@ -30,6 +31,11 @@ class RoleSource(Base):
     source_url: Mapped[str | None] = mapped_column(String(1000))
     source_text: Mapped[str] = mapped_column(Text, nullable=False)
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_filename: Mapped[str | None] = mapped_column(String(255))
+    content_type: Mapped[str | None] = mapped_column(String(120))
+    file_size_bytes: Mapped[int | None] = mapped_column(Integer)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    requirements_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
@@ -54,6 +60,7 @@ class GapAssessment(Base):
     source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("role_sources.id", ondelete="CASCADE"), nullable=False)
     source_content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     profile_snapshot_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    requirements_snapshot_hash: Mapped[str | None] = mapped_column(String(64))
     scoring_version: Mapped[str] = mapped_column(String(40), nullable=False)
     overall_score: Mapped[float | None] = mapped_column(Numeric(5, 2))
     known_requirement_count: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -68,7 +75,31 @@ class RequirementMatch(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     assessment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("gap_assessments.id", ondelete="CASCADE"), nullable=False)
     requirement_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("role_requirements.id", ondelete="CASCADE"), nullable=False)
+    requirement_text: Mapped[str] = mapped_column(Text, nullable=False)
+    normalized_skill: Mapped[str | None] = mapped_column(String(120))
+    importance: Mapped[str] = mapped_column(String(20), nullable=False)
     classification: Mapped[str] = mapped_column(String(20), nullable=False)
     score: Mapped[float] = mapped_column(Numeric(4, 3), nullable=False)
     matched_user_skill_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("user_skills.id", ondelete="SET NULL"))
+    matched_evidence_snapshot: Mapped[dict | None] = mapped_column(JSONB)
     rationale: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class CareerAction(Base):
+    __tablename__ = "career_actions"
+    __table_args__ = (
+        Index("ix_career_actions_assessment", "assessment_id"),
+        Index("ix_career_actions_user_status", "user_id", "status"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    assessment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("gap_assessments.id", ondelete="CASCADE"), nullable=False)
+    requirement_match_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("requirement_matches.id", ondelete="SET NULL"))
+    action_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    skill: Mapped[str] = mapped_column(String(120), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    priority: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="not_started")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())

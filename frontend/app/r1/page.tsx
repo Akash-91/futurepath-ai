@@ -1,12 +1,57 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
-const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { apiFetch } from '../lib/api';
+import { EmptyState, ErrorState, LoadingState } from '../ui/PageStates';
 
 type Evidence = { id: string; filename: string };
-type Item = Record<string, any>;
-type R1 = { confirmed: boolean; profile: Item | null; experiences: Item[]; education: Item[]; projects: Item[]; certifications: Item[]; skills: Item[]; evidence: Record<string, Evidence> };
+type PrimaryResume = { id: string; original_filename: string; created_at: string };
+type Item = {
+  id?: string;
+  headline?: string | null;
+  professional_summary?: string | null;
+  current_location?: string | null;
+  years_experience?: number | null;
+  target_roles?: string[] | null;
+  preferred_work_modes?: string[] | null;
+  preferred_locations?: string[] | null;
+  is_open_to_opportunities?: boolean;
+  job_title?: string | null;
+  company_name?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  is_current?: boolean;
+  description?: string | null;
+  source_resume_id?: string | null;
+  qualification?: string | null;
+  institution?: string | null;
+  evidence_notes?: string | null;
+  name?: string | null;
+  category?: string | null;
+  issuing_organization?: string | null;
+  employment_type?: string | null;
+  location?: string | null;
+  achievements?: string[] | null;
+  field_of_study?: string | null;
+  grade?: string | null;
+  role?: string | null;
+  technologies?: string[] | null;
+  credential_id?: string | null;
+  credential_url?: string | null;
+  issue_date?: string | null;
+  expiry_date?: string | null;
+  proficiency_level?: number | null;
+  last_used_date?: string | null;
+};
+type R1 = { confirmed: boolean; primary_resume: PrimaryResume | null; profile: Item | null; experiences: Item[]; education: Item[]; projects: Item[]; certifications: Item[]; skills: Item[]; evidence: Record<string, Evidence> };
+
+function formatCareerDate(value?: string | null): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
+}
 
 function EvidenceBadge({ id, evidence }: { id?: string | null; evidence: Record<string, Evidence> }) {
   if (!id || !evidence[id]) return <span style={{ fontSize: 12, opacity: .6 }}>No source linked</span>;
@@ -14,55 +59,89 @@ function EvidenceBadge({ id, evidence }: { id?: string | null; evidence: Record<
 }
 
 export default function R1Page() {
+  const router = useRouter();
   const [data, setData] = useState<R1 | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState('');
 
-  async function load() {
-    const response = await fetch(`${API}/r1/career-profile`, { credentials: 'include' });
-    if (response.status === 401) { window.location.href = '/'; return; }
+  const load = useCallback(async () => {
+    const response = await apiFetch('/r1/career-profile');
+    if (response.status === 401) { router.push('/'); return; }
     if (!response.ok) throw new Error('Could not load R1 profile');
-    setData(await response.json());
-  }
+    setData(await response.json() as R1);
+  }, [router]);
 
-  useEffect(() => { load().catch(e => setMessage(e.message)).finally(() => setLoading(false)); }, []);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      void load()
+        .catch((error: unknown) => {
+          if (active) setMessage(error instanceof Error ? error.message : 'Could not load R1 profile.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    });
+    return () => { active = false; };
+  }, [load]);
 
   async function confirm() {
     setConfirming(true); setMessage('');
-    const response = await fetch(`${API}/r1/career-profile/confirm`, { method: 'POST', credentials: 'include' });
-    if (!response.ok) { setMessage('Could not confirm the profile.'); setConfirming(false); return; }
-    await load(); setMessage('Career profile confirmed. Future resume processing will not overwrite confirmed data.'); setConfirming(false);
+    try {
+      const response = await apiFetch('/r1/career-profile/confirm', { method: 'POST' });
+      if (!response.ok) throw new Error('Could not confirm the profile.');
+      await load();
+      setMessage('Career profile confirmed. Future resume processing will not overwrite confirmed data.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not confirm the profile.');
+    } finally {
+      setConfirming(false);
+    }
   }
 
-  if (loading) return <main style={{ padding: 48 }}>Loading R1 career profile…</main>;
-  if (!data) return <main style={{ padding: 48 }}>Unable to load profile.</main>;
+  if (loading) return <LoadingState title="Loading career profile" description="Retrieving your confirmed career information and evidence." />;
+  if (!data) return <ErrorState title="Career profile unavailable" description={message || 'We could not load your profile.'} onRetry={() => { setLoading(true); void load().catch((error: unknown) => setMessage(error instanceof Error ? error.message : 'Could not load R1 profile.')).finally(() => setLoading(false)); }} />;
   const p = data.profile ?? {};
 
-  return <main style={{ minHeight: '100vh', padding: '42px 24px', background: '#f7f5ef', color: '#17241f', fontFamily: 'Arial, sans-serif' }}>
+  return <main className="r1-page r1-profile-page">
     <section style={{ maxWidth: 1050, margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 }}>
-        <div><div style={{ letterSpacing: 2, fontSize: 12 }}>FUTUREPATH AI · R1</div><h1 style={{ margin: '8px 0' }}>Career Profile</h1><p style={{ margin: 0 }}>AI-extracted facts are evidence; your confirmed corrections are authoritative.</p></div>
-        <a href="/welcome" style={{ color: 'inherit' }}>Back to dashboard</a>
+        <div><div style={{ letterSpacing: 2, fontSize: 12 }}>FUTUREPATH AI · R1</div><h1 style={{ margin: '8px 0' }}>Career Profile</h1><p style={{ margin: 0 }}>Each resume has its own saved career profile. The selected primary resume determines which profile is shown and used by R2.</p></div>
+        <div style={{ display: 'flex', gap: 14 }}><a href="/r1/history" style={{ color: 'inherit' }}>Extraction history</a><a href="/r1/edit" style={{ color: 'inherit' }}>Edit profile</a><a href="/welcome" style={{ color: 'inherit' }}>Back to dashboard</a></div>
       </div>
 
       <section style={card}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 16 }}>Primary resume</h2>
+            <p style={{ margin: '6px 0 0' }}>{data.primary_resume?.original_filename || 'No primary resume selected'}</p>
+          </div>
+          <a href="/resumes" style={{ color: 'inherit', fontWeight: 700 }}>Manage resumes →</a>
+        </div>
+        <p style={{ margin: '8px 0 0', fontSize: 12, opacity: .7 }}>
+          This resume has its own career profile. Switching the primary resume loads that resume’s saved profile; profiles are never merged.
+        </p>
+      </section>
+
+      <section style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, alignItems: 'center' }}>
-          <div><h2 style={{ margin: 0 }}>{p.headline || 'Career profile'}</h2><p>{p.professional_summary || 'No professional summary has been extracted yet.'}</p></div>
+          <div style={{ flex: 1 }}><h2 style={{ margin: 0 }}>{p.headline || 'Career profile'}</h2><p>{p.professional_summary || 'No professional summary has been extracted yet.'}</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 13 }}>{p.current_location && <span>Location: {p.current_location}</span>}{p.years_experience != null && <span>· {p.years_experience} years experience</span>}{Array.isArray(p.target_roles) && p.target_roles.length > 0 && <span>· Target roles: {p.target_roles.join(', ')}</span>}{Array.isArray(p.preferred_work_modes) && p.preferred_work_modes.length > 0 && <span>· Work modes: {p.preferred_work_modes.join(', ')}</span>}{Array.isArray(p.preferred_locations) && p.preferred_locations.length > 0 && <span>· Preferred locations: {p.preferred_locations.join(', ')}</span>}{p.is_open_to_opportunities && <span>· Open to opportunities</span>}</div></div>
           <div style={{ textAlign: 'right' }}>{data.confirmed ? <strong>✓ Confirmed by you</strong> : <button onClick={confirm} disabled={confirming} style={button}>{confirming ? 'Confirming…' : 'Confirm career profile'}</button>}</div>
         </div>
         {message && <p style={{ marginBottom: 0 }}>{message}</p>}
       </section>
 
-      <section style={card}><h2>Experience</h2>{data.experiences.length ? data.experiences.map((x, i) => <article key={x.id ?? i} style={item}><h3 style={{ marginBottom: 5 }}>{x.job_title} · {x.company_name}</h3><p>{x.start_date || '?'} – {x.is_current ? 'Present' : (x.end_date || '?')}</p><p>{x.description}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No experience records extracted.</p>}</section>
+      <section style={card}><h2>Experience</h2>{data.experiences.length ? data.experiences.map((x, i) => <article key={x.id ?? i} style={item}><h3 style={{ marginBottom: 5 }}>{x.job_title} · {x.company_name}</h3><p className="r1-experience-dates">{formatCareerDate(x.start_date) ?? "Start date not captured"} – {x.is_current ? "Present" : (formatCareerDate(x.end_date) ?? "End date not captured")}</p><p>{x.employment_type || ''}{x.location ? ` · ${x.location}` : ''}</p><p>{x.description}</p>{Array.isArray(x.achievements) && x.achievements.length > 0 && <ul>{x.achievements.map((achievement, index) => <li key={index}>{achievement}</li>)}</ul>}<EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No experience yet" description="Experience entries will appear here after resume extraction or manual profile updates." />}</section>
 
-      <section style={card}><h2>Education</h2>{data.education.length ? data.education.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.qualification || 'Education'}</h3><p>{x.institution}</p><p>{x.start_date || '?'} – {x.end_date || '?'}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No education records extracted.</p>}</section>
+      <section style={card}><h2>Education</h2>{data.education.length ? data.education.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.qualification || 'Education'}</h3><p>{x.institution}{x.field_of_study ? ` · ${x.field_of_study}` : ''}</p>{x.grade && <p>Grade: {x.grade}</p>}{x.description && <p>{x.description}</p>}<p className="r1-experience-dates">{formatCareerDate(x.start_date) ?? "Start date not captured"} – {formatCareerDate(x.end_date) ?? "End date not captured"}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <EmptyState title="No education yet" description="Education entries will appear here after resume extraction or manual profile updates." />}</section>
 
-      <section style={card}><h2>Skills <span style={{ fontSize: 14, fontWeight: 'normal' }}>({data.skills.length})</span></h2><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{data.skills.map((x, i) => <span key={x.id ?? i} title={x.evidence_notes || undefined} style={pill}>{x.name}{x.category ? ` · ${x.category}` : ''}</span>)}</div></section>
+      <section style={card}><h2>Skills <span style={{ fontSize: 14, fontWeight: 'normal' }}>({data.skills.length})</span></h2><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{data.skills.map((x, i) => <span key={x.id ?? i} title={x.evidence_notes || undefined} style={pill}>{x.name}{x.category ? ` · ${x.category}` : ''}{x.proficiency_level ? ` · Level ${x.proficiency_level}/5` : ''}{x.years_experience ? ` · ${x.years_experience} yrs` : ''}</span>)}</div></section>
 
-      <section style={card}><h2>Projects</h2>{data.projects.length ? data.projects.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.name}</h3><p>{x.description}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No projects extracted.</p>}</section>
+      <section style={card}><h2>Projects</h2>{data.projects.length ? data.projects.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.name}</h3>{x.role && <p>{x.role}</p>}<p>{x.description}</p>{Array.isArray(x.technologies) && <p>Technologies: {x.technologies.join(', ')}</p>}<EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No projects extracted.</p>}</section>
 
-      <section style={card}><h2>Certifications</h2>{data.certifications.length ? data.certifications.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.name}</h3><p>{x.issuing_organization || ''}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No certifications extracted.</p>}</section>
+      <section style={card}><h2>Certifications</h2>{data.certifications.length ? data.certifications.map((x, i) => <article key={x.id ?? i} style={item}><h3>{x.name}</h3><p>{x.issuing_organization || ''}</p>{x.credential_id && <p>Credential ID: {x.credential_id}</p>}<p>{x.issue_date ? formatCareerDate(x.issue_date) : ''}{x.expiry_date ? ` – ${formatCareerDate(x.expiry_date)}` : ''}</p><EvidenceBadge id={x.source_resume_id} evidence={data.evidence}/></article>) : <p>No certifications extracted.</p>}</section>
     </section>
   </main>;
 }

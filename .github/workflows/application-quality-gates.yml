@@ -1,12 +1,50 @@
-name: R1 validation
-
+name: Application quality gates
+# Validate the active development branch and pull requests before release.
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - release/2.0.0
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - release/2.0.0
 
 jobs:
+  r1-postgres-reliability:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: futurepath
+          POSTGRES_USER: futurepath
+          POSTGRES_PASSWORD: futurepath_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U futurepath -d futurepath"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://futurepath:futurepath_ci_password@localhost:5432/futurepath
+      R1_INTEGRATION_DATABASE_URL: postgresql+psycopg://futurepath:futurepath_ci_password@localhost:5432/futurepath
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Apply all PostgreSQL migrations
+        run: alembic -c backend/alembic.ini upgrade head
+      - name: Run R1 PostgreSQL reliability integration tests
+        env:
+          RESUME_STORAGE_PATH: ${{ runner.temp }}/futurepath-resumes
+        run: python -m pytest -q backend/tests/test_r1_postgres_reliability.py
+
   r1:
     runs-on: ubuntu-24.04
     env:
@@ -26,10 +64,18 @@ jobs:
           POSTGRES_PASSWORD=futurepath_ci_password
           POSTGRES_DB=futurepath
           POSTGRES_USER=futurepath
+          DATABASE_URL=postgresql+psycopg://futurepath:futurepath_ci_password@db:5432/futurepath
+          REDIS_URL=redis://redis:6379/0
           EOF
+      - name: Validate frontend lint and production build
+        run: |
+          cd frontend
+          npm install --no-audit --no-fund
+          npm run lint
+          NEXT_PUBLIC_API_BASE_URL=/api npm run build
       - name: Build R1 test image
-        run: docker compose build api
-      - name: Run the same R1 unit-test command used locally
+        run: docker compose build api frontend
+      - name: Run backend unit tests (R1, R2 and learning analytics)
         run: docker compose run --rm api python -m pytest -q /app/tests
       - name: Build and start R1 services
         run: docker compose up -d
@@ -37,12 +83,17 @@ jobs:
         run: |
           docker compose exec -T api alembic -c /app/alembic.ini upgrade head
           docker compose exec -T api alembic -c /app/alembic.ini current
+      - name: Run PostgreSQL worker and outbox reliability integration tests
+        env:
+          R1_INTEGRATION_DATABASE_URL: postgresql+psycopg://futurepath:futurepath_ci_password@db:5432/futurepath
+        run: docker compose exec -T -e R1_INTEGRATION_DATABASE_URL=postgresql+psycopg://futurepath:futurepath_ci_password@db:5432/futurepath api python -m pytest -q /app/tests/test_r1_postgres_reliability.py
       - name: Verify API health
         run: curl --fail --retry 10 --retry-all-errors --retry-delay 2 http://localhost:8000/health
       - name: Verify frontend workspace routes
         run: |
           curl --fail --retry 10 --retry-all-errors --retry-delay 2 http://localhost:3000/welcome
           curl --fail --retry 10 --retry-all-errors --retry-delay 2 http://localhost:3000/target-roles
+          curl --fail --retry 10 --retry-all-errors --retry-delay 2 http://localhost:3000/architecture/learning-analytics
       - name: Install Playwright browser for UI acceptance
         run: |
           cd frontend

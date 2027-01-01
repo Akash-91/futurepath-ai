@@ -246,3 +246,7 @@ to:
 > **"I understand where I am, why this is my biggest gap, why it matters in the market, and what concrete action I should take next."**
 
 The product should optimize for **useful career decisions**, not simply for generating impressive AI responses.
+
+## Learning experience principle
+
+The knowledge centre should reward deliberate learning rather than superficial page views. FuturePath may measure privacy-conscious engagement signals (visit, estimated active time, content progress and completion of a learner-written reflection check) to help learners understand their study habits. It must not pretend that time-on-page proves attention or that self-attestation is a certification. The long-term experience should combine personal learning history, spaced revision and context-aware AI tutoring while keeping the learner in control of their notes and data.
