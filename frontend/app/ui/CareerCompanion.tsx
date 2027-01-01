@@ -46,6 +46,7 @@ export default function CareerCompanion() {
   const suppressClick = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const chatStartedRef = useRef(false);
 
   const context = pageMessages.find(item => item.match(pathname)) ?? {
     title: "Your FuturePath companion",
@@ -91,9 +92,12 @@ export default function CareerCompanion() {
       .then(async conversations => {
         if (!active || !conversations.length) return;
         const latest = conversations[0];
-        setConversationId(latest.id);
+        if (chatStartedRef.current) return;
         const previous = await apiJson<MessageResponse[]>(`/companion/v1/conversations/${latest.id}/messages?limit=50`);
-        if (active) setMessages(previous.map(item => ({ id: item.id, role: item.role, content: item.content, sources: item.sources ?? [] })));
+        if (active && !chatStartedRef.current) {
+          setConversationId(latest.id);
+          setMessages(previous.map(item => ({ id: item.id, role: item.role, content: item.content, sources: item.sources ?? [] })));
+        }
       })
       .catch(err => {
         if (active) setError(err instanceof Error ? err.message : "Could not load conversation history.");
@@ -151,7 +155,9 @@ export default function CareerCompanion() {
   async function sendMessage(event?: FormEvent, suggested?: string) {
     event?.preventDefault();
     const text = (suggested ?? draft).trim();
-    if (!text || sending || historyLoading) return;
+    if (!text || sending) return;
+    // A slow history request must never block a new message or overwrite the active chat.
+    chatStartedRef.current = true;
     setDraft("");
     setError("");
     setSending(true);
@@ -229,11 +235,11 @@ export default function CareerCompanion() {
         <section className="fp-companion-chat" role="dialog" aria-label="Chat with FuturePath AI companion" aria-modal="false">
           <header className="fp-companion-chat-head">
             <div className="fp-companion-chat-identity"><span className="fp-companion-chat-status"/> <div><strong>FuturePath Companion</strong><small>Project knowledge assistant · v1</small></div></div>
-            <div className="fp-companion-chat-head-actions"><button type="button" onClick={() => { setConversationId(null); setMessages([]); setError(""); setHistoryLoaded(true); }} aria-label="Start a new conversation" title="New conversation">＋</button><button type="button" onClick={() => setOpen(false)} aria-label="Close chat">×</button></div>
+            <div className="fp-companion-chat-head-actions"><button type="button" onClick={() => { chatStartedRef.current = true; setConversationId(null); setMessages([]); setError(""); setHistoryLoaded(true); }} aria-label="Start a new conversation" title="New conversation">＋</button><button type="button" onClick={() => setOpen(false)} aria-label="Close chat">×</button></div>
           </header>
           <div className="fp-companion-chat-intro"><strong>{context.title}</strong><p>{context.message}</p></div>
           <div className="fp-companion-chat-messages" aria-live="polite">
-            {messages.length === 0 && <div className="fp-companion-starters">{context.actions.map(action => <button key={action} type="button" disabled={sending || historyLoading} onClick={() => void sendMessage(undefined, action)}>{action} <span>↗</span></button>)}</div>}
+            {messages.length === 0 && <div className="fp-companion-starters">{context.actions.map(action => <button key={action} type="button" disabled={sending} onClick={() => void sendMessage(undefined, action)}>{action} <span>↗</span></button>)}</div>}
             {messages.map(item => <article key={item.id} className={`fp-companion-message ${item.role}`}>
               <div className="fp-companion-message-role">{item.role === "assistant" ? "Companion" : "You"}</div>
               <p>{item.content || (sending && item.role === "assistant" ? "Thinking…" : "")}</p>
@@ -243,8 +249,8 @@ export default function CareerCompanion() {
           </div>
           {error && <div className="fp-companion-chat-error" role="alert">{error}</div>}
           <form className="fp-companion-composer" onSubmit={event => void sendMessage(event)}>
-            <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder={historyLoading ? "Loading your conversation…" : "Ask about FuturePath architecture, APIs or workflows…"} rows={2} maxLength={8000} disabled={sending || historyLoading} aria-label="Your message"/>
-            {sending ? <button type="button" className="stop" onClick={() => abortRef.current?.abort()}>Stop</button> : <button type="submit" disabled={!draft.trim() || historyLoading}>Send</button>}
+            <textarea value={draft} onChange={event => setDraft(event.target.value)} placeholder="Ask about FuturePath architecture, APIs or workflows…" rows={2} maxLength={8000} disabled={sending} aria-label="Your message"/>
+            {sending ? <button type="button" className="stop" onClick={() => abortRef.current?.abort()}>Stop</button> : <button type="submit" disabled={!draft.trim()}>Send</button>}
           </form>
           <footer className="fp-companion-chat-foot">Project documentation only · No personal career data access</footer>
         </section>
