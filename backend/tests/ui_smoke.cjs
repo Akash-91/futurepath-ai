@@ -56,11 +56,15 @@ async function main() {
       throw new Error(`Career profile save failed (HTTP ${saveResponse.status()}): ${await saveResponse.text()}`);
     }
     await page.getByRole("status").filter({ hasText: "Career profile saved." }).waitFor();
+    // Confirmation is performed from the read-only Career Profile page,
+    // not from the editor. Keep the browser flow aligned with the product UI.
+    await page.goto("http://localhost:3000/r1", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Confirm career profile" }).waitFor();
     const confirmationResponsePromise = page.waitForResponse(response =>
       response.url().includes("/r1/career-profile/confirm") &&
       response.request().method() === "POST"
     );
-    await page.getByRole("button", { name: "Confirm reviewed profile" }).click();
+    await page.getByRole("button", { name: "Confirm career profile" }).click();
     const confirmationResponse = await confirmationResponsePromise;
     if (!confirmationResponse.ok()) {
       const responseBody = await confirmationResponse.text();
@@ -68,7 +72,7 @@ async function main() {
         `Profile confirmation API failed (HTTP ${confirmationResponse.status()}): ${responseBody}`
       );
     }
-    await page.getByText("Profile confirmed ✓", { exact: true }).waitFor();
+    await page.getByText(/Career profile confirmed\./).waitFor();
 
     await page.getByRole("link", { name: "Target roles", exact: true }).click();
     await page.waitForURL("**/target-roles");
