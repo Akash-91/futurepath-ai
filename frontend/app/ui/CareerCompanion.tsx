@@ -71,7 +71,7 @@ export default function CareerCompanion() {
   useEffect(() => {
     const isLibrary = pathname.startsWith("/architecture/mastery");
     const isArchitectureExplorer = pathname === "/architecture";
-    const companionWidth = 82;
+    const companionWidth = window.innerWidth <= 700 ? 88 : 138;
     const x = isLibrary || isArchitectureExplorer
       ? Math.max(8, Math.round(window.innerWidth * 0.70 - companionWidth))
       : 38;
@@ -83,8 +83,8 @@ export default function CareerCompanion() {
   useEffect(() => {
     if (!position) return;
     const onResize = () => setPosition(current => current ? ({
-      x: Math.max(8, Math.min(current.x, window.innerWidth - (resting ? 68 : 100))),
-      y: Math.max(8, Math.min(current.y, window.innerHeight - (resting ? 94 : 150))),
+      x: Math.max(8, Math.min(current.x, window.innerWidth - (resting ? 68 : window.innerWidth <= 700 ? 88 : 138))),
+      y: Math.max(8, Math.min(current.y, window.innerHeight - (resting ? 94 : window.innerWidth <= 700 ? 120 : 184))),
     }) : current);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -104,8 +104,8 @@ export default function CareerCompanion() {
     const dy = event.clientY - dragStart.current.pointerY;
     if (Math.abs(dx) + Math.abs(dy) > 5) dragged.current = true;
     if (!dragged.current) return;
-    const width = resting ? 58 : 104;
-    const height = resting ? 82 : 150;
+    const width = resting ? 58 : window.innerWidth <= 700 ? 88 : 138;
+    const height = resting ? 82 : window.innerWidth <= 700 ? 120 : 184;
     setPosition({
       x: Math.max(4, Math.min(dragStart.current.x + dx, window.innerWidth - width - 4)),
       y: Math.max(4, Math.min(dragStart.current.y + dy, window.innerHeight - height - 4)),
