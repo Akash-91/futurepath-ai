@@ -27,6 +27,7 @@ export default function RequirementReview({
   const [importanceFilter, setImportanceFilter] = useState("all");
   const [mappingFilter, setMappingFilter] = useState("all");
   const [reviewFilter, setReviewFilter] = useState("all");
+  const [page, setPage] = useState(1);
 
   const mappedCount = requirements.filter(item => Boolean(item.skill?.trim())).length;
   const unresolvedCount = requirements.length - mappedCount;
@@ -40,6 +41,11 @@ export default function RequirementReview({
       const matchesReview = reviewFilter === "all" || (reviewFilter === "confirmed" ? confirmed : !confirmed);
       return matchesQuery && matchesImportance && matchesMapping && matchesReview;
     }), [requirements, query, importanceFilter, mappingFilter, reviewFilter, confirmed]);
+
+  const pageSize = 6;
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const pageItems = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return <section className="workspace-card r2-results requirement-review">
     <div className="requirement-review-heading">
@@ -80,27 +86,35 @@ export default function RequirementReview({
       </label>
     </div>
 
-    <div className="requirement-table-wrap">
-      <table className="requirement-table">
-        <thead><tr><th>Job requirement</th><th>Normalised skill</th><th>Importance</th><th>Mapping</th></tr></thead>
-        <tbody>
-          {visible.map(({ item, index }) => <tr key={item.id}>
-            <td data-label="Job requirement">
-              <textarea aria-label={"Requirement " + (index + 1)} value={item.text} onChange={event => onChange(index, { text: event.target.value })} rows={2} maxLength={2000} />
-            </td>
-            <td data-label="Normalised skill">
-              <input aria-label={"Normalised skill for requirement " + (index + 1)} value={item.skill ?? ""} onChange={event => onChange(index, { skill: event.target.value.trim() || null })} placeholder="Unmapped — add skill" maxLength={120} />
-            </td>
-            <td data-label="Importance">
-              <select aria-label={"Importance for requirement " + (index + 1)} value={item.importance} onChange={event => onChange(index, { importance: event.target.value })}>
-                <option value="required">Required</option><option value="preferred">Preferred</option>
-              </select>
-            </td>
-            <td data-label="Mapping"><span className={item.skill?.trim() ? "mapping-state mapped" : "mapping-state unmapped"}>{item.skill?.trim() ? "Mapped" : "Unmapped"}</span></td>
-          </tr>)}
-        </tbody>
-      </table>
-      {visible.length === 0 && <p className="requirement-no-results">No requirements match these filters.</p>}
+    <div className="requirement-list" aria-live="polite">
+      {pageItems.map(({ item, index }) => <article className="requirement-item" key={item.id}>
+        <div className="requirement-item-main">
+          <div className="requirement-item-heading"><span>REQUIREMENT {String(index + 1).padStart(2, "0")}</span><span className={item.importance === "required" ? "requirement-priority is-required" : "requirement-priority"}>{item.importance}</span></div>
+          <label className="requirement-control-label">Job requirement
+            <textarea aria-label={"Requirement " + (index + 1)} value={item.text} onChange={event => onChange(index, { text: event.target.value })} rows={2} maxLength={2000} />
+          </label>
+        </div>
+        <div className="requirement-item-meta">
+          <label className="requirement-control-label">Mapped career skill
+            <input aria-label={"Normalised skill for requirement " + (index + 1)} value={item.skill ?? ""} onChange={event => onChange(index, { skill: event.target.value.trim() || null })} placeholder="Search or enter a skill" maxLength={120} />
+          </label>
+          <label className="requirement-control-label">Importance
+            <select aria-label={"Importance for requirement " + (index + 1)} value={item.importance} onChange={event => onChange(index, { importance: event.target.value })}>
+              <option value="required">Required</option><option value="preferred">Preferred</option>
+            </select>
+          </label>
+          <span className={item.skill?.trim() ? "mapping-state mapped" : "mapping-state unmapped"}>{item.skill?.trim() ? "Mapped to profile skill" : "Needs skill mapping"}</span>
+        </div>
+      </article>)}
+      {pageItems.length === 0 && <p className="requirement-no-results">No requirements match these filters.</p>}
+    </div>
+    <div className="requirement-pagination">
+      <span>Showing {visible.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, visible.length)} of {visible.length} requirements</span>
+      <div>
+        <button type="button" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={currentPage === 1}>Previous</button>
+        <strong>{currentPage} / {pageCount}</strong>
+        <button type="button" onClick={() => setPage(value => Math.min(pageCount, value + 1))} disabled={currentPage === pageCount}>Next</button>
+      </div>
     </div>
 
     <div className="requirement-review-footer">
