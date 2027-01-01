@@ -25,6 +25,7 @@ from .tasks import process_resume_job
 from .outbox import enqueue_processing_job
 from .architecture_routes import router as architecture_router
 from .learning_routes import router as learning_router
+from .companion.routes import router as companion_router
 
 app = FastAPI(title="FuturePath AI API", version="0.4.0")
 app.add_middleware(SessionMiddleware, secret_key=settings.jwt_secret, same_site="lax", https_only=settings.cookie_secure)
@@ -418,3 +419,4 @@ app.include_router(r1_router)
 app.include_router(r2_router)
 app.include_router(architecture_router)
 app.include_router(learning_router)
+app.include_router(companion_router)
