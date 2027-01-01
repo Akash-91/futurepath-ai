@@ -64,6 +64,8 @@ jobs:
           POSTGRES_PASSWORD=futurepath_ci_password
           POSTGRES_DB=futurepath
           POSTGRES_USER=futurepath
+          DATABASE_URL=postgresql+psycopg://futurepath:futurepath_ci_password@db:5432/futurepath
+          REDIS_URL=redis://redis:6379/0
           EOF
       - name: Validate frontend lint and production build
         run: |
