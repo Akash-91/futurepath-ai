@@ -227,3 +227,8 @@
 .mastery-main>.mastery-hero{padding-top:38px}
 @media(max-width:900px){.mastery-shell{grid-template-columns:220px minmax(0,1fr)}.mastery-sidebar{width:220px}.mastery-pagebar{padding:0 20px}}
 @media(max-width:700px){.mastery-shell{display:block}.mastery-sidebar{position:relative;width:100%;height:auto;min-height:0;padding:12px 14px}.mastery-side-brand{padding:2px 4px 10px}.mastery-side-label,.mastery-side-group,.mastery-side-bottom{display:none}.mastery-side-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.mastery-side-nav a{flex:0 0 auto;padding:8px 10px}.mastery-pagebar{position:relative;height:48px;padding:0 16px}.mastery-main>.mastery-hero{padding-top:26px}}
+
+/* Technical Mastery uses the global engineering header and a full-width content canvas, never a second sidebar. */
+.mastery-sidebar,.mastery-side-brand,.mastery-side-label,.mastery-side-nav,.mastery-side-bottom{display:none!important}
+.mastery-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+.mastery-main{width:100%;min-width:0}
