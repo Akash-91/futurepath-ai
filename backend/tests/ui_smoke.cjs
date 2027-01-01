@@ -24,14 +24,49 @@ async function main() {
     await page.waitForURL("**/welcome");
     await page.getByRole("heading", { name: new RegExp(`Welcome, ${username}`) }).waitFor();
 
-    // A valid one-page PDF. The first active upload must become primary.
-    const pdf = Buffer.from(
-      "%PDF-1.4\n" +
-      "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n" +
-      "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
-      "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\n" +
-      "trailer<</Root 1 0 R>>\n%%EOF\n"
-    );
+    // Build a structurally valid, text-bearing PDF so the real worker can
+    // exercise extraction instead of failing on an empty page fixture.
+    function createTextPdf(lines) {
+      const escapePdfText = value => value.replace(/\\\\/g, "\\\\\\\\").replace(/\\(/g, "\\\\(").replace(/\\)/g, "\\\\)");
+      const textCommands = lines.map((line, index) =>
+        index === 0
+          ? `BT /F1 11 Tf 50 750 Td (${escapePdfText(line)}) Tj`
+          : `0 -16 Td (${escapePdfText(line)}) Tj`
+      ).join("\\n") + "\\nET";
+      const stream = Buffer.from(textCommands, "ascii");
+      const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        `<< /Length ${stream.length} >>\\nstream\\n${stream.toString("ascii")}endstream`
+      ];
+      let pdf = "%PDF-1.4\\n";
+      const offsets = [0];
+      objects.forEach((object, index) => {
+        offsets.push(Buffer.byteLength(pdf, "ascii"));
+        pdf += `${index + 1} 0 obj\\n${object}\\nendobj\\n`;
+      });
+      const xrefOffset = Buffer.byteLength(pdf, "ascii");
+      pdf += `xref\\n0 ${objects.length + 1}\\n0000000000 65535 f \\n`;
+      for (let index = 1; index < offsets.length; index += 1) {
+        pdf += `${String(offsets[index]).padStart(10, "0")} 00000 n \\n`;
+      }
+      pdf += `trailer\\n<< /Size ${objects.length + 1} /Root 1 0 R >>\\nstartxref\\n${xrefOffset}\\n%%EOF\\n`;
+      return Buffer.from(pdf, "ascii");
+    }
+    const pdf = createTextPdf([
+      "Alex Example | Software Engineer",
+      "PROFESSIONAL SUMMARY",
+      "Backend engineer with Java and distributed systems experience.",
+      "TECHNICAL SKILLS",
+      "Languages: Java, Python",
+      "PROFESSIONAL EXPERIENCE",
+      "Senior Engineer - Example Corp | Warsaw Jan 2020 - Present",
+      "Built backend services.",
+      "EDUCATION",
+      "Computer Science | Example University 2015-2019"
+    ]);
     const uploadResponsePromise = page.waitForResponse(response =>
       response.url().includes("/resumes") && response.request().method() === "POST"
     );
@@ -44,6 +79,8 @@ async function main() {
     if (uploadResponse.status() !== 202) {
       throw new Error(`Resume upload failed (HTTP ${uploadResponse.status()}): ${await uploadResponse.text()}`);
     }
+    // Do not race R1 profile editing against asynchronous extraction.
+    await page.getByText("succeeded", { exact: true }).waitFor({ timeout: 60000 });
 
     // R1: edit, save, review, and confirm using the actual product pages.
     await page.goto("http://localhost:3000/r1/edit", { waitUntil: "domcontentloaded" });
