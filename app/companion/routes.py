@@ -98,7 +98,7 @@ def create_conversation(payload: ConversationCreate, request: Request, db: Sessi
 @router.get("/conversations", response_model=list[ConversationOut])
 def list_conversations(
     request: Request,
-    db: Session,
+    db: Session = Depends(get_db),
     limit: int = Query(default=20, ge=1, le=50),
 ):
     user = _current_user(request, db)
@@ -114,7 +114,7 @@ def list_conversations(
 def list_messages(
     conversation_id: UUID,
     request: Request,
-    db: Session,
+    db: Session = Depends(get_db),
     limit: int = Query(default=50, ge=1, le=100),
 ):
     user = _current_user(request, db)
