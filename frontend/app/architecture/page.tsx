@@ -212,7 +212,6 @@ export default function ArchitectureExplorerPage() {
 
   return <main className="arch-shell">
     <aside className="arch-sidebar">
-      <Link href="/welcome" className="arch-brand"><span className="arch-brand-mark">F</span><span>futurepath<span>.ai</span></span></Link>
       <div className="arch-sidebar-label">ENGINEERING WORKSPACE</div>
       <div className="arch-nav">{(["Understand","Explore","Engineering","Operations"] as const).map(group=><div key={group}><div className="arch-nav-group">{group}</div>{nav.filter(item=>item.group===group).map(item=><button key={item.id} className={section===item.id?"active":""} onClick={()=>setSection(item.id)}><span>{item.icon}</span>{item.label}</button>)}</div>)}</div><Link className="arch-nav-mastery" href="/architecture/learning-analytics"><span>◷</span> My learning analytics</Link>
       <div className="arch-sidebar-bottom"><span className="arch-live-dot"/> Source-backed architecture<br/><small>Branch: feature/architecture-explorer</small><Link href="/welcome">← Career workspace</Link></div>

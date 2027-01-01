@@ -115,17 +115,25 @@ export default function AuthenticatedShell({ children }: { children: React.React
       </aside>
 
       <div className="fp-app-main">
-        <header className="fp-app-topbar">
-          <button
-            className="fp-app-mobile-toggle"
-            type="button"
-            aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={mobileNavOpen}
-            onClick={() => setMobileNavOpen(value => !value)}
-          >
-            {mobileNavOpen ? "×" : "☰"}
-          </button>
-          <div className="fp-app-breadcrumb">FUTUREPATH <span>/</span> {isImmersiveLearningRoute ? "ENGINEERING" : "WORKSPACE"}</div>
+        <header className={"fp-app-topbar" + (isImmersiveLearningRoute ? " fp-engineering-topbar" : "")}>
+          {isImmersiveLearningRoute ? (
+            <Link className="fp-engineering-brand" href="/welcome" aria-label="FuturePath AI career workspace">
+              <span className="fp-engineering-brand-mark">F</span><span>futurepath<span>.ai</span></span>
+            </Link>
+          ) : (
+            <>
+              <button
+                className="fp-app-mobile-toggle"
+                type="button"
+                aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
+                aria-expanded={mobileNavOpen}
+                onClick={() => setMobileNavOpen(value => !value)}
+              >
+                {mobileNavOpen ? "×" : "☰"}
+              </button>
+              <div className="fp-app-breadcrumb">FUTUREPATH <span>/</span> WORKSPACE</div>
+            </>
+          )}
           {isImmersiveLearningRoute && (
             <nav className="fp-technical-nav" aria-label="Engineering workspace">
               <Link href="/architecture" className={pathname === "/architecture" ? "is-active" : ""}>Behind the Scenes</Link>

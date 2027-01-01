@@ -363,15 +363,15 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
  .career-companion.fp-companion.fp-companion-sidebar{left:auto!important;right:10px!important;top:auto!important;bottom:8px!important;align-items:flex-end}
  .career-companion.fp-companion.fp-companion-sidebar .career-companion-avatar{width:88px;height:120px}
 }
-/* Library and Architecture Explorer share a proportional hero position.
-   CareerCompanion supplies the left offset so drag and resize behavior remain active. */
+/* Library and Architecture Explorer use the same full-size, freely draggable companion. */
 .fp-companion.fp-companion-library,
-.fp-companion.fp-companion-architecture{right:auto!important;bottom:auto!important;top:66px!important;align-items:flex-start}
-.fp-companion.fp-companion-architecture{top:8px!important}
+.fp-companion.fp-companion-architecture{right:auto!important;bottom:auto!important;align-items:center}
 .career-companion.fp-companion.fp-companion-library .career-companion-avatar,
-.career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:82px;height:112px;min-width:82px;min-height:112px}
-.career-companion.fp-companion.fp-companion-library .fp-companion-bubble,
-.career-companion.fp-companion.fp-companion-architecture .fp-companion-bubble{--companion-x:70vw}
+.career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:clamp(112px,10vw,138px);height:clamp(150px,13vw,184px);min-width:0;min-height:0}
+@media(max-width:700px){
+  .career-companion.fp-companion.fp-companion-library .career-companion-avatar,
+  .career-companion.fp-companion.fp-companion-architecture .career-companion-avatar{width:88px;height:120px}
+}
 
 /* Target Roles — restore intentional styling for suggested roles and role management. */
 .r2-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:22px}
@@ -1347,3 +1347,19 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
 .workspace-shell:has(.r2-layout) .r2-setup-panel>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;cursor:pointer;list-style:none}
 .workspace-shell:has(.r2-layout) .r2-setup-panel>summary>span:first-child{display:grid;gap:3px}
 .workspace-shell:has(.r2-layout) .r2-setup-panel>summary small{font-size:12px;color:#667873}
+
+
+/* Saved job description identity */
+.workspace-shell:has(.r2-layout) .r2-source-index {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:19px; margin-right:4px; padding:0 7px;
+  border:1px solid #d5e8df; border-radius:5px;
+  background:#edf6f1; color:#176f56;
+  font-size:9px; font-weight:800; letter-spacing:.35px;
+}
+.workspace-shell:has(.r2-layout) .r2-source-row>span>strong {
+  color:#263a32; font-size:12px; line-height:1.45;
+}
+.workspace-shell:has(.r2-layout) .r2-source-row>span>small {
+  display:block; margin-top:5px; color:#7a8982; font-size:10px; line-height:1.55;
+}

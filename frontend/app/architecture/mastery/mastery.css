@@ -193,3 +193,42 @@
 .mastery-top .mastery-back-link{white-space:nowrap}
 @media(max-width:700px){.mastery-top .mastery-home-link{margin-left:10px}.mastery-top{gap:10px}.mastery-top>span{display:none}}
 
+
+/* Consistent FuturePath brand navigation on the Technical Mastery Library. */
+.mastery-brand-bar{display:flex;align-items:center;min-height:62px;padding:10px clamp(18px,4vw,56px);background:#173052;border-bottom:1px solid rgba(255,255,255,.1)}
+.mastery-brand-link{display:inline-flex;align-items:center;gap:11px;color:#fff;text-decoration:none;font:800 18px/1 Manrope,sans-serif;letter-spacing:-.55px}
+.mastery-brand-link:hover{opacity:.9}
+.mastery-brand-link:focus-visible{outline:3px solid #e6a18f;outline-offset:4px;border-radius:7px}
+.mastery-brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#d17b6d;color:#fff;font:800 17px Manrope,sans-serif}
+.mastery-brand-dot{color:#d9a094}
+
+/* Shared engineering workspace frame: keep the sidebar and top alignment stable across BTS and Mastery. */
+.mastery-shell{display:grid;grid-template-columns:252px minmax(0,1fr);align-items:start}
+.mastery-sidebar{position:sticky;top:0;z-index:8;display:flex;flex-direction:column;box-sizing:border-box;width:252px;height:100vh;min-height:100vh;overflow-y:auto;overscroll-behavior:contain;padding:25px 16px 18px;background:#17251f;color:#f4f7f2;font-family:'DM Sans',sans-serif}
+.mastery-side-brand{display:flex;align-items:center;gap:10px;padding:3px 8px 28px;color:#f4f7f2;text-decoration:none;font:800 19px Manrope,sans-serif;letter-spacing:-.7px}
+.mastery-side-brand>span:last-child>span{color:#b9f36a}
+.mastery-side-mark{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#b9f36a;color:#1b2b20;font-weight:900}
+.mastery-side-label,.mastery-side-group{padding:9px 10px;color:#819087;font-size:9px;font-weight:800;letter-spacing:1.6px}
+.mastery-side-nav{display:grid;gap:5px}
+.mastery-side-nav a{display:flex;align-items:center;gap:11px;padding:10px;border-radius:8px;color:#bdc8c0;text-decoration:none;font-size:11px;transition:background .18s,color .18s}
+.mastery-side-nav a span{width:18px;color:#91a096;font-size:16px;text-align:center}
+.mastery-side-nav a:hover,.mastery-side-nav a.active{background:#2a3b31;color:#f7fff1}
+.mastery-side-nav a.active{box-shadow:inset 2px 0 #b9f36a}
+.mastery-side-nav a.active span{color:#b9f36a}
+.mastery-side-bottom{margin-top:auto;border-top:1px solid #334239;padding:17px 9px 0;color:#c5d0c8;font-size:10px;line-height:1.8}
+.mastery-side-bottom a{display:block;margin-top:12px;color:#b9f36a;text-decoration:none}
+.mastery-side-dot{display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#a5dc69;box-shadow:0 0 0 4px #a5dc691a}
+.mastery-main{min-width:0;min-height:100vh}
+.mastery-pagebar{position:sticky;top:0;z-index:7;display:flex;align-items:center;gap:10px;height:66px;box-sizing:border-box;padding:0 34px;border-bottom:1px solid #e3e9e2;background:#fff;color:#7a887f;font-size:9px;font-weight:800;letter-spacing:1.2px}
+.mastery-pagebar b{color:#b7c0b9}
+.mastery-pagebar strong{color:#25332a}
+.mastery-pagebar a{margin-left:auto;color:#376fa5;text-decoration:none;font-size:11px;letter-spacing:0}
+.mastery-pagebar a:hover{text-decoration:underline}
+.mastery-main>.mastery-hero{padding-top:38px}
+@media(max-width:900px){.mastery-shell{grid-template-columns:220px minmax(0,1fr)}.mastery-sidebar{width:220px}.mastery-pagebar{padding:0 20px}}
+@media(max-width:700px){.mastery-shell{display:block}.mastery-sidebar{position:relative;width:100%;height:auto;min-height:0;padding:12px 14px}.mastery-side-brand{padding:2px 4px 10px}.mastery-side-label,.mastery-side-group,.mastery-side-bottom{display:none}.mastery-side-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.mastery-side-nav a{flex:0 0 auto;padding:8px 10px}.mastery-pagebar{position:relative;height:48px;padding:0 16px}.mastery-main>.mastery-hero{padding-top:26px}}
+
+/* Technical Mastery uses the global engineering header and a full-width content canvas, never a second sidebar. */
+.mastery-sidebar,.mastery-side-brand,.mastery-side-label,.mastery-side-nav,.mastery-side-bottom{display:none!important}
+.mastery-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important}
+.mastery-main{width:100%;min-width:0}

@@ -2,6 +2,7 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import "./mastery.css";
 import StudyLesson from "./study-lesson";
 import { advancedTracks } from "./advanced-tracks";
