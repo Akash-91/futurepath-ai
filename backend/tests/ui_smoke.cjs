@@ -22,6 +22,26 @@ async function main() {
     await page.waitForURL("**/welcome");
     await page.getByRole("heading", { name: new RegExp(`Welcome, ${username}`) }).waitFor();
 
+    // Upload the first resume before editing the resume-scoped career profile.
+    const pdf = Buffer.from(
+      "%PDF-1.4\\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\\n" +
+      "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\\n" +
+      "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\\n" +
+      "trailer<</Root 1 0 R>>\\n%%EOF"
+    );
+    const uploadResponsePromise = page.waitForResponse(response =>
+      response.url().includes("/resumes") && response.request().method() === "POST"
+    );
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "browser-smoke-resume.pdf",
+      mimeType: "application/pdf",
+      buffer: pdf
+    });
+    const uploadResponse = await uploadResponsePromise;
+    if (uploadResponse.status() !== 202) {
+      throw new Error(`Resume upload failed (HTTP ${uploadResponse.status()}): ${await uploadResponse.text()}`);
+    }
+
     await page.getByLabel("Headline").fill("Browser smoke-test profile");
     await page.getByRole("button", { name: /Save career profile/ }).click();
     await page.getByRole("status").filter({ hasText: "Career profile saved." }).waitFor();
