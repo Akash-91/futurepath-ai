@@ -75,7 +75,7 @@ export default function TargetRoleInsights({
   const actionGroups = actionSkills.map(skill => ({ skill, items: actions.filter(action => action.skill.trim() === skill) }));
   const unlabelledActions = actions.filter(action => !action.skill.trim());
 
-  const MatchList = ({ items }: { items: Match[] }) => items.map((match, index) =>
+  const renderMatchList = (items: Match[]) => items.map((match, index) =>
     <details className="tri-match-detail" key={match.requirement_id || index}>
       <summary>
         <span><strong>{match.skill || "Unmapped requirement"}</strong><small>{match.importance} · {match.requirement}</small></span>
@@ -117,14 +117,14 @@ export default function TargetRoleInsights({
     </>}
 
     {view === "strengths" && <Section title="Strengths supported by evidence" description="Matched and partial requirements, with the original job wording and the assessment explanation.">
-      {matched.length > 0 && <><h4 className="tri-subheading">Matched requirements ({matched.length})</h4><MatchList items={matched} /></>}
-      {partial.length > 0 && <><h4 className="tri-subheading">Partial matches ({partial.length})</h4><MatchList items={partial} /></>}
+      {matched.length > 0 && <><h4 className="tri-subheading">Matched requirements ({matched.length})</h4>{renderMatchList(matched)}</>}
+      {partial.length > 0 && <><h4 className="tri-subheading">Partial matches ({partial.length})</h4>{renderMatchList(partial)}</>}
       {!matched.length && !partial.length && <p className="tri-empty">No matched or partial requirements were found.</p>}
     </Section>}
 
     {view === "gaps" && <>
       <Section title="Missing requirements" description="Requirements the assessment classified as missing. Inspect the job context and rationale before planning a response.">
-        <MatchList items={missing} />
+        {renderMatchList(missing)}
         {!missing.length && <p className="tri-empty">No requirements are currently classified as missing.</p>}
       </Section>
       <Section title="Partial matches" description="You have some evidence for these capabilities, but the assessment found a gap against the requirement.">
@@ -132,7 +132,7 @@ export default function TargetRoleInsights({
         {!partial.length && <p className="tri-empty">No partial matches in this assessment.</p>}
       </Section>
       <Section title="Evidence to verify" description="Unknown means there is insufficient evidence to determine whether you have the capability. It is not proof that you lack it.">
-        <MatchList items={unknown} />
+        {renderMatchList(unknown)}
         {!unknown.length && <p className="tri-empty">There are no unknown requirements.</p>}
       </Section>
     </>}
