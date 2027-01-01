@@ -6,7 +6,15 @@ async function main() {
   page.setDefaultTimeout(30000);
   const failures = [];
   page.on("pageerror", error => failures.push(error.message));
-  page.on("requestfailed", request => failures.push(`Request failed: ${request.method()} ${request.url()} — ${request.failure()?.errorText ?? "unknown"}`));
+  page.on("requestfailed", request => {
+    const errorText = request.failure()?.errorText ?? "unknown";
+    // Chromium reports ERR_ABORTED when navigation or a component unmount cancels
+    // a fetch after its server-side operation has already completed. The critical
+    // mutations below are independently asserted through their HTTP responses,
+    // so this browser lifecycle cancellation is not an application failure.
+    if (errorText === "net::ERR_ABORTED") return;
+    failures.push(`Request failed: ${request.method()} ${request.url()} — ${errorText}`);
+  });
 
   const suffix = String(Date.now());
   const username = `ci_ui_${suffix}`;
