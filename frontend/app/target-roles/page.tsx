@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch, apiJson } from "../lib/api";
 import { EmptyState, LoadingState } from "../ui/PageStates";
 import TargetRoleInsights from "./TargetRoleInsights";
+import RequirementReview from "./RequirementReview";
 
 type TargetRole = { id: string; title: string; seniority?: string | null; location?: string | null; work_mode?: string | null; is_active?: boolean; deleted_at?: string | null }; 
 type RoleSource = { id: string; source_label: string | null; original_filename: string | null; content_type: string | null; file_size_bytes: number | null; content_hash: string; is_active: boolean; requirements_confirmed_at: string | null; created_at: string };
@@ -347,6 +348,10 @@ export default function TargetRolesPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to update action progress."); }
     finally { setBusy(false); }
   }
+  const selectedRole = roles.find(role => role.id === roleId);
+  const selectedSource = sources.find(source => source.id === activeSourceId);
+  const latestAssessment = assessmentHistory.slice().sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+
   if (loading) return <LoadingState title="Loading target roles" description="Retrieving your saved roles and requirements." />;
 
   return <main className="workspace-shell">
@@ -362,6 +367,10 @@ export default function TargetRolesPage() {
 
       {error && <section className="workspace-alert" role="alert"><strong>Could not complete this step.</strong><span>{error}</span><button onClick={() => setError("")}>Dismiss</button></section>}
       {notice && <p className="r2-notice" role="status">{notice}</p>}
+      {selectedRole && <section className="role-context-bar">
+        <div className="role-context-main"><span className="role-context-label">CURRENT TARGET ROLE</span><strong>{selectedRole.title}</strong><span>{selectedRole.seniority || "Seniority not set"} · {selectedSource?.source_label || selectedSource?.original_filename || "No job description selected"}</span></div>
+        <div className="role-context-meta"><span><small>Last assessment</small><strong>{latestAssessment ? new Date(latestAssessment.created_at).toLocaleDateString() : "Not assessed yet"}</strong></span><button className="ghost-button" type="button" onClick={() => document.getElementById("role-management-panel")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Manage role</button>{requirementsConfirmed && <button className="save-button" type="button" onClick={runAssessment} disabled={busy}>{busy ? "Assessing…" : assessment ? "Reassess role" : "Run assessment"}</button>}</div>
+      </section>}
       {(assessment || requirements.length > 0 || assessmentHistory.length > 0) && <nav className="tri-view-nav" aria-label="Target role assessment views">
         {assessment && <button type="button" className={activeView === "overview" ? "active" : ""} onClick={() => setActiveView("overview")}>Overview</button>}
         {assessment && <button type="button" className={activeView === "strengths" ? "active" : ""} onClick={() => setActiveView("strengths")}>What matches</button>}
@@ -370,7 +379,7 @@ export default function TargetRolesPage() {
         {requirements.length > 0 && <button type="button" className={activeView === "requirements" ? "active" : ""} onClick={() => setActiveView("requirements")}>Job requirements{!requirementsConfirmed ? " · review" : ""}</button>}
         {assessmentHistory.length > 0 && <button type="button" className={activeView === "history" ? "active" : ""} onClick={() => setActiveView("history")}>History</button>}
       </nav>}
-      <details className="r2-setup-panel" open={!assessment}>
+      <details className="r2-setup-panel" id="role-management-panel" open={!roleId}>
         <summary><span><strong>Manage target role & job descriptions</strong><small>Switch roles, add a job posting, review sources or update role details.</small></span><span className="r2-setup-chevron">⌄</span></summary>
       <div className="r2-layout">
         <section className="workspace-card">
@@ -460,22 +469,15 @@ export default function TargetRolesPage() {
       </div>
       </details>
 
-      {requirements.length > 0 && activeView === "requirements" && <section className="workspace-card r2-results">
-        <div className="card-top"><div><p className="card-kicker">03 · REQUIREMENT REVIEW</p><h2 className="r2-card-title">Review and correct the job requirements</h2></div><span className="card-count">{requirements.length}</span></div>
-        <p className="r2-footnote">Reviewing: {sources.find(source => source.id === activeSourceId)?.source_label || sources.find(source => source.id === activeSourceId)?.original_filename || "Selected job description"}. Check each extracted requirement, correct the wording, map an unknown skill if you can, and mark whether it is required or preferred. Assessment is locked until you confirm this review.</p>
-        <div className="r2-requirements">{requirements.map((item, index) => <div className="r2-requirement" key={item.id}>
-          <div className="r2-form">
-            <label className="r2-field">Requirement<input className="r2-control" value={item.text} onChange={e => updateRequirement(index, { text: e.target.value })} maxLength={2000} /></label>
-            <label className="r2-field">Normalized skill (leave blank if unknown)<input className="r2-control" value={item.skill ?? ""} onChange={e => updateRequirement(index, { skill: e.target.value || null })} maxLength={120} placeholder="e.g. Kubernetes" /></label>
-            <label className="r2-field">Importance<select className="r2-control" value={item.importance} onChange={e => updateRequirement(index, { importance: e.target.value })}><option value="required">Required</option><option value="preferred">Preferred</option></select></label>
-          </div>
-          <span className={item.skill ? "r2-tag" : "r2-tag unknown"}>{item.skill ? "mapped" : "unknown"}</span>
-        </div>)}</div>
-        <button className="save-button" type="button" onClick={confirmRequirements} disabled={busy || !activeSourceId || requirementsConfirmed}>{requirementsConfirmed ? "Requirements confirmed ✓" : "Confirm reviewed requirements"} <span>→</span></button>
-        <button className="save-button" type="button" onClick={runAssessment} disabled={busy || !requirementsConfirmed}>{busy ? "Assessing…" : "Compare with my confirmed profile"} <span>→</span></button>
-        <p className="r2-footnote">Your confirmed R1 profile and these confirmed job requirements are the only inputs to the assessment.</p>
-        {assessment && <details className="r2-detail-evidence"><summary>Inspect assessed requirement evidence ({assessment.matches.length})</summary><div className="r2-requirements">{assessment.matches.map((match, index) => <article className="r2-requirement" key={match.requirement_id || index}><div><strong>{match.skill || "Unmapped requirement"}</strong><p>{match.requirement}</p><small>{match.importance} · {match.rationale}</small>{match.evidence_snapshot && <small>Confirmed profile evidence: {match.evidence_snapshot.skill_name}{match.evidence_snapshot.proficiency_level !== null ? ` · proficiency ${match.evidence_snapshot.proficiency_level}/5` : ""}{match.evidence_snapshot.years_experience !== null ? ` · ${match.evidence_snapshot.years_experience} years` : ""}{match.evidence_snapshot.evidence_notes ? ` · ${match.evidence_snapshot.evidence_notes}` : ""}</small>}</div><span className={`r2-tag ${match.classification}`}>{match.classification}</span></article>)}</div></details>}
-      </section>}
+      {requirements.length > 0 && activeView === "requirements" && <RequirementReview
+        requirements={requirements}
+        confirmed={requirementsConfirmed}
+        busy={busy}
+        sourceLabel={selectedSource?.source_label || selectedSource?.original_filename || "Selected job description"}
+        onChange={updateRequirement}
+        onConfirm={confirmRequirements}
+        onAssess={runAssessment}
+      />}
 
       {assessment && activeView !== "requirements" && activeView !== "history" && <TargetRoleInsights assessment={assessment} actions={actions} view={activeView} onActionStatus={updateActionStatus} />}
       {assessmentHistory.length > 0 && activeView === "history" && <section className="workspace-card r2-results">
