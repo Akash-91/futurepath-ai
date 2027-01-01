@@ -1224,3 +1224,111 @@ body{background:linear-gradient(180deg,#faf9fd 0%,#f3f1fa 100%)}
   .requirement-review-footer>div { display:grid; grid-template-columns:1fr; }
   .requirement-pagination { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Target-role workspace hierarchy and role-management controls */
+.workspace-shell:has(.r2-layout) .workspace-hero {
+  padding:clamp(38px,5vw,58px) 0 28px !important;
+  align-items:flex-end !important;
+}
+.workspace-shell:has(.r2-layout) .workspace-hero h1 {
+  max-width:760px; font-size:clamp(38px,4.4vw,54px) !important;
+  letter-spacing:-2.7px !important; line-height:1.08 !important;
+}
+.workspace-shell:has(.r2-layout) .workspace-hero p:not(.workspace-kicker) {
+  max-width:590px; font-size:13px !important; line-height:1.65 !important;
+}
+.workspace-shell:has(.r2-layout) .role-context-bar {
+  display:grid !important; grid-template-columns:minmax(190px,.8fr) minmax(0,1.2fr) !important;
+  align-items:center !important; gap:18px !important; padding:16px 18px !important;
+}
+.workspace-shell:has(.r2-layout) .role-context-main { gap:5px !important; }
+.workspace-shell:has(.r2-layout) .role-context-main>strong { font-size:16px !important; }
+.workspace-shell:has(.r2-layout) .role-context-main>span:last-child { white-space:normal !important; line-height:1.4; }
+.workspace-shell:has(.r2-layout) .role-context-meta {
+  display:flex !important; justify-content:flex-end !important; flex-wrap:wrap !important;
+  gap:9px !important; min-width:0;
+}
+.workspace-shell:has(.r2-layout) .role-context-meta>span { min-width:90px; }
+.workspace-shell:has(.r2-layout) .r2-layout {
+  display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+  align-items:start !important; gap:16px !important; margin:14px 0 0 !important;
+}
+.workspace-shell:has(.r2-layout) .r2-layout>.workspace-card {
+  min-width:0; padding:clamp(18px,2vw,24px) !important; border-radius:16px !important;
+}
+.workspace-shell:has(.r2-layout) .r2-card-title {
+  margin:0 !important; color:#28263a !important;
+  font:800 clamp(19px,1.9vw,23px)/1.25 Manrope,sans-serif !important; letter-spacing:-.55px !important;
+}
+.workspace-shell:has(.r2-layout) .r2-role-intro {
+  margin:8px 0 18px !important; color:#737487 !important; font-size:11px !important; line-height:1.6 !important;
+}
+.workspace-shell:has(.r2-layout) .r2-role-row {
+  display:flex !important; align-items:center !important; justify-content:space-between !important;
+  gap:10px !important; padding:10px 0 !important; border-bottom:1px solid #efedf2 !important;
+}
+.workspace-shell:has(.r2-layout) .r2-role-row>span { color:#454257; font-size:11px; font-weight:700; }
+.workspace-shell:has(.r2-layout) .r2-role-actions { display:flex !important; flex-wrap:wrap; gap:6px !important; }
+.workspace-shell:has(.r2-layout) .r2-role-actions button,
+.workspace-shell:has(.r2-layout) .r2-source-row>div button {
+  min-height:30px !important; padding:0 9px !important; border:1px solid #e5e0eb !important;
+  border-radius:7px !important; background:#fff !important; color:#665574 !important;
+  font:700 9px 'DM Sans',sans-serif !important;
+}
+.workspace-shell:has(.r2-layout) .r2-role-suggestions {
+  margin-top:17px !important; padding:14px !important; border:1px solid #e9e3ef !important;
+  border-radius:12px !important; background:#faf8fc !important;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-heading { display:grid !important; gap:5px !important; }
+.workspace-shell:has(.r2-layout) .r2-suggestion-heading strong { color:#373147 !important; font:800 12px Manrope,sans-serif !important; }
+.workspace-shell:has(.r2-layout) .r2-suggestion-heading small { color:#858092 !important; font-size:9px !important; line-height:1.5 !important; }
+.workspace-shell:has(.r2-layout) .r2-suggestion-grid {
+  display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:7px !important; margin-top:11px !important;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-card {
+  display:grid !important; grid-template-columns:22px minmax(0,1fr) !important;
+  align-items:center !important; gap:3px 7px !important; min-height:58px !important;
+  padding:9px !important; border:1px solid #e6e1eb !important; border-radius:9px !important;
+  background:#fff !important; color:#393348 !important; text-align:left !important; cursor:pointer !important;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-number {
+  grid-row:1/3; display:grid; place-items:center; width:21px; height:21px;
+  border-radius:6px; background:#f0eaf5; color:#76548f; font-size:8px; font-weight:850;
+}
+.workspace-shell:has(.r2-layout) .r2-suggestion-card strong { font-size:10px !important; line-height:1.35 !important; }
+.workspace-shell:has(.r2-layout) .r2-suggestion-card small { color:#8a8293 !important; font-size:8px !important; }
+.workspace-shell:has(.r2-layout) .r2-suggestion-card:hover,
+.workspace-shell:has(.r2-layout) .r2-suggestion-card.is-selected {
+  border-color:#a98abd !important; background:#fbf8fd !important;
+}
+.workspace-shell:has(.r2-layout) .r2-jd-intake {
+  display:grid !important; margin-top:15px !important; padding:16px !important;
+  border:1px solid #e9e5ee !important; border-radius:13px !important; background:#faf9fc !important;
+}
+.workspace-shell:has(.r2-layout) .r2-jd-intake-heading h3 { margin:7px 0 5px !important; font-size:14px !important; }
+.workspace-shell:has(.r2-layout) .r2-jd-intake-heading p { margin:0 !important; font-size:10px !important; line-height:1.55 !important; }
+.workspace-shell:has(.r2-layout) .r2-jd-tabs {
+  display:flex !important; width:fit-content !important; gap:4px !important; padding:4px !important;
+  border:1px solid #e7e1ed !important; border-radius:9px !important; background:#f1eef5 !important;
+}
+.workspace-shell:has(.r2-layout) .r2-jd-tabs button {
+  min-height:33px !important; padding:0 11px !important; border:0 !important; border-radius:7px !important;
+  background:transparent !important; color:#776d82 !important; font:700 9px 'DM Sans',sans-serif !important;
+}
+.workspace-shell:has(.r2-layout) .r2-jd-tabs button.active { background:#fff !important; color:#65427f !important; box-shadow:0 1px 5px rgba(50,34,65,.09) !important; }
+.workspace-shell:has(.r2-layout) .r2-jd-intake .r2-field { font-size:10px !important; }
+.workspace-shell:has(.r2-layout) .r2-jd-intake .r2-control { min-height:39px !important; padding:9px 11px !important; font-size:11px !important; }
+.workspace-shell:has(.r2-layout) .r2-jd-intake .r2-textarea { min-height:155px !important; }
+.workspace-shell:has(.r2-layout) .r2-source-library { margin-top:18px !important; padding-top:14px !important; }
+.workspace-shell:has(.r2-layout) .r2-source-library h3 { margin:0 0 8px !important; color:#3e354c; font:800 12px Manrope,sans-serif; }
+@media(max-width:900px) {
+  .workspace-shell:has(.r2-layout) .role-context-bar { grid-template-columns:1fr !important; }
+  .workspace-shell:has(.r2-layout) .role-context-meta { justify-content:flex-start !important; }
+  .workspace-shell:has(.r2-layout) .r2-layout { grid-template-columns:1fr !important; }
+}
+@media(max-width:560px) {
+  .workspace-shell:has(.r2-layout) .workspace-hero { align-items:flex-start !important; flex-direction:column !important; gap:14px !important; }
+  .workspace-shell:has(.r2-layout) .r2-suggestion-grid { grid-template-columns:1fr !important; }
+}
