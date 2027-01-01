@@ -1,6 +1,6 @@
 import pytest
 
-from app.resume_processing import _career_extraction_schema, validate_extraction
+from app.resume_processing import _career_extraction_schema, deterministic_extract, validate_extraction
 
 
 def test_career_extraction_schema_is_strict_at_each_object_level():
@@ -143,3 +143,35 @@ def test_validate_extraction_does_not_call_literal_match_semantic_verification()
         "skills": [{"name": "Java", "evidence": "Java"}],
     }, source_text="Java appears in a list of job requirements.")
     assert result["skills"][0]["evidence_status"] == "source_match"
+
+@pytest.mark.parametrize(
+    ("experience_line", "expected_company", "expected_location"),
+    [
+        ("Product Analyst - Different Company | Remote Jan 2020 - Present", "Different Company", "Remote"),
+        ("Product Analyst | Different Company | Remote Jan 2020 - Present", "Different Company", "Remote"),
+        ("Product Analyst | Different Company Jan 2020 - Present", "Different Company", None),
+        ("Product Analyst — Different Company Jan 2020 - Present", "Different Company", None),
+    ],
+)
+def test_deterministic_extract_parses_common_experience_header_formats(
+    experience_line, expected_company, expected_location
+):
+    resume_text = "\n".join(
+        [
+            "Candidate Two | Product Analyst",
+            "PROFESSIONAL EXPERIENCE",
+            experience_line,
+            "Delivered measurable improvements.",
+            "EDUCATION",
+            "BTech | Example Institute 2015-2019",
+        ]
+    )
+
+    result = deterministic_extract(resume_text)
+
+    assert len(result["experiences"]) == 1
+    experience = result["experiences"][0]
+    assert experience["job_title"] == "Product Analyst"
+    assert experience["company_name"] == expected_company
+    assert experience["location"] == expected_location
+

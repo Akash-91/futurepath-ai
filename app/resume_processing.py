@@ -138,13 +138,25 @@ def deterministic_extract(text: str) -> dict[str, Any]:
                 title, company, location = prefix, "", None
                 if "|" in prefix:
                     parts = [part.strip() for part in prefix.split("|") if part.strip()]
-                    title = parts[0] if parts else prefix
-                    company = parts[1] if len(parts) > 1 else ""
-                    location = parts[2] if len(parts) > 2 else None
+                    if len(parts) >= 3:
+                        # Canonical format: title | company | location.
+                        title, company, location = parts[0], parts[1], parts[2]
+                    elif len(parts) == 2:
+                        # Also support common format: title - company | location.
+                        title_company, trailing_value = parts
+                        title_company_parts = re.split(r"\s+[—–-]\s+", title_company, maxsplit=1)
+                        if len(title_company_parts) == 2:
+                            title, company = [part.strip() for part in title_company_parts]
+                            location = trailing_value
+                        else:
+                            # Two fields without a title/company separator mean title | company.
+                            title, company = title_company, trailing_value
+                    elif parts:
+                        title = parts[0]
                 else:
-                    if "—" in prefix: title, company = [p.strip() for p in prefix.split("—", 1)]
-                    elif "–" in prefix: title, company = [p.strip() for p in prefix.split("–", 1)]
-                    elif "-" in prefix: title, company = [p.strip() for p in prefix.split("-", 1)]
+                    title_company_parts = re.split(r"\s+[—–-]\s+", prefix, maxsplit=1)
+                    if len(title_company_parts) == 2:
+                        title, company = [part.strip() for part in title_company_parts]
                 start_date, end_date, is_current = _parse_date_range(m.group(0))
                 i += 1; description = []
                 while i < len(lines) and upper[i] not in {"EDUCATION", "PROJECTS", "CERTIFICATIONS", "ACHIEVEMENTS"}:
