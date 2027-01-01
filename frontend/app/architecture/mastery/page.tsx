@@ -116,7 +116,22 @@ function TechnicalMasteryContent() {
   async function copyBrief(){const brief="Research request for FuturePath AI\nQuestion: "+liveQuestion+"\nContext: distinguish current repository implementation from external recommendations.\nSources: prioritize official vendor documentation, release notes, standards and security advisories.\nOutput: retrieval date, applicable versions, citations for every time-sensitive claim, compatibility impact, security/performance trade-offs, migration steps, rollback plan and unresolved uncertainty. Do not modify project code or architecture records.";try{await navigator.clipboard.writeText(brief);setCopied(true);setTimeout(()=>setCopied(false),1800);}catch{setCopied(false);}}
   function openSearch(){window.open("https://www.google.com/search?q="+encodeURIComponent(liveQuestion+" official documentation"),"_blank","noopener,noreferrer");}
   return <main className="mastery-shell">
-    <div className="mastery-brand-bar"><Link href="/welcome" className="mastery-brand-link" aria-label="FuturePath AI — return to career workspace"><span className="mastery-brand-mark">F</span><span>futurepath<span className="mastery-brand-dot">.ai</span></span></Link></div>
+    <aside className="mastery-sidebar">
+      <Link href="/welcome" className="mastery-side-brand"><span className="mastery-side-mark">F</span><span>futurepath<span>.ai</span></span></Link>
+      <div className="mastery-side-label">ENGINEERING WORKSPACE</div>
+      <nav className="mastery-side-nav" aria-label="Engineering workspace">
+        <div className="mastery-side-group">UNDERSTAND</div>
+        <Link href="/architecture"><span>◫</span> Architecture overview</Link>
+        <Link href="/architecture"><span>✦</span> Product journey</Link>
+        <Link href="/architecture"><span>⌘</span> System design</Link>
+        <div className="mastery-side-group">LEARN</div>
+        <Link className="active" href="/architecture/mastery" aria-current="page"><span>▤</span> Technical mastery</Link>
+        <Link href="/architecture/learning-analytics"><span>◷</span> My learning analytics</Link>
+      </nav>
+      <div className="mastery-side-bottom"><span className="mastery-side-dot"/> Source-backed learning workspace<Link href="/welcome">← Career workspace</Link></div>
+    </aside>
+    <section className="mastery-main">
+      <header className="mastery-pagebar"><span>ENGINEERING WORKSPACE</span><b>/</b><strong>Technical Mastery Library</strong><Link href="/architecture">Back to Architecture Explorer</Link></header>
     <section className="mastery-hero"><div><p className="mastery-kicker">SENIOR ENGINEER → SOLUTION ARCHITECT</p><h1>Technical Mastery Library</h1><p>A deeply nested engineering handbook. Learn the internals, inspect how the concept applies to FuturePath, challenge the design, and practise senior-level interview answers.</p></div><div className="mastery-count"><strong>{allLessons.length}</strong><span>deep-dive lessons<br/>across {tracks.length} domains</span></div></section>
     <section className="mastery-study-method" aria-label="How to use the Engineering Library">
       <div><p className="mastery-kicker">A PRACTICAL STUDY METHOD</p><h2>Understand the mechanism. Trace it in FuturePath. Defend the decision.</h2><p>Each lesson follows the same learning standard. Use the domain tiles below to choose a subject, then work through the implementation evidence, examples, failure modes and interview questions.</p></div>
@@ -158,6 +173,7 @@ function TechnicalMasteryContent() {
     <section className="live-research" id="live-research"><div><p className="mastery-kicker">RESERVED LIVE-VERIFICATION WORKSPACE</p><h2>Live Research Desk</h2><p>Use this when you need current online evidence before a go-live decision. The current release provides a reusable research brief and external search hand-off; an in-app LLM retrieval workflow is a future integration, not yet connected.</p></div><label>Research question<textarea value={liveQuestion} onChange={e=>setLiveQuestion(e.target.value)} rows={4}/></label><div className="live-actions"><button onClick={copyBrief}>{copied?"Copied research brief":"Copy structured research brief"}</button><button className="secondary" onClick={openSearch}>Search current web sources ↗</button></div><div className="live-checklist"><b>Required output standard</b><span>✓ Retrieval date and applicable versions</span><span>✓ Official sources and citations</span><span>✓ Compatibility with current repository</span><span>✓ Security, performance and cost trade-offs</span><span>✓ Migration, rollback and open risks</span><span>✓ Clear separation: implemented / recommended / unverified</span></div></section>
     <section className="mastery-sources"><h2>Official documentation hubs</h2>{sourceLinks.map(([label,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{label} ↗</a>)}</section>
     <footer className="mastery-footer">This is an evolving curriculum, not a certification or a claim that every topic is implemented in the product. Repository-specific statements must be revalidated against the active branch before a release.</footer>
+    </section>
   </main>;
 }
 
